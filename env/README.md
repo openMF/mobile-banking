@@ -8,7 +8,8 @@
 | `.preprod.env` | Pre-production: `npm run build:preprod` |
 | `.prod.env` | Production: `npm run build:prod` |
 
-The templates belong to each brand, in `brands/<id>/env/`.
+**There are no templates in this folder.** They belong to each brand, in `brands/<id>/env/`. The ones of the Mifos demo,
+with the gateway URL and the tenant, are in [`brands/mifos/env/`](../brands/mifos/env/).
 
 ```bash
 npm run env:init                    # creates the missing files from the active brand
@@ -18,7 +19,8 @@ npm run env:init -- --brand <id>    # uses the templates of another brand
 
 ## Change the server
 
-Set `BASE_URL`, `API_PREFIX` and `TENANT_ID`, and also `baseUrl` and `baseUrlapis`, which are `BASE_URL` + `API_PREFIX`.
+Set `BASE_URL`, `API_PREFIX` and `TENANT_ID`, and also `baseUrl` and `baseUrlapis`, which are `BASE_URL` + `API_PREFIX`:
+the app calls the server with these two.
 Do it in the three files.
 
 ## Rules
@@ -27,5 +29,7 @@ Do it in the three files.
 2. The three templates of a brand have the same keys.
 3. The backups in `env.bak/` are not deleted automatically, and can hold real keys.
 
-`.env.local.example` has the names of the variables for a test user (`npm run api:smoke`). Set them in your terminal, not in
-a file of the repository.
+## Test user
+
+`npm run api:smoke` checks the server with a test user. Set `TEST_USERNAME` and `TEST_PASSWORD` in your terminal, never in a
+file of the repository.
