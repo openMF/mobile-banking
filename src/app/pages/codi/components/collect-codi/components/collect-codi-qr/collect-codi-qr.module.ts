@@ -1,13 +1,20 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
-import { IonicModule } from '@ionic/angular';
+import { IonicModule } from '@ionic/angular/lazy';
 
 import { CollectCodiQrPageRoutingModule } from './collect-codi-qr-routing.module';
 
 import { CollectCodiQrPage } from './collect-codi-qr.page';
-import { NgxQRCodeModule } from 'ngx-qrcode2';
 import { RoundingButtonModule } from '@components/rounding-button/rounding-button.module';
 import { MoneyFormatModule } from '@components/money-format/money-format.module';
 import { TranslateModule } from '@ngx-translate/core';
@@ -20,7 +27,6 @@ import { FooterModule } from '@components/footer/footer.module';
     FormsModule,
     IonicModule,
     CollectCodiQrPageRoutingModule,
-    NgxQRCodeModule,
     RoundingButtonModule,
     MoneyFormatModule,
     TranslateModule,

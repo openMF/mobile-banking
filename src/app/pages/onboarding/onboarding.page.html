@@ -1,0 +1,72 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<app-header [svg]="true" [bottomTitle]="'Onboarding' | translate"></app-header>
+
+<ion-content class="ion-padding">
+  <div *ngIf="onboarding" class="onboarding-container">
+    <!-- Progress Header -->
+    <div class="progress-header">
+      <h2>{{ 'Onboarding Progress' | translate }}</h2>
+      <div class="progress-bar-container">
+        <ion-progress-bar color="primary" [value]="progressPercent / 100"></ion-progress-bar>
+        <span class="progress-text">{{ progressPercent }}% ({{ onboarding.completedSteps }} / {{ onboarding.totalSteps }} {{ 'steps completed' | translate }})</span>
+      </div>
+    </div>
+
+    <!-- Current Step Card -->
+    <div *ngIf="currentStep" class="current-step-card">
+      <div class="step-header">
+        <ion-icon [name]="isStepCurrent(currentStep.code) ? 'radio-button-on' : 'radio-button-off'" 
+                  [color]="isStepCurrent(currentStep.code) ? 'primary' : 'medium'"></ion-icon>
+        <div class="step-info">
+          <h3>{{ currentStep.label }}</h3>
+          <p class="step-group">{{ currentStep.groupCode }}</p>
+        </div>
+        <ion-badge [color]="getStepStatus(currentStep.code) === 'COMPLETED' ? 'success' : 'warning'">
+          {{ getStepStatus(currentStep.code) | translate }}
+        </ion-badge>
+      </div>
+      
+      <div class="step-actions">
+        <ion-button expand="block" color="primary" [disabled]="getStepStatus(currentStep.code) === 'COMPLETED'" 
+                    (click)="continueOnboarding()">
+          {{ getStepStatus(currentStep.code) === 'COMPLETED' ? ('Completed' | translate) : ('Continue' | translate) }}
+        </ion-button>
+      </div>
+    </div>
+
+    <!-- All Steps List -->
+    <div class="steps-list">
+      <h4>{{ 'All Steps' | translate }}</h4>
+      <div *ngFor="let step of onboarding.steps" class="step-item" 
+           [class.completed]="isStepCompleted(step.code)"
+           [class.current]="isStepCurrent(step.code)">
+        <div class="step-marker">
+          <ion-icon [name]="isStepCompleted(step.code) ? 'checkmark-circle' : (isStepCurrent(step.code) ? 'radio-button-on' : 'circle-outline')"
+                    [color]="isStepCompleted(step.code) ? 'success' : (isStepCurrent(step.code) ? 'primary' : 'medium')"></ion-icon>
+        </div>
+        <div class="step-details">
+          <span class="step-order">{{ step.order }}.</span>
+          <span class="step-name">{{ step.label }}</span>
+          <span class="step-group-badge">{{ step.groupCode }}</span>
+        </div>
+        <ion-badge [color]="getStepStatus(step.code) === 'COMPLETED' ? 'success' : 'warning'">
+          {{ getStepStatus(step.code) | translate }}
+        </ion-badge>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="!onboarding" class="loading-state">
+    <ion-spinner></ion-spinner>
+    <p>{{ 'Loading onboarding...' | translate }}</p>
+  </div>
+</ion-content>
+
+<app-footer></app-footer>

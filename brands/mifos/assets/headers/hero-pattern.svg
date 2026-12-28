@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mifos: fondo de los encabezados. Azul Mifos a marino, con anillos concéntricos que evocan el disco del logotipo. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 105.9 44.3">
+  <defs>
+    <clipPath id="hero"><path d="M0,32c32.8,16.1,71.4,16.4,104.5,0.7l1.4-0.7V0H0Z"/></clipPath>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0" stop-color="#1172ba"/><stop offset="0.55" stop-color="#0d5c97"/><stop offset="1" stop-color="#0a2f52"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.85" cy="0.1" r="0.6">
+      <stop offset="0" stop-color="#3d9be0" stop-opacity="0.45"/><stop offset="1" stop-color="#3d9be0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#hero)">
+    <rect width="105.9" height="44.3" fill="url(#bg)"/>
+    <rect width="105.9" height="44.3" fill="url(#glow)"/>
+    <g fill="none" stroke="#ffffff" stroke-linecap="round">
+      <circle cx="92" cy="8" r="9" stroke-opacity="0.16" stroke-width="0.5"/>
+      <circle cx="92" cy="8" r="16" stroke-opacity="0.11" stroke-width="0.45"/>
+      <circle cx="92" cy="8" r="24" stroke-opacity="0.07" stroke-width="0.4"/>
+      <circle cx="92" cy="8" r="33" stroke-opacity="0.045" stroke-width="0.35"/>
+      <path d="M0,38 C26,30 52,30 78,20 S100,4 105.9,2" stroke="#2bb3a3" stroke-opacity="0.35" stroke-width="0.35"/>
+    </g>
+  </g>
+</svg>

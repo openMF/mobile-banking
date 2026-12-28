@@ -1,0 +1,48 @@
+# Copyright since 2026 Mifos Initiative
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Verificación automática en cada push y PR a main: la misma que corren los agentes (npm run verify),
+# sin credenciales ni dispositivo. Los env/*.env se generan desde las plantillas (sin claves reales).
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - name: Crear env/*.env desde las plantillas
+        run: npm run env:init
+      - name: Verificar (lint, build, build:prod, pruebas contra la línea base, i18n, secretos)
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: npm run verify
+      - name: Guardar logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-logs
+          path: /tmp/mobile-banking-verify/
+          retention-days: 7

@@ -1,5 +1,14 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { IonicModule } from '@ionic/angular';
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+import type { ComponentFixture} from '@angular/core/testing';
+import { TestBed, waitForAsync } from '@angular/core/testing';
+import { IonicModule } from '@ionic/angular/lazy';
 
 import { Tab2Page } from './tab2.page';
 
@@ -7,7 +16,7 @@ describe('Tab2Page', () => {
   let component: Tab2Page;
   let fixture: ComponentFixture<Tab2Page>;
 
-  beforeEach(async(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [ Tab2Page ],
       imports: [IonicModule.forRoot()]

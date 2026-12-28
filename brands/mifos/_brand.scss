@@ -1,0 +1,44 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Mifos: design tokens. Azul Mifos #1172ba (del logotipo) con marino profundo y acento turquesa; neutros
+// fríos y Figtree, una geométrica moderna cercana al trazo del logotipo.
+// Solo define los tokens principales: los tonos finos y la paleta de Ionic se derivan en src/theme/_tokens.scss.
+
+@forward 'tokens' with (
+  $primary-light: #1f7cc4, // start of the buttons: white text needs 4.5:1 from there on
+  $primary: #1172ba,
+  $primary-dark: #0d5c97,
+  $primary-darker: #0a4a7a,
+  $primary-deep: #0a2f52,
+  $primary-ink: #082440,
+  $ink: #0f1d2b,
+
+  $accent: #2bb3a3,
+  $accent-light: #8fe0d6,
+  $accent-soft: #d9f4f0,
+
+  $hero-end: #061c33,
+  $hero-glow: #8fe0d6,
+  $hero-glow-alt: #3d9be0,
+  $hero-texture-opacity: 0.13,
+
+  $success: #1e7b4f,
+  $danger: #c0392b,
+  $warning: #d97706,
+  $info: #1172ba,
+
+  $text-muted: #5b6672,
+  $hairline: #e3e8ee,
+  $outline: #cfd8e2,
+  $tint: #eaf3fb,
+  $surface-alt: #f5f8fb,
+
+  $font-family: ('Figtree', Roboto, 'Helvetica Neue', Arial, sans-serif),
+  $font-url: 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap'
+);

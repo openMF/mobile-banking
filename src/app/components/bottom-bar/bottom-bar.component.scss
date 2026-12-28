@@ -1,0 +1,243 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Bottom navigation with a floating Transfers button.
+// Solid while the page is still; frosted glass (translucent + blur) while it scrolls (:host(.is-glass)).
+@use 'brand' as brand;
+
+$bar-height: 64px;
+$fab-size: 56px;
+$ease: cubic-bezier(0.22, 1, 0.36, 1);
+$glass-ms: 280ms;
+
+:host {
+  // Read by pages that host the bar to leave room for it (dashboard.page.scss).
+  --bottom-bar-height: #{$bar-height};
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  // Only the bar and the button take taps; the gap around the button lets touches reach the content.
+  pointer-events: none;
+}
+
+// The keyboard is open: out of the way, as ion-tab-bar does (bar and floating button together).
+:host(.is-keyboard-open) {
+  display: none;
+}
+
+// ---------- Bar ----------
+.bar {
+  pointer-events: auto;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid brand.$hairline;
+  background-color: rgba(255, 255, 255, 1);
+  box-shadow: 0 -10px 28px -18px rgba(brand.$ink, 0.35);
+  transition:
+    background-color $glass-ms $ease,
+    border-color $glass-ms $ease,
+    box-shadow $glass-ms $ease,
+    -webkit-backdrop-filter $glass-ms $ease,
+    backdrop-filter $glass-ms $ease;
+}
+
+:host(.is-glass) .bar {
+  border-top-color: rgba(brand.$hairline, 0.55);
+  background-color: rgba(255, 255, 255, 0.52);
+  box-shadow: 0 -10px 28px -18px rgba(brand.$ink, 0);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: saturate(180%) blur(16px);
+}
+
+.bar__list {
+  display: grid;
+  // Equal tabs while the names fit; on a narrow screen a long name takes room from the short ones.
+  grid-template-columns: repeat(5, minmax(min-content, 1fr));
+  height: $bar-height;
+  margin: 0 auto;
+  padding: 0 4px;
+  max-width: 560px;
+  list-style: none;
+}
+
+.bar__item {
+  display: flex;
+  min-width: 0;
+}
+
+// ---------- Tab ----------
+.tab {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 48px; // touch target
+  padding: 0 2px;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: brand.$text-muted;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: 2px solid brand.$primary;
+    outline-offset: -4px;
+    border-radius: 14px;
+  }
+}
+
+// Material 3-style pill behind the icon of the current tab.
+.tab__indicator {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 56px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(brand.$primary, 0);
+  transition: background-color 220ms $ease, transform 220ms $ease;
+}
+
+.tab__icon {
+  font-size: 22px;
+  transition: transform 220ms $ease;
+}
+
+.tab__label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: min(11px, calc(3.7vw / var(--text-zoom, 1))); // five names side by side, also with enlarged text
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab--active {
+  color: brand.$primary;
+
+  .tab__indicator {
+    background: rgba(brand.$primary, 0.12);
+  }
+
+  .tab__label {
+    font-weight: 600;
+  }
+}
+
+.tab:active .tab__icon {
+  transform: scale(0.9);
+}
+
+// ---------- Floating Transfers button ----------
+.fab {
+  pointer-events: auto;
+  position: absolute;
+  right: 16px; // 8pt grid; pages with a map rail centre their 44px controls on it (right 22px)
+  // --bottom-bar-fab-lift: set by pages with a panel pinned above the bar (Sucursales) to keep the button clear of it.
+  bottom: calc(#{$bar-height} + env(safe-area-inset-bottom, 0px) + 16px + var(--bottom-bar-fab-lift, 0px));
+  display: grid;
+  place-items: center;
+  width: $fab-size;
+  height: $fab-size;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  isolation: isolate;
+  color: #ffffff;
+  background: transparent;
+  box-shadow:
+    0 2px 6px rgba(brand.$ink, 0.18),
+    0 14px 28px -10px rgba(brand.$primary-deep, 0.6);
+  cursor: pointer;
+  transition:
+    bottom 280ms $ease,
+    box-shadow $glass-ms $ease,
+    transform 200ms $ease,
+    -webkit-backdrop-filter $glass-ms $ease,
+    backdrop-filter $glass-ms $ease;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    transform: scale(0.94);
+  }
+
+  &:focus-visible {
+    outline: 3px solid rgba(brand.$primary, 0.45);
+    outline-offset: 3px;
+  }
+}
+
+// Gradient on its own layer: gradients cannot be transitioned, opacity can.
+.fab__surface {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(145deg, brand.$primary-light 0%, brand.$primary 48%, brand.$primary-dark 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: opacity $glass-ms $ease;
+}
+
+.fab__icon {
+  font-size: 26px;
+}
+
+:host(.is-glass) .fab {
+  box-shadow: 0 6px 18px -10px rgba(brand.$ink, 0.3);
+  -webkit-backdrop-filter: saturate(160%) blur(12px);
+  backdrop-filter: saturate(160%) blur(12px);
+
+  .fab__surface {
+    opacity: 0.55;
+  }
+}
+
+// ---------- Fallbacks ----------
+// No backdrop-filter (old WebView): a lighter translucency that keeps the icons readable.
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :host(.is-glass) .bar {
+    background-color: rgba(255, 255, 255, 0.9);
+  }
+
+  :host(.is-glass) .fab__surface {
+    opacity: 0.8;
+  }
+}
+
+// The person asked the system for less transparency: keep the solid look while scrolling.
+@media (prefers-reduced-transparency: reduce) {
+  :host(.is-glass) .bar {
+    background-color: rgba(255, 255, 255, 1);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :host(.is-glass) .fab__surface {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .fab,
+  .fab__surface,
+  .tab__indicator,
+  .tab__icon {
+    transition: none;
+  }
+}

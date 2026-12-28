@@ -1,64 +1,151 @@
-<app-header [svg]="true" [menu]="true"></app-header>
+<!--
+  Copyright since 2026 Mifos Initiative
 
-<ion-content>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
 
-  <ion-refresher slot="fixed" (ionRefresh)="initialize($event)" >
+<ion-content class="dashboard" [fullscreen]="true" [scrollEvents]="true"
+             (ionScrollStart)="barScrolling = true" (ionScrollEnd)="barScrolling = false">
+
+  <ion-refresher slot="fixed" (ionRefresh)="initialize($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  <ng-template #elseTemplateSpinner>
-    <!-- Dots -->
-    <ion-spinner  class="main-spinner" name="dots"></ion-spinner>
-  </ng-template>
-
-  <div *ngIf="!isLoading; else elseTemplateSpinner">
-
-    <div class="ion-text-center">
-      <ion-text style="color: #A3976A; font-size: small;">{{ 'Last login' | translate}} {{this.loginInfo?.lastLogin | date: 'dd/MM/y h:mm a'}}</ion-text>
+  <!-- Brand hero: menu, greeting -->
+  <section class="hero" aria-labelledby="dashboard-greeting">
+    <div class="hero__ambient" aria-hidden="true">
+      <span class="hero__pattern"></span>
+      <span class="glow glow--gold"></span>
+      <span class="glow glow--green"></span>
     </div>
-  
-  
-    <app-card-account *ngIf="accounts.length > 0" style="margin: auto" [accounts]="accounts" (initComponent)='onInitCardAccount($event)'  (valueChange)='onChangeAccount($event)'></app-card-account>
-    <ion-tabs>
-  
-      <!-- <ion-button (click)="presentModal()" style="margin: auto; margin-bottom: 0rem;" fill="clear" shape="round" size="small">
-        <ion-icon slot="icon-only" name="chevron-up"></ion-icon>
-      </ion-button> -->
-  
-      <!-- <ion-img (click)="scannerQRCode()" style="width: 4rem; height: 4rem; margin: auto; margin-bottom: -1rem; z-index: 2;" src="./assets/btn-codi.png"></ion-img> -->
-      <ion-tab-bar slot="bottom" style="z-index: 1;">
-    
-        <!-- <ion-tab-button [routerLink]="['/pay-order']">
-          <ion-icon name="document-text-outline"></ion-icon>
-          <ion-label translate>Pay Order</ion-label>
-        </ion-tab-button> -->
-  
-        <ion-tab-button [routerLink]="['/transfers']">
-          <ion-icon name="swap-horizontal-outline"></ion-icon>
-          <ion-label translate>Transfer</ion-label>
-        </ion-tab-button>
-  
-        <ion-tab-button (click)="presentModal()">
-          <ion-icon name="cash-outline"></ion-icon>
-          <ion-label translate>Movements</ion-label>
-        </ion-tab-button>
-    
-        <!-- <ion-tab-button [routerLink]="['/collect-codi']">
-          <ion-icon name="cash-outline"></ion-icon>
-          <ion-label translate>Charge</ion-label>
-        </ion-tab-button>
-  
-        <ion-tab-button [routerLink]="['/postponed']">
-          <ion-icon name="time-outline"></ion-icon>
-          <ion-label translate>Postponed</ion-label>
-        </ion-tab-button> -->
-  
-      </ion-tab-bar>
-      
-    </ion-tabs>
+
+    <div class="hero__bar enter" style="--i: 0">
+      <ion-menu-button class="glass-button" [attr.aria-label]="'Main menu' | translate"></ion-menu-button>
+      <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+    </div>
+
+    <header class="greeting">
+      <p class="greeting__hello enter" style="--i: 1">{{ timeGreeting | translate }}<ng-container *ngIf="greetingName">,</ng-container></p>
+      <h1 id="dashboard-greeting" class="greeting__name enter" style="--i: 1">{{ greetingName || ('Welcome' | translate) }}</h1>
+      <p *ngIf="lastLoginDate" class="greeting__meta enter" style="--i: 2">
+        <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+        {{ 'Last login' | translate }} {{ lastLoginDate | ldate: 'd MMM, h:mm a' }}
+      </p>
+    </header>
+  </section>
+
+  <!-- Accounts: the card floats over the hero edge -->
+  <section class="accounts enter" style="--i: 2" [attr.aria-label]="'My Accounts' | translate">
+    <!-- Loading: glass placeholder card -->
+    <div *ngIf="isLoading" class="card-skeleton" aria-hidden="true">
+      <span class="card-skeleton__line card-skeleton__line--short"></span>
+      <span class="card-skeleton__line card-skeleton__line--big"></span>
+      <span class="card-skeleton__line card-skeleton__line--pill"></span>
+    </div>
+
+    <ng-container *ngIf="!isLoading">
+      <app-card-account *ngIf="accounts.length > 0" #cardAccount [accounts]="accounts"
+                        (initComponent)="onInitCardAccount($event)"
+                        (valueChange)="onChangeAccount($event)"></app-card-account>
+
+      <div *ngIf="accounts.length === 0 && loadError" class="empty-accounts empty-accounts--error">
+        <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
+        <p>{{ 'Your accounts could not be loaded.' | translate }}</p>
+        <ion-button fill="outline" class="empty-accounts__retry" (click)="retryLoad()">{{ 'Try again' | translate }}</ion-button>
+      </div>
+
+      <div *ngIf="accounts.length === 0 && !loadError" class="empty-accounts">
+        <ion-icon name="wallet-outline" aria-hidden="true"></ion-icon>
+        <p>{{ 'No accounts to show yet' | translate }}</p>
+      </div>
+    </ng-container>
+  </section>
+
+  <div *ngIf="!isLoading" class="dashboard__body">
+
+    <!-- Quick actions -->
+    <nav class="actions enter" style="--i: 3" [attr.aria-label]="'Quick actions' | translate">
+      <button *ngIf="!selectedIsLoan" type="button" class="action ion-activatable" (click)="goToTransfers()">
+        <span class="action__icon"><ion-icon name="swap-horizontal-outline" aria-hidden="true"></ion-icon></span>
+        <span class="action__label">{{ 'Transfer' | translate }}</span>
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+      <button *ngIf="selectedIsLoan" type="button" class="action ion-activatable" (click)="presentLoanDetail('schedule')">
+        <span class="action__icon"><ion-icon name="calendar-outline" aria-hidden="true"></ion-icon></span>
+        <span class="action__label">{{ 'Payment schedule' | translate }}</span>
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+      <button type="button" class="action ion-activatable" [disabled]="accounts.length === 0" (click)="presentModal()">
+        <span class="action__icon"><ion-icon name="receipt-outline" aria-hidden="true"></ion-icon></span>
+        <span class="action__label">{{ 'Movements' | translate }}</span>
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+    </nav>
+
+    <!-- Recent movements -->
+    <!-- Loans: next installment -->
+    <button *ngIf="selectedIsLoan && nextPayment" type="button" class="next-payment ion-activatable" appReveal
+            [class.next-payment--overdue]="nextPayment.status === 'overdue' || selectedLoanAlert === 'overdue'"
+            [class.next-payment--soon]="selectedLoanAlert === 'due-soon'" (click)="presentLoanDetail('schedule')">
+      <span class="next-payment__icon" aria-hidden="true"><ion-icon name="calendar-clear-outline"></ion-icon></span>
+      <span class="next-payment__text">
+        <span class="next-payment__label">{{ ((nextPayment.status === 'overdue' || selectedLoanAlert === 'overdue') ? 'Overdue payment'
+          : selectedLoanAlert === 'due-soon' ? 'Payment due soon' : 'Next payment') | translate }}</span>
+        <span class="next-payment__date">{{ nextPayment.dueDate | ldate: 'd MMM y' }}</span>
+        <span class="next-payment__meta">{{ 'Installment' | translate }} {{ nextPayment.number }}</span>
+      </span>
+      <span class="next-payment__amount">{{ nextPayment.outstanding | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</span>
+      <ion-ripple-effect></ion-ripple-effect>
+    </button>
+
+    <section *ngIf="accounts.length > 0" class="recent" aria-labelledby="recent-title">
+      <div class="recent__head" appReveal>
+        <h2 id="recent-title" class="recent__title">{{ 'Recent movements' | translate }}</h2>
+        <button *ngIf="recentMovements.length > 0" type="button" class="recent__all" (click)="presentModal()">
+          {{ 'See all' | translate }}
+        </button>
+      </div>
+
+      <!-- Loading -->
+      <ul *ngIf="recentLoading && recentMovements.length === 0" class="recent__list" aria-hidden="true">
+        <li *ngFor="let i of [1, 2, 3]" class="movement">
+          <ion-skeleton-text animated class="movement__icon movement__icon--skeleton"></ion-skeleton-text>
+          <div class="movement__text">
+            <ion-skeleton-text animated style="width: 62%; height: 12px"></ion-skeleton-text>
+            <ion-skeleton-text animated style="width: 34%; height: 10px"></ion-skeleton-text>
+          </div>
+          <ion-skeleton-text animated style="width: 64px; height: 12px"></ion-skeleton-text>
+        </li>
+      </ul>
+
+      <!-- List -->
+      <ul *ngIf="recentMovements.length > 0" class="recent__list" [class.is-refreshing]="recentLoading">
+        <li *ngFor="let m of recentMovements; trackBy: trackByMovement; let idx = index" class="movement" appReveal [appRevealDelay]="idx * 60">
+          <span class="movement__icon" aria-hidden="true" [class.movement__icon--in]="m.isCredit">
+            <ion-icon [name]="m.icon || (m.isCredit ? 'arrow-down-outline' : 'arrow-up-outline')"></ion-icon>
+          </span>
+          <div class="movement__text">
+            <span class="movement__label">{{ m.label | translate }}</span>
+            <span *ngIf="m.date" class="movement__date">{{ m.date | ldate: 'd MMM y' }}</span>
+          </div>
+          <span class="movement__amount" [class.movement__amount--in]="m.isCredit">
+            {{ m.signed === false ? '' : (m.isCredit ? '+' : '−') }}{{ m.amount | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}
+          </span>
+        </li>
+      </ul>
+
+      <!-- Empty / error -->
+      <p *ngIf="!recentLoading && recentMovements.length === 0" class="recent__empty">
+        {{ (recentError ? 'Movements could not be loaded. Pull down to try again.' : 'No movements') | translate }}
+      </p>
+    </section>
+
   </div>
 
 </ion-content>
 
-
-
+<!-- Bottom bar: solid while still, frosted glass while scrolling; floating Transfers button above it. -->
+<app-bottom-bar active="home" [scrolling]="barScrolling" [showFab]="!isLoading"
+                (homeTap)="scrollToTop()" (searchTap)="openSearch()"></app-bottom-bar>

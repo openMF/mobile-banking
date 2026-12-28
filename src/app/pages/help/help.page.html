@@ -1,80 +1,166 @@
-<!-- <ion-header class="ion-no-border">
-  <ion-toolbar color="secondary">
-    <ion-buttons slot="start">
-      <ion-menu-button class="text-white"></ion-menu-button>
-    </ion-buttons>
-    <ion-title class="text-white" translate="Help"></ion-title>
-  </ion-toolbar>
-</ion-header> -->
+<!--
+  Copyright since 2026 Mifos Initiative
 
-<app-header [svg]="true" [menu]="true" [title]="'Help'" [defaultHref]="'home'" [img]="'/assets/header-icons/ayuda.png'"></app-header>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
 
-<ion-content>
-  <div style="text-align: center; font-size: 16px; font-weight: 700; color: #193931; margin: 0">
-    <p style="text-transform: uppercase;">
-      {{ 'Frequently asked questions' | translate }}
-    </p>
-  </div>
+<ion-content class="help" [fullscreen]="true" [scrollEvents]="true"
+             (ionScrollStart)="barScrolling = true" (ionScrollEnd)="barScrolling = false">
 
-  <ng-template #elseTemplateSkeleton>
-    <ion-list class="container-big">
-      <ng-container *ngFor="let i of skeleton">
-        <ion-item>
-          <ion-label>
-            <h3>
-              <ion-skeleton-text animated style="width: 100%"></ion-skeleton-text>
-            </h3>
-            <p>
-              <ion-skeleton-text animated style="width: 80%"></ion-skeleton-text>
-            </p>
-            <p>
-              <ion-skeleton-text animated style="width: 60%"></ion-skeleton-text>
-            </p>
-          </ion-label>
-        </ion-item>
-        <ion-item>
-          <ion-label>
-            <h3>
-              <ion-skeleton-text animated style="width: 90%"></ion-skeleton-text>
-            </h3>
-            <p>
-              <ion-skeleton-text animated style="width: 75%"></ion-skeleton-text>
-            </p>
-          </ion-label>
-        </ion-item>
-      </ng-container>
-    </ion-list>
-  </ng-template>
-  
-  <ion-list *ngIf="!isLoading; else elseTemplateSkeleton" class="container-big">
-    <ion-item *ngFor="let item of questions" routerLink="answer" style="text-align: justify; margin-bottom: 0.5rem;" [queryParams]="{question: item.name, answer: item.description}">
-      <ion-label>
-        <h4>{{ item.name }}</h4>
-      </ion-label>
-    </ion-item>
-  </ion-list>
+  <!-- Brand hero: same family as Inicio / Transferir (pattern, glows, glass button, logo) + search -->
+  <section class="hero" aria-labelledby="help-title">
+    <div class="hero__ambient" aria-hidden="true">
+      <span class="hero__pattern"></span>
+      <span class="glow glow--gold"></span>
+      <span class="glow glow--green"></span>
+    </div>
+    <div class="hero__bar enter" style="--i: 0">
+      <ion-menu-button class="glass-button" [attr.aria-label]="'Main menu' | translate"></ion-menu-button>
+      <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+    </div>
+    <h1 id="help-title" class="hero__title enter" style="--i: 1">{{ 'Help' | translate }}</h1>
+    <p class="hero__lead enter" style="--i: 2">{{ 'Quick answers about your app, your accounts and your security.' | translate }}</p>
 
-  <br>
-  
+    <label class="search enter" style="--i: 3">
+      <ion-icon name="search" aria-hidden="true"></ion-icon>
+      <span class="sr-only">{{ 'Search the help' | translate }}</span>
+      <input #search type="search" inputmode="search" enterkeyhint="search" autocomplete="off" maxlength="120"
+             [value]="query" [placeholder]="'Search: transfer, password…' | translate"
+             [disabled]="state !== 'ready'"
+             (input)="onSearch(search.value)" (keydown.enter)="search.blur()" />
+      <button *ngIf="query" type="button" class="search__clear ion-activatable" [attr.aria-label]="'Clear search' | translate"
+              (click)="clearSearch(); search.focus()">
+        <ion-icon name="close-circle" aria-hidden="true"></ion-icon>
+        <ion-ripple-effect type="unbounded"></ion-ripple-effect>
+      </button>
+    </label>
+  </section>
+
+  <!-- Contact: always at hand (they were the old footer) -->
+  <nav class="contact enter" style="--i: 4" [attr.aria-label]="'Contact us' | translate">
+    <button type="button" class="contact__tile ion-activatable" (click)="callToOffice()">
+      <span class="contact__icon" aria-hidden="true"><ion-icon name="call-outline"></ion-icon></span>
+      <span class="contact__label">{{ 'Call' | translate }}</span>
+      <ion-ripple-effect></ion-ripple-effect>
+    </button>
+    <button type="button" class="contact__tile ion-activatable" (click)="writeToSupport()">
+      <span class="contact__icon" aria-hidden="true"><ion-icon name="mail-outline"></ion-icon></span>
+      <span class="contact__label">{{ 'Write to us' | translate }}</span>
+      <ion-ripple-effect></ion-ripple-effect>
+    </button>
+    <button type="button" class="contact__tile ion-activatable" (click)="openChat()">
+      <span class="contact__icon" aria-hidden="true"><ion-icon name="chatbubbles-outline"></ion-icon></span>
+      <span class="contact__label">{{ 'Chat' | translate }}</span>
+      <ion-ripple-effect></ion-ripple-effect>
+    </button>
+  </nav>
+
+  <section class="faq" aria-labelledby="faq-title">
+    <div class="faq__head">
+      <h2 id="faq-title" class="faq__title">{{ (searching ? 'Results' : 'Frequently asked questions') | translate }}</h2>
+      <span *ngIf="state === 'ready' && items.length > 0" class="faq__count" aria-live="polite">
+        {{ results.length }} {{ (results.length === 1 ? 'question' : 'questions') | translate }}
+      </span>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="state === 'loading'" class="skeleton" aria-hidden="true">
+      <span *ngFor="let s of skeleton" class="skeleton__row"></span>
+    </div>
+
+    <!-- Could not load: inside the page, the session stays open -->
+    <app-state-message *ngIf="state === 'error'"
+                       tone="error"
+                       title="We could not load the help"
+                       message="Your session is still active. Check your connection and try again in a moment."
+                       primaryLabel="Try again"
+                       (primary)="load()"></app-state-message>
+
+    <!-- The institution has not published questions yet -->
+    <app-state-message *ngIf="state === 'ready' && items.length === 0"
+                       layout="inline"
+                       tone="info"
+                       title="No questions published yet"
+                       message="You can call us, write to us or visit a branch."></app-state-message>
+
+    <!-- Search without results -->
+    <div *ngIf="state === 'ready' && items.length > 0 && results.length === 0" class="empty" role="status">
+      <span class="empty__icon" aria-hidden="true"><ion-icon name="chatbubbles-outline"></ion-icon></span>
+      <p class="empty__title">{{ 'We did not find answers for' | translate }} «{{ query }}»</p>
+      <p class="empty__text">{{ 'Try other words, or contact us and we will help you.' | translate }}</p>
+      <button type="button" class="pill ion-activatable" (click)="clearSearch()">
+        {{ 'See all questions' | translate }}
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+    </div>
+
+    <!-- Questions -->
+    <ul *ngIf="state === 'ready' && results.length > 0" class="faq__list">
+      <li *ngFor="let item of results; trackBy: trackByKey" class="qa" [class.qa--open]="isOpen(item)">
+        <h3 class="qa__heading">
+          <button type="button" class="qa__toggle ion-activatable"
+                  [attr.aria-expanded]="isOpen(item)" [attr.aria-controls]="'qa-' + item.key" [id]="'qa-q-' + item.key"
+                  (click)="toggle(item)">
+            <span class="qa__question">{{ item.question }}</span>
+            <span class="qa__chevron" aria-hidden="true"><ion-icon name="chevron-down"></ion-icon></span>
+            <ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </h3>
+
+        <div *ngIf="isOpen(item)" class="qa__answer" role="region" [id]="'qa-' + item.key" [attr.aria-labelledby]="'qa-q-' + item.key">
+          <!-- Plain text only: the answer comes from the server and is never rendered as HTML -->
+          <ng-container *ngFor="let block of blocks(item)">
+            <p *ngIf="block.kind === 'p'">{{ block.text }}</p>
+            <ul *ngIf="block.kind === 'ul'">
+              <li *ngFor="let line of block.items">{{ line }}</li>
+            </ul>
+          </ng-container>
+
+          <div class="helpful" [class.helpful--done]="feedback[item.key]">
+            <ng-container *ngIf="!feedback[item.key]; else thanks">
+              <span class="helpful__label">{{ 'Was this helpful?' | translate }}</span>
+              <button type="button" class="helpful__btn ion-activatable" (click)="rate(item, true)">
+                <ion-icon name="thumbs-up-outline" aria-hidden="true"></ion-icon>{{ 'Yes' | translate }}
+                <ion-ripple-effect></ion-ripple-effect>
+              </button>
+              <button type="button" class="helpful__btn ion-activatable" (click)="rate(item, false)">
+                <ion-icon name="thumbs-down-outline" aria-hidden="true"></ion-icon>{{ 'No' | translate }}
+                <ion-ripple-effect></ion-ripple-effect>
+              </button>
+            </ng-container>
+            <ng-template #thanks>
+              <span class="helpful__thanks" role="status">
+                <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>
+                {{ (feedback[item.key] === 'yes' ? 'Thank you for your answer!' : 'Thank you. We will improve this answer.') | translate }}
+              </span>
+            </ng-template>
+          </div>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- Still need help -->
+  <section *ngIf="state !== 'loading'" class="more" aria-labelledby="more-title">
+    <span class="more__icon" aria-hidden="true"><ion-icon name="headset-outline"></ion-icon></span>
+    <div class="more__text">
+      <h2 id="more-title" class="more__title">{{ 'Still need help?' | translate }}</h2>
+      <p>{{ 'We can help you by chat, by phone, by e-mail or at any branch.' | translate }}</p>
+    </div>
+    <div class="more__actions">
+      <button type="button" class="pill ion-activatable" (click)="writeToSupport()">
+        {{ 'Write to us' | translate }}
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+      <button type="button" class="pill pill--solid ion-activatable" (click)="openChat()">
+        <ion-icon name="chatbubbles-outline" aria-hidden="true"></ion-icon>{{ 'Open chat' | translate }}
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+    </div>
+  </section>
+
 </ion-content>
 
-<ion-footer>
-  <ion-toolbar>
-    <ion-tabs>
-      <ion-tab-bar slot="bottom">
-        <ion-tab-button (click)="callToOffice()">
-          <ion-icon src="./assets/icon/phone-outline.svg"></ion-icon>
-          <ion-label translate="Call now"></ion-label>
-        </ion-tab-button>
-        <ion-tab-button (click)="presentAlertPrompt()">
-          <ion-icon src="./assets/icon/mail-outline.svg"></ion-icon>
-          <ion-label translate="Leave an email"></ion-label>
-        </ion-tab-button>
-        <ion-tab-button routerLink="/help/offices">
-          <ion-icon src="./assets/icon/pin-outline.svg"></ion-icon>
-          <ion-label translate="Find locations"></ion-label>
-        </ion-tab-button>
-      </ion-tab-bar>
-    </ion-tabs>
-  </ion-toolbar>
-</ion-footer>
+<app-bottom-bar active="help" [scrolling]="barScrolling"></app-bottom-bar>

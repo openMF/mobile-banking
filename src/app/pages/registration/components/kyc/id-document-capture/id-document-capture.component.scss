@@ -1,0 +1,270 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+@use 'brand' as brand;
+@use '../kyc-card' as kyc;
+
+:host { display: block; }
+
+.id-card {
+  @include kyc.card;
+
+  &.is-locked { @include kyc.locked; }
+}
+
+.id-card__head { @include kyc.head; }
+.id-card__eyebrow { @include kyc.eyebrow; }
+.num { @include kyc.step-number; }
+.chip--ok { @include kyc.chip(brand.$tint, brand.$success); }
+.chip--lock { @include kyc.chip(brand.$chip-neutral, brand.$text-muted); }
+.id-card__title { @include kyc.title; }
+.id-card__text { @include kyc.text; margin-bottom: 14px; }
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 14px;
+  padding: 4px;
+  border-radius: 14px;
+  background: brand.$surface-alt;
+}
+
+.segmented__option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: brand.$text-muted;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+
+  ion-icon { font-size: 17px; }
+
+  &.is-active {
+    background: #ffffff;
+    color: brand.$primary;
+    box-shadow: 0 4px 12px -6px rgba(brand.$ink, 0.4);
+  }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+
+  &--single { grid-template-columns: minmax(0, 1fr); }
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  overflow: hidden;
+  border: 1.5px dashed brand.$outline;
+  border-radius: 16px;
+  background: brand.$surface-alt;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 200ms ease, background-color 200ms ease;
+
+  &.is-ok {
+    border-style: solid;
+    border-color: rgba(brand.$success, 0.55);
+    background: #ffffff;
+  }
+
+  &.is-bad {
+    border-style: solid;
+    border-color: rgba(brand.$danger, 0.55);
+    background: #ffffff;
+  }
+
+  &.is-optional { opacity: 0.85; }
+}
+
+.tile__frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 86 / 54;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.tile__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tile__guide {
+  width: 78%;
+  fill: none;
+  stroke: brand.$line-strong;
+  stroke-width: 2;
+  stroke-linecap: round;
+
+  .fill { fill: brand.$tint; stroke: brand.$outline; }
+}
+
+.tile__busy {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.7);
+  color: brand.$primary;
+}
+
+.tile__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: brand.$primary-ink;
+  font-size: 0.8125rem;
+  font-weight: 700;
+
+  .ok { color: brand.$success; font-size: 16px; }
+
+  .tag {
+    margin-left: auto;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: brand.$chip-neutral;
+    color: brand.$text-muted;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+}
+
+.tile__read {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: brand.$success;
+  font-size: 0.6875rem;
+  font-weight: 700;
+
+  ion-icon { font-size: 14px; }
+
+  &.is-review { color: brand.$warning-dark; }
+}
+
+.tile__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: brand.$primary;
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  ion-icon { font-size: 15px; }
+}
+
+.tile__issues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.issue { @include kyc.chip(rgba(brand.$danger, 0.08), brand.$danger); font-size: 0.65rem; }
+
+.data {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid brand.$hairline;
+  border-radius: 14px;
+  background: brand.$surface-alt;
+  transition: border-color 200ms ease, background-color 200ms ease;
+
+  &.is-bad {
+    border-color: rgba(brand.$danger, 0.35);
+    background: rgba(brand.$danger, 0.05);
+  }
+}
+
+.data__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: brand.$primary-ink;
+  font-size: 0.8125rem;
+  font-weight: 700;
+
+  ion-icon { color: brand.$success; font-size: 17px; }
+
+  .is-bad & ion-icon { color: brand.$danger; }
+}
+
+.data__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.data__row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+
+  ion-icon { font-size: 17px; }
+
+  &.is-match ion-icon,
+  &.is-match .data__text { color: brand.$success; }
+
+  &.is-mismatch ion-icon,
+  &.is-mismatch .data__text { color: brand.$danger; font-weight: 700; }
+
+  &.is-unknown ion-icon,
+  &.is-unknown .data__text { color: brand.$text-muted; }
+}
+
+.data__label {
+  color: brand.$primary-ink;
+  font-weight: 700;
+}
+
+.data__text { text-align: right; }
+
+.data__help {
+  margin: 10px 0 0;
+  color: brand.$danger;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.id-card__error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  color: brand.$danger;
+  font-size: 0.78rem;
+
+  ion-icon { font-size: 16px; }
+}

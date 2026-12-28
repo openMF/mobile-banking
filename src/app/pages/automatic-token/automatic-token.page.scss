@@ -1,4 +1,324 @@
-.point-password {
-    border-radius: 10px; margin:auto; width: 10px;height: 10px;background-color: #14322c;
-    margin-top: 10px;
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Clave Dinámica authorization — full-screen brand page with a centered glass card.
+@use 'brand' as brand;
+$ink: brand.$ink;
+$green-900: brand.$primary-deep;
+$green-800: brand.$primary-darker;
+$green-700: brand.$primary-dark;
+$green: brand.$primary;
+$green-ink: brand.$primary-ink;
+$gold: brand.$accent-light;
+$gold-soft: brand.$accent-soft;
+$muted: brand.$text-muted-strong;
+$ok: brand.$success;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+// global.scss da 15px de margen derecho a todos los iconos y los descentra.
+ion-icon:not([slot]) {
+  margin: 0;
+}
+
+.token {
+  --background: #{$green-900};
+}
+
+.token__page {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  background: linear-gradient(165deg, $green-700 0%, $green-800 40%, $green-900 75%, brand.$hero-end 100%);
+}
+
+.token__ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.token__pattern {
+  position: absolute;
+  inset: 0;
+  @include brand.texture($solid: 25%, $fade: 75%);
+}
+
+.glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(48px);
+}
+
+.glow--gold {
+  top: -12%;
+  right: -25%;
+  width: 75%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow, 0.4) 0%, rgba(brand.$hero-glow, 0) 70%);
+  animation: drift 16s ease-in-out infinite alternate;
+}
+
+.glow--green {
+  bottom: -18%;
+  left: -30%;
+  width: 90%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow-alt, 0.35) 0%, rgba(brand.$hero-glow-alt, 0) 70%);
+  animation: drift 20s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes drift {
+  to { transform: translate3d(-10%, 8%, 0) scale(1.12); }
+}
+
+.token__logo {
+  width: 58%;
+  max-width: 210px;
+  margin-bottom: 22px;
+}
+
+// ---------- Card ----------
+.card {
+  width: 100%;
+  max-width: 380px;
+  padding: 28px 22px 18px;
+  border-radius: 28px;
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(brand.$accent-soft, 0.32) 0%, rgba(brand.$accent-soft, 0) 60%),
+    #ffffff;
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.7);
+  text-align: center;
+  animation: card-in 520ms $ease-out both;
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.card__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, brand.$primary-light 0%, $green 50%, $green-900 100%);
+  color: $gold-soft;
+  box-shadow: 0 14px 26px -14px rgba(brand.$ink, 0.85);
+  transition: background 420ms ease, transform 420ms $ease-out, color 300ms ease;
+
+  ion-icon { font-size: 30px; }
+
+  &.is-ready {
+    background: linear-gradient(145deg, brand.$success-bright 0%, $ok 55%, brand.$success-dark 100%);
+    color: #ffffff;
+    transform: scale(1.05);
+  }
+}
+
+.card__title {
+  margin: 16px 0 0;
+  color: $green-ink;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.card__text {
+  margin: 8px auto 0;
+  max-width: 30ch;
+  color: $muted;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.token__destination {
+  margin-top: 6px;
+  color: $green-ink;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+// ---------- Code ----------
+.code {
+  position: relative;
+  max-width: 300px;
+  margin: 20px auto 0;
+  border: 1.5px solid brand.$outline;
+  border-radius: 16px;
+  background: brand.$surface-alt;
+  transition: border-color 200ms ease, box-shadow 200ms ease, background 200ms ease;
+
+  &:focus-within {
+    border-color: $green;
+    background: #ffffff;
+    box-shadow: 0 0 0 4px rgba(brand.$primary, 0.12);
+  }
+
+  &.has-error { border-color: brand.$danger; }
+}
+
+.code__input {
+  --padding-start: 48px;
+  --padding-end: 48px;
+  --highlight-height: 0;
+  --placeholder-color: #{brand.$outline};
+  --placeholder-opacity: 1;
+  min-height: 58px;
+  color: $green-ink;
+  font-size: 1.5rem !important; // gana al 13px !important de global.scss
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+
+.code--recovery .code__input {
+  --padding-start: 10px;
+  --padding-end: 10px;
+  font-size: 1.25rem !important;
+  letter-spacing: 0.08em;
+}
+
+.code__eye {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: $muted;
+  transform: translateY(-50%);
+  cursor: pointer;
+
+  ion-icon { font-size: 21px; }
+  &:focus-visible { outline: 2px solid $green; outline-offset: -2px; }
+}
+
+.card__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  margin: 14px 0 0;
+  color: $muted;
+  font-size: 0.8125rem;
+  font-weight: 600;
+
+  ion-icon { color: $ok; font-size: 17px; }
+}
+
+.card__cta {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 54px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, brand.$primary-light 0%, $green 45%, $green-800 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 24px -14px rgba(brand.$primary-darker, 0.9);
+  transition: transform 200ms $ease-out, opacity 300ms ease;
+  --ripple-color: #{$gold-soft};
+
+  ion-icon { font-size: 18px; }
+  &:active:not(:disabled) { transform: scale(0.985); }
+  &:disabled { opacity: 0.45; cursor: default; }
+  &:focus-visible { outline: 2px solid $gold; outline-offset: 3px; }
+}
+
+.card__cancel {
+  width: 100%;
+  height: 44px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: $green;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible { outline: 2px solid $green; outline-offset: 2px; }
+}
+
+.token__trust {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 18px 0 0;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.75rem;
+
+  ion-icon { color: $gold-soft; font-size: 13px; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card__cancel:hover { background: rgba(brand.$primary, 0.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow, .card { animation: none; }
+  .code { transition: none; }
+  .card__badge, .card__cta { transition: none; }
+}
+
+// ---------- Error, attempts and resend ----------
+.token__error {
+  min-height: 20px;
+  margin: 12px 0 0;
+  color: brand.$danger;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.token__meta,
+.token__resend {
+  margin: 4px 0 0;
+  color: $muted;
+  font-size: 0.8125rem;
+}
+
+.token__link {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: $green;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible { outline: 2px solid $green; outline-offset: 2px; }
 }

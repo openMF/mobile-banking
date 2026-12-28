@@ -1,12 +1,1111 @@
-.map-container {
-    position: absolute;
-    top: 0px;
-    bottom: 0px;
-    width: 100%;
-    height: 100%;
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Sucursales — full-screen map, brand hero (as Inicio / Transferir), glass controls, branch cards in a bottom panel.
+@use 'brand' as brand;
+$ink: brand.$ink;
+$green-900: brand.$primary-deep;
+$green-800: brand.$primary-darker;
+$green-700: brand.$primary-dark;
+$green: brand.$primary;
+$green-ink: brand.$primary-ink;
+$gold: brand.$accent-light;
+$gold-soft: brand.$accent-soft;
+$muted: brand.$text-muted-strong;
+$hairline: brand.$hairline;
+$tint: brand.$tint;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+.branches {
+  --background: #{brand.$surface-pressed};
+  // Keep the page's own layers (hero, panel, controls: z-index 500–520; Leaflet inside .map) INSIDE ion-content.
+  // Ionic makes each page one stacking context (.ion-page { z-index: 0 }) and app-bottom-bar is a sibling of
+  // ion-content with z-index 20: without this, the panel paints over the bar and the floating button.
+  isolation: isolate;
 }
 
-ion-content{
-    --offset-top: 44px !important;
-    z-index: -1;
+.map {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: brand.$surface-pressed;
+}
+
+// ---------- Top bar (glass) ----------
+// ---------- Brand hero (same look as Inicio / Transferir) in ONE slim row, so the map gets the screen ----------
+.hero {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 500;
+  overflow: hidden;
+  isolation: isolate;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 10px;
+  border-radius: 0 0 24px 24px;
+  background: linear-gradient(160deg, $green-700 0%, $green-800 45%, $green-900 82%, brand.$hero-end 100%);
+  box-shadow: 0 16px 32px -20px rgba(brand.$ink, 0.7);
+  color: #ffffff;
+  animation: drop-in 520ms $ease-out both;
+}
+
+.hero__ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.hero__pattern {
+  position: absolute;
+  inset: 0;
+  @include brand.texture($solid: 40%, $fade: 100%);
+}
+
+.glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(46px);
+  will-change: transform;
+}
+
+.glow--gold {
+  top: -140%;
+  right: -20%;
+  width: 72%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow, 0.42) 0%, rgba(brand.$hero-glow, 0) 70%);
+  animation: drift-a 16s ease-in-out infinite alternate;
+}
+
+.glow--green {
+  bottom: -220%;
+  left: -25%;
+  width: 90%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow-alt, 0.38) 0%, rgba(brand.$hero-glow-alt, 0) 70%);
+  animation: drift-b 20s ease-in-out infinite alternate;
+}
+
+@keyframes drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(-12%, 12%, 0) scale(1.15); }
+}
+
+@keyframes drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to   { transform: translate3d(14%, -10%, 0) scale(0.95); }
+}
+
+.hero__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+}
+
+.hero__text {
+  flex: 1 1 0;
+  min-width: min-content; // the title is never cut: the logo gives up its room first
+}
+
+.glass-button {
+  --color: #ffffff;
+  --border-radius: 14px;
+  --background: rgba(255, 255, 255, 0.1);
+  --background-hover: rgba(255, 255, 255, 0.16);
+  --background-focused: rgba(255, 255, 255, 0.16);
+  --ripple-color: #{$gold-soft};
+  --icon-font-size: 22px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.hero__logo {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  width: 34%;
+  max-width: 128px;
+  height: auto;
+  opacity: 0.95;
+
+  @media (max-width: 350px) { width: 26%; }
+}
+
+.hero__title {
+  overflow: hidden;
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: linear-gradient(100deg, #ffffff 0%, #ffffff 60%, $gold-soft 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero__lead {
+  overflow: hidden;
+  margin: 1px 0 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+// Thin gold bar along the bottom edge while the remaining offices answer.
+.hero__progress {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 4px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, $gold-soft, $gold);
+    transition: width 300ms ease;
+  }
+}
+
+@keyframes drop-in {
+  from { opacity: 0; transform: translate3d(0, -16px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+.banner {
+  position: absolute;
+  // Just below the slim brand hero (≈70px).
+  top: calc(82px + env(safe-area-inset-top, 0px));
+  left: 14px;
+  right: 14px;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 24px -16px rgba(0, 0, 0, 0.5);
+  color: brand.$danger-dark;
+  font-size: 0.8125rem;
+  font-weight: 600;
+
+  ion-icon { font-size: 18px; }
+}
+
+// ---------- «Buscar en esta zona» (floating chip under the hero) ----------
+.area-search {
+  position: absolute;
+  top: calc(84px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: 520;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px -12px rgba(brand.$ink, 0.6), 0 0 0 1px rgba(brand.$ink, 0.06);
+  color: $green;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  max-width: calc(100% - 32px);
+  transform: translateX(-50%);
+  animation: area-in 320ms $ease-out both;
+  --ripple-color: #{$green};
+
+  ion-icon { font-size: 16px; }
+  ion-spinner { width: 16px; height: 16px; color: $green; }
+  &:disabled { opacity: 0.85; }
+  &:focus-visible { outline: 2px solid $green; outline-offset: 2px; }
+}
+
+@keyframes area-in {
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+// ---------- Map rail: zoom pill · locate (the bar's floating Transfers button continues the column below) ----------
+// One vertical axis: the 44px controls are centred on the 56px floating button (right 16px + (56 − 44) / 2 = 22px).
+// mapLayout() (offices.page.ts) sets `bottom` from the measured panel and drops items that do not fit.
+$rail-right: 22px;
+
+.controls {
+  position: absolute;
+  right: $rail-right;
+  // Before the first measure: just above the panel (--panel-h), as on /help/offices.
+  bottom: calc(var(--panel-h, 404px) + 16px);
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  animation: fade-in 500ms $ease-out 200ms both;
+  transition: bottom 280ms $ease-out;
+}
+
+// Shared surface of every map control: white glass, hairline, soft lift (same family as the area-search chip).
+%map-surface {
+  border: 1px solid rgba(brand.$ink, 0.06);
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 1px 2px rgba(brand.$ink, 0.08), 0 10px 22px -14px rgba(brand.$ink, 0.55);
+}
+
+.ctl-group {
+  @extend %map-surface;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.ctl-group__divider {
+  height: 1px;
+  margin: 0 10px;
+  background: brand.$hairline;
+}
+
+.ctl {
+  @extend %map-surface;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 14px;
+  color: $green-ink;
+  cursor: pointer;
+  transition: transform 200ms $ease-out, background-color 200ms ease;
+
+  ion-icon { margin: 0; font-size: 20px; } // global.scss gives every ion-icon margin-right: 15px, which pushed the glyph off-center
+  &:active { transform: scale(0.92); }
+  &:focus-visible { outline: 2px solid $green; outline-offset: 2px; }
+
+  // Inside the zoom pill: the pill draws the surface; the buttons only react.
+  &--grouped {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+
+    &:active { transform: none; background: rgba(brand.$primary, 0.08); }
+  }
+
+  // Locate: secondary like the rest (white), the brand colour only on the glyph — the floating Transfers
+  // button stays the one filled, primary action on the screen.
+  &--locate {
+    color: $green;
+
+    ion-icon { font-size: 22px; }
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+// ---------- Bottom panel ----------
+.panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 500;
+  padding: 0 0 calc(14px + env(safe-area-inset-bottom, 0px));
+  border-radius: 24px 24px 0 0;
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 -18px 40px -24px rgba(brand.$ink, 0.55);
+  animation: rise 560ms $ease-out both;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translate3d(0, 30px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+.panel__handle {
+  display: block;
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: brand.$outline;
+  transition: background-color 200ms ease, width 200ms $ease-out;
+
+  &--static { margin: 10px auto 12px; }
+}
+
+// Tap or swipe target for the handle: full width, 28px tall (48px with the title row it sits on).
+.panel__grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none; // the swipe is ours, not a page scroll
+  -webkit-tap-highlight-color: transparent;
+
+  &:active .panel__handle { width: 44px; background: brand.$text-muted; }
+  &:focus-visible { outline: 2px solid $green; outline-offset: -4px; border-radius: 12px; }
+}
+
+.panel__title {
+  margin: 0 20px 10px;
+  color: $muted;
+  font-size: 0.8125rem;
+  font-weight: 600;
+
+  // Every line counts on a small screen: the cards say the same, and the panel keeps its name for screen readers.
+  @media (max-width: 350px) { display: none; }
+}
+
+// Collapsible body: grid rows 1fr ↔ 0fr animate the real height, so the panel (and the map rail measured from
+// it) glide together instead of jumping.
+.panel__body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 320ms $ease-out, opacity 220ms ease;
+}
+
+.panel__body-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panel.is-collapsed .panel__body {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+// /branches: the bottom bar covers the bottom of the panel (the sheet keeps reaching the screen edge behind it).
+.panel--with-bar {
+  padding-bottom: calc(12px + 64px + env(safe-area-inset-bottom, 0px));
+}
+
+// Collapsed summary row: the selected (or nearest) branch.
+.peek {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 32px);
+  margin: 0 16px 4px;
+  padding: 10px 12px;
+  overflow: hidden;
+  border: 1.5px solid $hairline;
+  border-radius: 16px;
+  background: #ffffff;
+  color: $green-ink;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  animation: fade-in 260ms ease both;
+  --ripple-color: #{$green};
+
+  &:focus-visible { outline: 2px solid $green; outline-offset: 2px; }
+}
+
+.peek__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.peek__name {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.peek__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  &.is-open { color: brand.$success; }
+  &.is-soon { color: brand.$warning-dark; }
+  &.is-closed { color: brand.$danger-closed; }
+  &.is-unknown { color: $muted; }
+}
+
+.peek__chevron {
+  flex: 0 0 auto;
+  margin: 0;
+  color: $muted;
+  font-size: 18px;
+}
+
+// Visible to screen readers only (e.g. «Atención al público:» before the hours).
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// States
+.state {
+  padding: 8px 24px 6px;
+  text-align: center;
+}
+
+.state__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: $tint;
+  color: $green;
+
+  ion-icon { font-size: 26px; }
+
+  &--pulse { animation: pulse 1.6s ease-in-out infinite; }
+  &--warn { background: rgba(brand.$accent-soft, 0.35); color: brand.$accent-text; }
+}
+
+@keyframes pulse {
+  50% { transform: scale(1.08); box-shadow: 0 0 0 8px rgba(brand.$primary, 0.08); }
+}
+
+.state__title {
+  margin: 10px 0 0;
+  color: $green-ink;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.state__text {
+  margin: 4px auto 0;
+  max-width: 34ch;
+  color: $muted;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.state__cta {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, brand.$primary-light 0%, $green 45%, $green-800 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  --ripple-color: #{$gold-soft};
+
+  ion-icon { font-size: 18px; }
+  &:focus-visible { outline: 2px solid $gold; outline-offset: 3px; }
+}
+
+// «Ver todas las sucursales»: secondary action when location is off.
+.state__link {
+  display: block;
+  margin: 10px auto 0;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: $green;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible { outline: 2px solid $green; outline-offset: 2px; border-radius: 8px; }
+}
+
+// Branch cards (horizontal, snap)
+.cards {
+  // One card width for the card and the padding (a % flex-basis would shrink with the padding).
+  --card-w: min(84vw, 330px);
+
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 2px 0 6px;
+  // Side padding = half the free space, so the first and last cards can also rest centered.
+  padding-inline: calc((100% - var(--card-w)) / 2);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar { display: none; }
+}
+
+.card {
+  flex: 0 0 var(--card-w);
+  min-width: 0; // long text must wrap/clamp, never widen the card
+  scroll-snap-align: center;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 16px;
+  border: 1.5px solid $hairline;
+  border-radius: 20px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms $ease-out;
+  animation: card-in 480ms $ease-out both;
+  animation-delay: calc(var(--i, 0) * 70ms + 200ms);
+
+  &:active { transform: scale(0.985); }
+  &:focus-visible { outline: 2px solid $green; outline-offset: 2px; }
+
+  &.is-selected {
+    border-color: $green;
+    box-shadow: 0 14px 28px -20px rgba(brand.$primary-darker, 0.9);
+  }
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: translate3d(16px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+// One row; when the distance would squeeze the name, it goes under it.
+.card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.card__heading {
+  flex: 1 1 7rem;
+  min-width: 0;
+}
+
+.card__badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, brand.$primary-light 0%, $green 55%, $green-800 100%);
+  color: $gold-soft;
+
+  ion-icon { margin: 0; font-size: 19px; } // see .ctl: reset the global ion-icon margin
+}
+
+
+.card__distance {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(brand.$primary, 0.08);
+  color: $green;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+
+  ion-icon { margin: 0; font-size: 13px; }
+}
+
+.card__name {
+  // Up to three lines: the name is the key fact, never cut short by the distance pill beside it (large text).
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: $green-ink;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.25;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+
+  @media (max-width: 350px) { font-size: 0.9375rem; }
+}
+
+.card__sub {
+  overflow: hidden;
+  min-height: 1.2em;
+  margin: 1px 0 0;
+  color: $muted;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// Open / closed chip-like line
+.card__status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+
+  strong { font-weight: 800; }
+
+  &.is-open { color: brand.$success; }
+  &.is-soon { color: brand.$warning-dark; }
+  &.is-closed { color: brand.$danger-closed; }
+  &.is-unknown { color: $muted; }
+}
+
+.card__status-detail {
+  color: $green-ink;
+  font-weight: 500;
+}
+
+.card__dot {
+  position: relative;
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+
+  .is-open &::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.25;
+    animation: status-pulse 2s ease-out infinite;
+  }
+}
+
+@keyframes status-pulse {
+  from { transform: scale(0.6); opacity: 0.35; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+
+// Schedule and address lines (icon + text)
+.card__line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 6px 0 0;
+  color: $muted;
+  font-size: 0.78125rem;
+  line-height: 1.4;
+
+  ion-icon {
+    flex: 0 0 auto;
+    margin: 1px 0 0;
+    color: $green;
+    font-size: 15px;
+  }
+
+  // One line each: the full address is one tap away («Cómo llegar»).
+  > span {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+.card__label {
+  display: block;
+  color: $green-ink;
+  font-weight: 700;
+}
+
+// One day group per piece ("Lun–Vie 08:00–15:00"): wraps between groups, never inside one.
+.card__hours-group {
+  white-space: nowrap;
+}
+
+.card__reference {
+  display: block;
+  font-size: 0.71875rem;
+  opacity: 0.85;
+}
+
+// Branch type + services
+.card__chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow: hidden;
+  margin-top: 10px;
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+}
+
+.chip {
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: $tint;
+  color: $green;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  &--kind {
+    background: rgba(brand.$accent-light, 0.25);
+    color: brand.$accent-text-dark;
+  }
+
+  // «Más cercana»: first tag, gold like the selected pin.
+  &--nearest {
+    background: rgba(brand.$accent-light, 0.35);
+    color: brand.$accent-text;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  &--more { background: brand.$chip-neutral; color: $muted; }
+}
+
+.card__failed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  color: $muted;
+  font-size: 0.75rem;
+
+  ion-icon { font-size: 14px; }
+}
+
+// Skeleton while details load
+.card__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 12px;
+  min-height: 92px;
+
+  span {
+    display: block;
+    height: 11px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, brand.$skeleton-base 0%, brand.$skeleton-highlight-alt 50%, brand.$skeleton-base 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+.card__go {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, brand.$primary-light 0%, $green 45%, $green-800 100%);
+  box-shadow: 0 10px 20px -14px rgba(brand.$primary-darker, 0.9);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  --ripple-color: #{$gold-soft};
+
+  ion-icon { font-size: 17px; }
+  &:focus-visible { outline: 2px solid $green; outline-offset: 2px; }
+}
+
+// Pushes the button to the bottom (cards in the row share one height) with at least 14px above it.
+.card__spacer {
+  flex: 1 0 14px;
+}
+
+.card__go { width: 100%; }
+
+// ---------- Leaflet markers (created outside the template) ----------
+:host ::ng-deep {
+  .leaflet-control-attribution {
+    // Just above the panel, whatever its height (--panel-h is measured; 395px before the first measure).
+    margin-bottom: calc(var(--panel-h, 395px) + 4px) !important;
+    border-radius: 8px 0 0 8px;
+    font-size: 9px;
+  }
+
+  // ---- Branch pins ----
+  .branch-marker {
+    background: none;
+    border: 0;
+    transition: opacity 240ms ease, filter 240ms ease;
+  }
+
+  // Wrapper that moves (drop/bounce) while the inner pin keeps its -45° teardrop rotation.
+  .branch-marker__body {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 100%;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  // The pin is a square (82% of the icon width) rotated -45° with one square corner: that corner is the tip.
+  // The tip sits (√2/2 − 1/2) × side ≈ 0.2071 × side below the square's box, so `bottom` = that distance puts
+  // the tip exactly on the icon anchor (the branch's coordinates). 34px icon → side 27.9 → 5.8px.
+  .branch-marker__pin {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 5.8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    // A square rotated 45° whose bottom corner is the tip, centred over the anchor.
+    width: 82%;
+    aspect-ratio: 1;
+    margin: 0 auto;
+    border: 2px solid rgba(255, 255, 255, 0.9);
+    border-radius: 50% 50% 50% 0;
+    background: linear-gradient(135deg, brand.$primary-light 0%, brand.$primary 55%, brand.$primary-darker 100%);
+    box-shadow: 0 8px 16px -6px rgba(brand.$ink, 0.7);
+    transform: rotate(-45deg);
+
+    svg {
+      width: 54%;
+      height: 54%;
+      fill: none;
+      stroke: brand.$accent-soft;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transform: rotate(45deg);
+    }
+  }
+
+  // While a branch is selected, the others step back so the chosen one is obvious.
+  .has-selection .branch-marker:not(.is-selected) {
+    opacity: 0.72;
+    filter: saturate(0.7);
+
+    .branch-marker__body { transform: scale(0.86); }
+  }
+
+  // ---- Selected pin: gold, bigger, drops in with a bounce, rings at the tip, name label ----
+  .branch-marker.is-selected {
+    z-index: 1000 !important;
+
+    .branch-marker__pin {
+      bottom: 8.8px; // 52px icon → side 42.6 → 8.8px
+      border: 3px solid #ffffff;
+      background: linear-gradient(135deg, brand.$accent-cream-alt 0%, brand.$accent-light 55%, brand.$accent 100%);
+      box-shadow: 0 14px 26px -8px rgba(brand.$accent-shadow-dark, 0.75);
+
+      svg { stroke: brand.$primary-ink; stroke-width: 2; }
+    }
+
+    .branch-marker__body {
+      animation: pin-drop 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  }
+
+  // Soft ground shadow under the tip; grows as the pin lands.
+  .branch-marker__shadow {
+    position: absolute;
+    left: 50%;
+    bottom: -5px;
+    width: 26px;
+    height: 8px;
+    margin-left: -13px;
+    border-radius: 50%;
+    background: rgba(brand.$ink, 0.35);
+    filter: blur(2px);
+    animation: pin-shadow 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  // Two gold rings spreading from the tip, offset in time: a calm, constant "here it is".
+  .branch-marker__halo {
+    position: absolute;
+    left: 50%;
+    bottom: -18px;
+    width: 36px;
+    height: 36px;
+    margin-left: -18px;
+    border: 2px solid rgba(brand.$accent-light, 0.9);
+    border-radius: 50%;
+    background: rgba(brand.$accent-light, 0.18);
+    transform: scale(0.3);
+    opacity: 0;
+    animation: pin-halo 2.2s ease-out 700ms infinite;
+  }
+
+  .branch-marker__halo--late { animation-delay: 1.8s; }
+
+  // Name above the pin.
+  .branch-marker__label {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    max-width: 200px;
+    overflow: hidden;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 10px 24px -10px rgba(brand.$ink, 0.55), 0 0 0 1px rgba(brand.$ink, 0.06);
+    color: brand.$primary-ink;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    transform: translateX(-50%);
+    animation: pin-label 420ms cubic-bezier(0.22, 1, 0.36, 1) 520ms both;
+
+    // Little pointer towards the pin.
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      width: 8px;
+      height: 8px;
+      margin: -4px 0 0 -4px;
+      background: #ffffff;
+      transform: rotate(45deg);
+    }
+  }
+
+  @keyframes pin-drop {
+    0%   { transform: translateY(-46px) scale(0.85); opacity: 0; }
+    45%  { transform: translateY(0) scale(1.08, 0.9); opacity: 1; }
+    62%  { transform: translateY(-12px) scale(0.97, 1.04); }
+    78%  { transform: translateY(0) scale(1.03, 0.97); }
+    90%  { transform: translateY(-3px) scale(1); }
+    100% { transform: translateY(0) scale(1); }
+  }
+
+  @keyframes pin-shadow {
+    0%   { transform: scale(0.3); opacity: 0; }
+    45%  { transform: scale(1.15); opacity: 1; }
+    62%  { transform: scale(0.8); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  @keyframes pin-halo {
+    0%   { transform: scale(0.3); opacity: 0.9; }
+    100% { transform: scale(2.4); opacity: 0; }
+  }
+
+  @keyframes pin-label {
+    from { opacity: 0; transform: translate(-50%, 6px) scale(0.92); }
+    to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  }
+
+  .me-marker {
+    position: relative;
+    background: none;
+    border: 0;
+  }
+
+  .me-marker__dot {
+    position: absolute;
+    inset: 4px;
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    background: brand.$info;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+
+  .me-marker__pulse {
+    position: absolute;
+    inset: -10px;
+    border-radius: 50%;
+    background: rgba(brand.$info, 0.25);
+    animation: me-pulse 2s ease-out infinite;
+  }
+
+  @keyframes me-pulse {
+    from { transform: scale(0.4); opacity: 1; }
+    to { transform: scale(1.4); opacity: 0; }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:not(.is-selected):hover { border-color: brand.$line-strong; }
+  .ctl:hover { transform: translateY(-1px); }
+}
+
+@media (min-width: 768px) {
+  .card { flex-basis: 300px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero, .glow, .panel, .controls, .area-search, .card, .peek, .state__icon--pulse, .card__skeleton span, .card__dot::after { animation: none; }
+  .card, .ctl, .controls, .panel__body, .panel__handle, .hero__progress span { transition: none; }
+
+  :host ::ng-deep {
+    .me-marker__pulse { animation: none; opacity: 0.4; }
+    .branch-marker.is-selected .branch-marker__body,
+    .branch-marker__shadow,
+    .branch-marker__label { animation: none; }
+    .branch-marker__halo { animation: none; opacity: 0.5; transform: scale(1.2); }
+    .branch-marker, .branch-marker__body { transition: none; }
+  }
 }

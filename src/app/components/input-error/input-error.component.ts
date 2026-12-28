@@ -1,5 +1,13 @@
-import { Component, OnInit, Input } from '@angular/core';
-import { FormControl } from '@angular/forms';
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+import { Component, OnInit, Input, ChangeDetectionStrategy } from '@angular/core';
+import { UntypedFormControl } from '@angular/forms';
 import { TranslateService } from '@ngx-translate/core';
 
 enum ErrorMessages {
@@ -11,12 +19,18 @@ enum ErrorMessages {
   email = 'The email format is invalid',
   mustMatch = 'Passwords do not match',
   curp = 'The curp is invalid',
+  fullName = 'Write the first name and the last name.',
+  share = 'Write a percentage from 25 to 100, with up to two decimals.',
+  companyRfc = 'The RFC is not valid. Use the 12-character RFC of the company.',
   accountNumber = 'The account number is invalid',
-  password = 'The password must contain at least one uppercase, one lowercase, a number and a length of 8 characters',
+  password = 'The password does not meet the security policy. Check the requirements.',
+  passwordPolicy = 'The password does not meet the security policy. Check the requirements.',
   beneficiaryAlreadyRegistered = 'The beneficiary name is already registered. Choose another.',
   beneficiaryAccountAlreadyRegistered = 'The beneficiary account is already registered. Choose another.',
   ownAccountAlreadyRegistered = 'You cannot register your own accounts.',
-  accountNotFound = 'Account not found',
+  accountNotFound = 'We could not find this account. Check the number and the account type.',
+  clabeInvalid = 'The CLABE is not valid. Check its digits.',
+  otherBanksUnavailable = 'Other banks are not available right now.',
   transferAmountLimit = 'Amount greather than transfer limit of {{value}}',
   transferAmountExceeded = 'Transfer amount greather than account balance',
   integer = "You must write an integer",
@@ -36,22 +50,25 @@ enum ErrorMessages {
   passwordContainsRepeatAscLetters = 'The password must not contain more than 2 ascending letters',
   passwordStartLetter = 'The password must start with a letter',
   clientNumber = 'The client number is invalid',
+  externalId = 'Enter the number of your CURP, RFC, INE or passport (6 to 20 letters or numbers)',
 }
 
 @Component({
-  selector: 'app-input-error',
-  templateUrl: './input-error.component.html',
-  styleUrls: ['./input-error.component.scss'],
+    selector: 'app-input-error',
+    templateUrl: './input-error.component.html',
+    styleUrls: ['./input-error.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class InputErrorComponent implements OnInit {
 
   public params: any = {};
 
-  @Input() color: string = '#EB445A';
+  @Input() color = 'var(--ion-color-danger)';
 
   @Input() colorClass: string = null;
 
-  @Input() control: FormControl;
+  @Input() control: UntypedFormControl;
 
   constructor(protected translate: TranslateService) { }
 
@@ -75,16 +92,12 @@ export class InputErrorComponent implements OnInit {
 
     switch (keys[0]) {
       case 'minlength':
-        this.params['value'] = this.control.errors[keys[0]]['requiredLength'];
+        this.params.value = this.control.errors[keys[0]].requiredLength;
         break;
 
       default:
-        this.params['value'] = this.control.errors[keys[0]][keys[0]];
+        this.params.value = this.control.errors[keys[0]][keys[0]];
         break;
-    }
-
-    if (this.translate.getDefaultLang() === 'en' && this.params.value) {
-      return ErrorMessages[keys[0]].replace(`{{value}}`, this.params.value);
     }
 
     return ErrorMessages[keys[0]];

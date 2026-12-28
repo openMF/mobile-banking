@@ -1,0 +1,92 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<ion-content class="live" [fullscreen]="true" [scrollY]="false">
+  <div class="live__stage">
+    <video #video class="live__video" autoplay muted playsinline [class.is-on]="phase === 'align' || phase === 'challenge'"></video>
+
+    <!-- Oval guide: the area outside the oval is dimmed; the ring shows alignment / time left -->
+    <svg class="live__mask" viewBox="0 0 100 140" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        <mask id="oval-cut" maskUnits="userSpaceOnUse" x="-400" y="-400" width="900" height="940">
+          <rect x="-400" y="-400" width="900" height="940" fill="white" />
+          <ellipse cx="50" cy="62" rx="36" ry="46" fill="black" />
+        </mask>
+      </defs>
+      <rect x="-400" y="-400" width="900" height="940" class="shade" mask="url(#oval-cut)" />
+      <ellipse cx="50" cy="62" rx="36" ry="46" class="track" />
+      <ellipse cx="50" cy="62" rx="36" ry="46" class="ring" pathLength="100"
+               [class.ring--ok]="phase === 'done' || flash"
+               [class.ring--off]="!((phase === 'align' && alignProgress > 0) || phase === 'challenge' || phase === 'done')"
+               [style.stroke-dashoffset]="phase === 'align' ? 100 - alignProgress * 100 : phase === 'challenge' ? 100 - (secondsLeft / 10) * 100 : phase === 'done' ? 0 : 100" />
+    </svg>
+
+    <header class="live__top">
+      <button type="button" class="live__close" [attr.aria-label]="'Close' | translate" (click)="close()">
+        <ion-icon name="close" aria-hidden="true"></ion-icon>
+      </button>
+      <span class="live__title">{{ 'Liveness check' | translate }}</span>
+      <span *ngIf="phase === 'align' || phase === 'challenge'" class="live__rec"><span class="dot"></span>REC</span>
+    </header>
+
+    <ol class="live__steps" [attr.aria-label]="'Progress' | translate">
+      <li [class.is-done]="phase !== 'align' && phase !== 'loading'" [class.is-current]="phase === 'align'"><ion-icon name="scan-outline" aria-hidden="true"></ion-icon></li>
+      <li *ngFor="let c of challenges; let i = index"
+          [class.is-done]="(phase === 'challenge' && i < index) || phase === 'done'"
+          [class.is-current]="phase === 'challenge' && i === index">
+        <ion-icon aria-hidden="true" [name]="challengeIcon[c]"></ion-icon>
+      </li>
+    </ol>
+
+    <section class="live__panel" aria-live="assertive">
+      <ng-container [ngSwitch]="phase">
+        <div *ngSwitchCase="'loading'" class="state">
+          <ion-spinner name="crescent"></ion-spinner>
+          <p class="state__title">{{ 'Preparing the camera…' | translate }}</p>
+        </div>
+
+        <div *ngSwitchCase="'align'" class="state">
+          <p class="state__title">{{ hintText[hint] | translate }}</p>
+          <p class="state__text">{{ 'Good light, face uncovered, no glasses or cap.' | translate }}</p>
+        </div>
+
+        <div *ngSwitchCase="'challenge'" class="state">
+          <span class="state__icon" [class.is-flash]="flash"><ion-icon aria-hidden="true" [name]="flash ? 'checkmark' : challengeIcon[current]"></ion-icon></span>
+          <p class="state__title">{{ challengeText[current] | translate }}</p>
+          <p *ngIf="current === 'blink' && blinkHelp" class="state__text state__text--help">{{ 'Close your eyes for a moment, then open them.' | translate }}</p>
+          <p class="state__text">{{ index + 1 }} / {{ challenges.length }} · {{ secondsLeft }} s</p>
+        </div>
+
+        <div *ngSwitchCase="'done'" class="state state--done">
+          <span class="state__icon is-flash"><ion-icon name="checkmark" aria-hidden="true"></ion-icon></span>
+          <p class="state__title">{{ 'Done! It is really you.' | translate }}</p>
+        </div>
+
+        <div *ngSwitchCase="'permission'" class="state">
+          <span class="state__icon state__icon--bad"><ion-icon name="videocam-off-outline" aria-hidden="true"></ion-icon></span>
+          <p class="state__title">{{ 'We need your camera' | translate }}</p>
+          <p class="state__text">{{ 'Allow camera access for the app in your phone settings and try again.' | translate }}</p>
+          <div class="state__actions">
+            <button type="button" class="btn btn--solid" (click)="begin()">{{ 'Try again' | translate }}</button>
+            <button type="button" class="btn" (click)="close()">{{ 'Close' | translate }}</button>
+          </div>
+        </div>
+
+        <div *ngSwitchCase="'failed'" class="state">
+          <span class="state__icon state__icon--bad"><ion-icon name="alert" aria-hidden="true"></ion-icon></span>
+          <p class="state__title">{{ 'We could not confirm it' | translate }}</p>
+          <p class="state__text">{{ (failReason ? failText[failReason] : '') | translate }}</p>
+          <div class="state__actions">
+            <button type="button" class="btn btn--solid" (click)="begin()">{{ 'Try again' | translate }}</button>
+            <button type="button" class="btn" (click)="leaveFailed()">{{ 'Exit' | translate }}</button>
+          </div>
+        </div>
+      </ng-container>
+    </section>
+  </div>
+</ion-content>

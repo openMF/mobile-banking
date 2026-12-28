@@ -1,0 +1,130 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// NIP de transacciones: puntos + teclado numérico propio.
+@use 'brand' as brand;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+:host {
+  display: block;
+}
+
+// global.scss da 15px de margen derecho a todos los iconos y los descentra.
+ion-icon:not([slot]) {
+  margin: 0;
+}
+
+.pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pin__dots {
+  display: flex;
+  gap: 14px;
+  margin: 8px 0 6px;
+}
+
+.pin__dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid brand.$outline;
+  background: transparent;
+  transition: background 160ms ease, border-color 160ms ease, transform 200ms $ease-out;
+
+  &.is-filled {
+    border-color: brand.$primary;
+    background: brand.$primary;
+    transform: scale(1.08);
+  }
+}
+
+.pin--error .pin__dots {
+  animation: shake 360ms $ease-out;
+}
+
+.pin--error .pin__dot {
+  border-color: brand.$danger;
+}
+
+@keyframes shake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+.pin__error {
+  min-height: 20px;
+  margin: 8px 0 0;
+  color: brand.$danger;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pin__keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 18px;
+  width: 100%;
+  max-width: 300px;
+  margin-top: 16px;
+}
+
+.pin__key {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 58px;
+  border: 0;
+  border-radius: 18px;
+  background: brand.$surface-alt;
+  color: brand.$primary-ink;
+  font-family: inherit;
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: transform 120ms $ease-out, background 160ms ease;
+  --ripple-color: #{brand.$primary};
+
+  &:active:not(:disabled) { transform: scale(0.96); }
+  &:disabled { opacity: 0.4; cursor: default; }
+  &:focus-visible { outline: 2px solid brand.$primary; outline-offset: 2px; }
+}
+
+.pin__key--icon ion-icon {
+  font-size: 26px;
+}
+
+.pin__key--text {
+  background: transparent;
+  color: brand.$primary;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 0 4px;
+  text-align: center;
+}
+
+.pin__key--spacer {
+  background: transparent;
+  pointer-events: none;
+}
+
+.pin--disabled .pin__keys {
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin__dot, .pin__key { transition: none; }
+  .pin--error .pin__dots { animation: none; }
+}

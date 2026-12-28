@@ -1,12 +1,22 @@
-import { Component, OnInit } from '@angular/core';
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HelpersService } from '@services/helpers/helpers.service';
 import { TranslateService } from '@ngx-translate/core';
 
 @Component({
-  selector: 'app-pay-codi',
-  templateUrl: './pay-codi.page.html',
-  styleUrls: ['./pay-codi.page.scss'],
+    selector: 'app-pay-codi',
+    templateUrl: './pay-codi.page.html',
+    styleUrls: ['./pay-codi.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class PayCodiPage implements OnInit {
 

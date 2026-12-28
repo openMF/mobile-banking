@@ -1,37 +1,273 @@
-ion-item {
-    margin-top: 10px;
-}
-ion-input {
-    .native-input.sc-ion-input-ios {
-        padding-left: 10px;
-    }
-}
-ion-input:not([type="email"]):not(.not-capitalize) {
-    text-transform: initial;
-}
-ion-icon {
-    margin: 0px 15px 0 0px;
-    font-size: 16px;
-}
-ion-card {
-    margin: 0px 20px 20px;
-    .card-content-ios {
-        padding-top: 0px;
-    }
-}
-ion-card-content {
-    padding: 5px 20px;
-}
-@media (min-width: 500px) {
-    ion-card-content {
-        padding: 28px 20px;
-    }
-}
-.ion-padding {
-    width: 90%;
-    margin: auto;
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// «Ya soy cliente», step 1: the parts of this step. The hero, sheet, fields, buttons and steps come from
+// tab1.page.scss (same registration system).
+@use 'brand' as brand;
+
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+// ---------- Progress inside the step ----------
+.flow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
 }
 
-.select-text {
-    font-size: 13px;
+.flow__item {
+  position: relative;
+  padding-top: 10px;
+  color: brand.$text-muted;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    border-radius: 4px;
+    background: brand.$hairline;
+    transition: background 200ms $ease-out;
   }
+
+  &.is-done::before { background: rgba(brand.$primary, 0.45); }
+
+  &.is-on {
+    color: brand.$primary-ink;
+
+    &::before { background: brand.$primary; }
+  }
+}
+
+// ---------- Messages ----------
+.msg {
+  display: block;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.45;
+
+  ion-icon { margin-right: 6px; font-size: 17px; vertical-align: -3px; }
+}
+
+.msg--info {
+  background: brand.$tint;
+  color: brand.$primary-ink;
+
+  ion-icon { color: brand.$primary; }
+}
+
+.msg--error {
+  background: rgba(brand.$danger, 0.08);
+  color: brand.$danger;
+}
+
+.form .msg { margin-top: 6px; }
+
+.hint {
+  margin: 0 0 10px;
+  color: brand.$text-muted;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+// ---------- «¿Eres tú?» ----------
+.who__title {
+  margin: 4px 0 4px;
+  color: brand.$primary-ink;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.who__lead {
+  margin: 0 0 14px;
+  color: brand.$text-muted;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+
+  strong { color: brand.$primary-ink; }
+}
+
+.who__card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1.5px solid brand.$outline;
+  border-radius: 18px;
+  background: brand.$surface-alt;
+}
+
+.who__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: brand.$tint;
+  color: brand.$primary;
+  font-size: 26px;
+}
+
+.who__body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.who__tag {
+  justify-self: start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(brand.$accent, 0.18);
+  color: brand.$primary-ink;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.who__name {
+  overflow-wrap: anywhere;
+  color: brand.$primary-ink;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.who__line {
+  overflow: hidden;
+  color: brand.$text-muted;
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  ion-icon { margin-right: 6px; vertical-align: -2px; }
+}
+
+// ---------- Secondary button ----------
+.ghost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 10px;
+  border: 1.5px solid brand.$outline;
+  border-radius: 14px;
+  background: transparent;
+  color: brand.$primary;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+
+  &:disabled { opacity: 0.55; }
+
+  &:focus-visible { outline: 3px solid rgba(brand.$primary, 0.35); outline-offset: 2px; }
+}
+
+// ---------- Channels ----------
+.channels {
+  display: grid;
+  gap: 10px;
+}
+
+.channel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1.5px solid brand.$outline;
+  border-radius: 14px;
+  background: transparent;
+  color: brand.$primary-ink;
+  font-family: inherit;
+  text-align: left;
+  transition: border-color 160ms ease, background 160ms ease;
+
+  ion-icon { grid-row: span 2; font-size: 22px; color: brand.$primary; }
+
+  &.is-on {
+    border-color: brand.$primary;
+    background: brand.$tint;
+    box-shadow: 0 0 0 3px rgba(brand.$primary, 0.12);
+  }
+}
+
+.channel__label {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.channel__dest {
+  overflow: hidden;
+  color: brand.$text-muted;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// ---------- Code ----------
+.otp {
+  --background: #{brand.$surface-alt};
+  --border-color: #{brand.$outline};
+  --highlight-color-focused: #{brand.$primary};
+  --color: #{brand.$primary-ink};
+  // Six boxes, five 12px gaps and the 20px margins of the sheet always fit across the screen.
+  --width: min(46px, calc((100vw - 100px) / 6));
+  --height: 56px;
+  --min-width: 0;
+  display: flex;
+  justify-content: center;
+  max-width: 340px;
+  margin: 6px auto 14px;
+  font-size: 1.375rem;
+}
+
+.code .cta { margin-top: 6px; }
+
+.code__resend {
+  display: grid;
+  gap: 0;
+}
+
+.tips {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  color: brand.$text-muted;
+  font-size: 0.75rem;
+  line-height: 1.4;
+
+  ion-icon { margin-right: 8px; color: brand.$primary; vertical-align: -2px; }
+}
+
+.cancel { margin-top: 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flow__item::before,
+  .channel { transition: none; }
+}

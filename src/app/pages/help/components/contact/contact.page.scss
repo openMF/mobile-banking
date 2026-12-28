@@ -1,0 +1,209 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Escríbenos — areas, message and folio. Hero, sheet and buttons come from transaction-pin.page.scss.
+@use 'brand' as brand;
+
+.contact__title {
+  margin: 0 0 14px;
+  color: brand.$primary-ink;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+// ---------- Areas ----------
+.topics {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.topic {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 14px;
+  border: 1px solid brand.$hairline;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px -20px rgba(brand.$primary-deep, 0.5);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  --ripple-color: #{brand.$primary};
+
+  &:focus-visible { outline: 2px solid brand.$primary; outline-offset: 2px; }
+}
+
+.topic__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: brand.$tint;
+  color: brand.$primary;
+
+  ion-icon { font-size: 23px; }
+}
+
+.topic__text,
+.chosen__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.topic__name,
+.chosen__name {
+  color: brand.$primary-ink;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.topic__hint {
+  color: brand.$text-muted-strong;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.topic__chevron { flex: none; color: brand.$text-muted; font-size: 18px; }
+
+// ---------- Message ----------
+.contact__form {
+  margin-top: 0;
+
+  ion-textarea {
+    --highlight-color-focused: #{brand.$primary};
+    --highlight-color-valid: #{brand.$primary};
+    --border-color: #{brand.$outline};
+    --border-radius: 14px;
+    --padding-start: 14px;
+    --padding-end: 14px;
+    margin-top: 16px;
+  }
+}
+
+.chosen {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 12px;
+  border-radius: 18px;
+  background: brand.$surface-alt;
+}
+
+.chosen__label { color: brand.$text-muted-strong; font-size: 0.75rem; }
+
+.chosen__change {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: brand.$primary;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  --ripple-color: #{brand.$primary};
+
+  &:focus-visible { outline: 2px solid brand.$primary; }
+}
+
+.contact__notes {
+  margin-top: 12px;
+
+  strong { overflow-wrap: anywhere; }
+}
+
+.btn__spinner { width: 18px; height: 18px; color: inherit; }
+
+// ---------- Folio ----------
+.done__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: rgba(brand.$success, 0.14);
+  color: brand.$success;
+
+  ion-icon { font-size: 34px; }
+}
+
+.folio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 18px 12px 8px;
+  border: 1px solid brand.$hairline;
+  border-radius: 20px;
+  background: brand.$surface-alt;
+}
+
+.folio__label { color: brand.$text-muted-strong; font-size: 0.8125rem; }
+
+.folio__value {
+  color: brand.$primary-ink;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.folio__copy {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: brand.$primary;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  --ripple-color: #{brand.$primary};
+
+  ion-icon { font-size: 18px; }
+}
+
+.done__text {
+  max-width: 34ch;
+  margin: 16px 0 20px;
+  color: brand.$text-muted-strong;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}

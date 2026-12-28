@@ -1,8 +1,7 @@
 {
-  "name": "bancaMovil",
+  "name": "mifos-mobile-banking",
   "integrations": {
-    "capacitor": {},
-    "cordova": {}
+    "capacitor": {}
   },
   "type": "angular"
 }

@@ -1,0 +1,90 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// «Confirma la operación»: bottom sheet, same family as Settings › Language.
+@use 'brand' as brand;
+
+:host { display: block; }
+
+.confirm {
+  padding: 34px 22px calc(20px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(brand.$accent-soft, 0.3) 0%, rgba(brand.$accent-soft, 0) 60%),
+    #ffffff;
+  text-align: center;
+}
+
+.confirm__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, brand.$primary-light 0%, brand.$primary 50%, brand.$primary-deep 100%);
+  color: #ffffff;
+
+  ion-icon { font-size: 28px; }
+}
+
+.confirm__title {
+  margin: 16px 0 0;
+  color: brand.$primary-ink;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.confirm__text {
+  margin: 8px auto 0;
+  max-width: 34ch;
+  color: brand.$text-muted-strong;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.confirm__actions {
+  display: grid;
+  gap: 6px;
+  margin-top: 22px;
+}
+
+.confirm__primary,
+.confirm__secondary {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid brand.$accent-light;
+    outline-offset: 2px;
+  }
+}
+
+.confirm__primary {
+  position: relative;
+  overflow: hidden;
+  min-height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, brand.$primary-light 0%, brand.$primary 45%, brand.$primary-darker 100%);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  transition: opacity 200ms ease;
+  --ripple-color: #{brand.$accent-soft};
+
+  &:disabled { opacity: 0.6; }
+}
+
+.confirm__secondary {
+  min-height: 46px;
+  border-radius: 12px;
+  background: transparent;
+  color: brand.$primary;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}

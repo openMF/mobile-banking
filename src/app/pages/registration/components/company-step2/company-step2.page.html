@@ -1,0 +1,191 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<ion-content class="signup" [fullscreen]="true">
+  <div class="signup__page">
+
+    <!-- Brand hero (same system as step 1) -->
+    <section class="hero" aria-labelledby="company2-title">
+      <div class="hero__ambient" aria-hidden="true">
+        <span class="hero__pattern"></span>
+        <span class="glow glow--gold"></span>
+        <span class="glow glow--green"></span>
+      </div>
+
+      <div class="hero__content">
+        <div class="hero__top reveal" style="--i: 0">
+          <ion-buttons class="hero__back">
+            <ion-back-button defaultHref="/registration/company/step1" text="" icon="arrow-back" [attr.aria-label]="'Back' | translate"></ion-back-button>
+          </ion-buttons>
+          <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+        </div>
+
+        <span class="hero__badge reveal" style="--i: 1">
+          <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+          {{ 'Step 2 of 2' | translate }}
+        </span>
+
+        <h1 id="company2-title" class="hero__title reveal" style="--i: 2">{{ 'Legal representative' | translate }}</h1>
+        <p class="hero__lead reveal" style="--i: 3">{{ 'Verify the identity of the legal representative and attach the company documents.' | translate }}</p>
+      </div>
+    </section>
+
+    <!-- Sheet -->
+    <main class="sheet reveal-sheet">
+
+      <ol class="steps reveal" style="--i: 4" [attr.aria-label]="'Registration' | translate">
+        <li class="steps__item is-done">
+          <span class="steps__dot"><ion-icon name="checkmark" aria-hidden="true"></ion-icon><span class="sr-only">{{ 'Completed' | translate }}</span></span>
+          <span class="steps__label">{{ 'Company' | translate }}</span>
+        </li>
+        <li class="steps__line is-done" aria-hidden="true"></li>
+        <li class="steps__item is-current" aria-current="step">
+          <span class="steps__dot">2</span>
+          <span class="steps__label">{{ 'Representative' | translate }}</span>
+        </li>
+      </ol>
+
+      <!-- Remote identification (CNBV / SOFIPO): biometric consent → official ID → liveness check + face match.
+           Everything stays in memory and is stored in Fineract right after the user is created. -->
+      <div class="kyc reveal" style="--i: 5">
+        <app-kyc-consent></app-kyc-consent>
+        <app-id-document-capture></app-id-document-capture>
+        <app-liveness-card></app-liveness-card>
+      </div>
+
+      <form class="form" novalidate [formGroup]="form">
+
+        <fieldset class="group reveal" style="--i: 6">
+          <legend class="group__title">{{ 'Legal representative' | translate }}</legend>
+          <p class="group__hint">{{ 'The person who acts for the company. Their ID and selfie are verified above.' | translate }}</p>
+          <div class="field">
+            <ion-input mode="md" fill="outline" labelPlacement="floating" formControlName="repFirstName" type="text" maxlength="50"
+                       autocapitalize="characters" autocomplete="given-name" enterkeyhint="next" [label]="'First name' | translate">
+              <ion-icon slot="start" name="person-outline" aria-hidden="true"></ion-icon>
+            </ion-input>
+            <app-input-error [control]="form.controls.repFirstName"></app-input-error>
+          </div>
+          <div class="field">
+            <ion-input mode="md" fill="outline" labelPlacement="floating" formControlName="repLastName" type="text" maxlength="50"
+                       autocapitalize="characters" autocomplete="family-name" enterkeyhint="next" [label]="'Paternal last name' | translate">
+              <ion-icon slot="start" name="person-outline" aria-hidden="true"></ion-icon>
+            </ion-input>
+            <app-input-error [control]="form.controls.repLastName"></app-input-error>
+          </div>
+          <div class="field">
+            <ion-input mode="md" fill="outline" labelPlacement="floating" formControlName="repSurName" type="text" maxlength="50"
+                       autocapitalize="characters" enterkeyhint="next" [label]="'Maternal last name (optional)' | translate">
+              <ion-icon slot="start" name="person-outline" aria-hidden="true"></ion-icon>
+            </ion-input>
+            <app-input-error [control]="form.controls.repSurName"></app-input-error>
+          </div>
+          <div class="field">
+            <ion-input mode="md" fill="outline" labelPlacement="floating" formControlName="repCurp" type="text" maxlength="18"
+                       autocapitalize="characters" autocomplete="off" enterkeyhint="next" [label]="'CURP' | translate" [helperText]="'18 characters' | translate">
+              <ion-icon slot="start" name="id-card-outline" aria-hidden="true"></ion-icon>
+            </ion-input>
+            <app-input-error [control]="form.controls.repCurp"></app-input-error>
+          </div>
+          <div class="field field--date">
+            <app-birth-date-field formControlName="repBirthDate" label="Birthdate" [expected]="curpDate"></app-birth-date-field>
+          </div>
+          <div class="field">
+            <ion-input mode="md" fill="outline" labelPlacement="floating" formControlName="mobileNumber" type="tel" maxlength="10"
+                       inputmode="numeric" autocomplete="tel-national" enterkeyhint="done" [label]="'Mobile number' | translate"
+                       [helperText]="'10 digits · it will be your username' | translate">
+              <ion-icon slot="start" name="call-outline" aria-hidden="true"></ion-icon>
+            </ion-input>
+            <app-input-error [control]="form.controls.mobileNumber"></app-input-error>
+          </div>
+        </fieldset>
+      </form>
+
+      <!-- Company documents: stored as Fineract client documents right after the activation -->
+      <section class="docs reveal" style="--i: 7" [attr.aria-label]="'Company documents' | translate">
+        <h2 class="docs__title">{{ 'Company documents' | translate }}</h2>
+        <div *ngFor="let kind of docKinds" class="doc" [class.is-ok]="docs.get(kind)">
+          <span class="doc__icon" aria-hidden="true">
+            <ion-icon [name]="docs.get(kind) ? 'checkmark-circle' : docLabels[kind].icon"></ion-icon>
+          </span>
+          <span class="doc__text">
+            <strong>{{ docLabels[kind].title | translate }}</strong>
+            <span *ngIf="docs.get(kind) as d; else hint" class="doc__file">{{ d.fileName }} · {{ sizeLabel(d.size) }}</span>
+            <ng-template #hint><span class="doc__hint">{{ docLabels[kind].hint | translate }}</span></ng-template>
+            <span *ngIf="docError[kind]" class="doc__error" role="alert">{{ docError[kind] | translate }}</span>
+          </span>
+          <span class="doc__actions">
+            <label class="doc__pick">
+              <input type="file" class="sr-only" [accept]="docAccept" (change)="onFile(kind, $event)" />
+              {{ (docs.get(kind) ? 'Change' : 'Attach') | translate }}
+            </label>
+            <button *ngIf="docs.get(kind)" type="button" class="doc__remove" (click)="removeDoc(kind)" [attr.aria-label]="'Remove' | translate">
+              <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+            </button>
+          </span>
+        </div>
+      </section>
+
+      <!-- Who owns the company: the plugin e-mails each one after the activation -->
+      <app-shareholders class="reveal" style="--i: 7"></app-shareholders>
+
+      <!-- Terms: the checkbox unlocks only after reading the whole document -->
+      <div class="consent reveal" style="--i: 7" [class.is-checked]="acceptTermsConditions" [class.is-locked]="!termsRead">
+        <ion-checkbox mode="md" labelPlacement="end" justify="start" [disabled]="!termsRead" [(ngModel)]="acceptTermsConditions">
+          <span class="consent__text">{{ 'I accept the Terms and Conditions' | translate }}</span>
+        </ion-checkbox>
+        <div class="consent__foot">
+          <span *ngIf="!termsRead; else readTag" class="consent__hint">
+            <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+            {{ 'Read them to the end to be able to accept them.' | translate }}
+          </span>
+          <ng-template #readTag>
+            <span class="consent__read"><ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>{{ 'Terms read' | translate }}</span>
+          </ng-template>
+          <a class="consent__open" [routerLink]="['/information-text']" [queryParams]="{backUrl: '/registration/company/step2'}">
+            <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
+            {{ (termsRead ? 'View terms' : 'Read terms') | translate }}
+          </a>
+        </div>
+      </div>
+
+      <section *ngIf="pending" class="pending reveal" style="--i: 8" role="status">
+        <span class="pending__icon" aria-hidden="true"><ion-icon name="mail-unread-outline"></ion-icon></span>
+        <span class="pending__text">
+          <strong>{{ 'Your account is waiting for activation' | translate }}</strong>
+          <span>{{ 'Enter the 6-digit code we sent to' | translate }} {{ pending.maskedEmail }}.</span>
+        </span>
+        <button type="button" class="pending__cta" [disabled]="waiting" (click)="activate()">{{ 'Enter code' | translate }}</button>
+      </section>
+
+      <button *ngIf="!pending" type="button" class="cta ion-activatable reveal" style="--i: 8"
+              [disabled]="!canRegister" (click)="register()">
+        <span class="cta__shine" aria-hidden="true"></span>
+        <ion-spinner *ngIf="waiting" class="cta__spinner" name="crescent" aria-hidden="true"></ion-spinner>
+        <span class="cta__label">{{ 'To Register' | translate }}</span>
+        <ion-icon *ngIf="!waiting" class="cta__arrow" name="arrow-forward" aria-hidden="true"></ion-icon>
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+      <p *ngIf="!pending && !waiting && !canRegister" class="cta__hint reveal" style="--i: 8">
+        {{ (kyc.dataMismatches.length ? 'The CURP or date of birth does not match the representative ID. Correct it to continue.' : 'Complete the representative identity check, the details, the company documents and the shareholders, and accept the terms to continue.') | translate }}
+      </p>
+
+      <p class="cancel reveal" style="--i: 9">
+        <button type="button" class="link link--edit" (click)="editDetails()">
+          <ion-icon name="create-outline" aria-hidden="true"></ion-icon>{{ 'Edit company details' | translate }}
+        </button>
+        <a class="link" routerDirection="back" [routerLink]="['/login']">{{ 'Cancel' | translate }}</a>
+      </p>
+
+      <footer class="trust reveal" style="--i: 10">
+        <ion-icon name="lock-closed" aria-hidden="true"></ion-icon>
+        <span>{{ 'Your information travels encrypted and protected.' | translate }}</span>
+      </footer>
+    </main>
+
+  </div>
+</ion-content>

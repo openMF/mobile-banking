@@ -1,3 +1,12 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+@use 'brand' as brand;
 .card-button {
     box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2);
     transition: 0.3s;
@@ -20,6 +29,6 @@
     margin: auto;
     width: 50px;
     height: 50px;
-    background-color: #a0a6ab;
+    background-color: brand.$neutral-dot;
     border-radius: 10px;
 }

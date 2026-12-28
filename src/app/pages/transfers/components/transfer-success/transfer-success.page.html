@@ -1,64 +1,95 @@
-<ion-content>
+<!--
+  Copyright since 2026 Mifos Initiative
 
-  <div style="background-color: white;" #pageShare>
-    
-    <div class="header svg-correction ion-no-border" [ngStyle]="{'margin-bottom': '80px' }" no-border>
-      <img style="z-index: 105" class="profile-photo ion-img" src="/assets/header-icons/transferir-exitoso.png">
-      <ion-toolbar>
-        <ion-buttons (click)="modalController.dismiss()" style="color:white; margin-right: 1rem; --background: none; --box-shadow: none;" slot="end">
-          <ion-icon name="close"></ion-icon>
-        </ion-buttons>
-        <ion-buttons style="color:white; margin-left: 1rem; --background: none; --box-shadow: none;" (click)="onShare()" slot="start">
-          <ion-icon name="share-social-sharp"></ion-icon>
-        </ion-buttons>
-      </ion-toolbar>
-      <div style="white-space: normal; text-align: center; text-transform: uppercase; color: white; font-size: small; margin-top: -0.6rem;">{{'Transfer Success' | translate}}</div>
-      
-    </div>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
 
-    <div class="container-big" style="font-size: xx-large; text-align: center;">
-      <div>
-        <span style="font-size: 17px; font-weight: 600; color: #464646; display: block;margin-bottom: 0.5rem;">{{dateFormat}}</span>
-        <!-- <h1><b>$ {{transferAmount | number : '1.2-2'}}</b></h1> -->
-        <app-money-format [amount]="transferAmount"></app-money-format>
+<ion-content class="done" [fullscreen]="true">
+
+  <!-- Close (not part of the shared image): same glass button and spot as the menu button on Inicio -->
+  <button type="button" class="done__close glass-button ion-activatable" (click)="close()" [attr.aria-label]="'Close' | translate">
+    <ion-icon name="close" aria-hidden="true"></ion-icon>
+    <ion-ripple-effect></ion-ripple-effect>
+  </button>
+
+  <!-- Everything inside #pageShare is what "Compartir comprobante" captures -->
+  <div #pageShare class="receipt">
+    <section class="hero">
+      <!-- Same brand background as Inicio and Transferir: pattern + drifting glows -->
+      <div class="hero__ambient" aria-hidden="true">
+        <span class="hero__pattern"></span>
+        <span class="glow glow--gold"></span>
+        <span class="glow glow--green"></span>
       </div>
-      <span translate class="ion-text-center" style="font-size: 14px; font-weight: 400; color: #cea16e;">This transfer
-        does not generate charge
+      <div class="hero__bar">
+        <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+      </div>
+      <span class="hero__check" aria-hidden="true">
+        <span class="hero__ring"></span>
+        <svg viewBox="0 0 48 48"><path d="M13 25l7.5 7.5L35 17"></path></svg>
       </span>
-    </div>
-  
-    <div class="container-big" style="margin-top:20px">
-     
-      <h4>{{'Cuenta Origen' | translate}}:<span> {{hideAccountNumber(accountNoSelected)}}</span></h4>
-      <h4 *ngIf="beneficiary">{{'Nombre de Beneficiario' | translate}}:<span> {{beneficiary}}</span></h4>
-      <h4 *ngIf="destinationBank">{{'Banco Destino' | translate}}:<span> {{destinationBank}}</span></h4>
-      <h4>{{'Cuenta Destino' | translate}}:<span> {{hideAccountNumber(accountNumber)}}</span></h4>
-      <!-- <h4>{{'Importe de operación' | translate}}:<span> {{transferAmount}}</span></h4> -->
-      <h4>{{'Concepto de operación' | translate}}:<span> {{concept}}</span></h4>
-      <h4>{{'Referencia de operación' | translate}}:<span> {{reference}}</span></h4>
-      <!-- <h4>{{'Fecha de operación' | translate}}:<span> {{dateFormat}}</span></h4> -->
-      <h4>{{'Número de movimiento' | translate}}:<span> {{folio}}</span></h4>
-      <h4 *ngIf="transactionId">{{'Clave de rastreo' | translate}}:<span style="font-weight: bold; color: #cca578;"> {{transactionId}}</span></h4>
-      <p *ngIf="transactionId" style="text-align: center; font-size: small; font-weight: bold;">
-        Para verificar si tu transacción se realizó correctamente puedes visitar la página de <ion-text style="color: #cca578;" (click)="openBanxicoLink()">banxico.org.mx</ion-text> 
-        y darle seguimiento con tu Clave de rastreo
+      <h1 class="hero__title">{{ 'Transfer successful' | translate }}</h1>
+      <p class="hero__amount">{{ amountNumber | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</p>
+      <p class="hero__date">{{ transactionDateValue ? (transactionDateValue | ldate: 'dd MMMM y' | titlecase) : dateFormat }}</p>
+      <span class="hero__fee"><ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>{{ 'No commission' | translate }}</span>
+    </section>
+
+    <section class="sheet" [attr.aria-label]="'Transfer receipt' | translate">
+      <dl class="rows">
+        <div class="row" style="--i: 0">
+          <dt>{{ 'Origin Account' | translate }}</dt><dd>{{ hideAccountNumber(accountNoSelected) }}</dd>
+        </div>
+        <div *ngIf="beneficiary" class="row" style="--i: 1">
+          <dt>{{ "Beneficiary's name" | translate }}</dt><dd class="cap">{{ beneficiary }}</dd>
+        </div>
+        <div *ngIf="destinationBank" class="row" style="--i: 2">
+          <dt>{{ 'Bank / Institution' | translate }}</dt><dd>{{ destinationBank }}</dd>
+        </div>
+        <div class="row" style="--i: 3">
+          <dt>{{ 'Destination Account' | translate }}</dt><dd>{{ hideAccountNumber(accountNumber) }}</dd>
+        </div>
+        <div *ngIf="concept" class="row" style="--i: 4">
+          <dt>{{ 'Concept' | translate }}</dt><dd>{{ concept }}</dd>
+        </div>
+        <div class="row" style="--i: 5">
+          <dt>{{ 'Reference' | translate }}</dt><dd>{{ reference }}</dd>
+        </div>
+        <div class="row" style="--i: 6">
+          <dt>{{ 'Movement number' | translate }}</dt><dd>{{ folio }}</dd>
+        </div>
+        <div *ngIf="transactionId" class="row row--key" style="--i: 7">
+          <dt>{{ 'Tracking key' | translate }}</dt><dd>{{ transactionId }}</dd>
+        </div>
+      </dl>
+
+      <div *ngIf="transactionId" class="spei">
+        <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+        <p>
+          {{ 'You can track this SPEI transfer with your tracking key on' | translate }}
+          <button type="button" class="spei__link" (click)="openBanxicoLink()">banxico.org.mx/cep</button>
+        </p>
+      </div>
+
+      <p class="brand">
+        <img alt="" aria-hidden="true" [src]="brand.logos.onLight" />
+        {{ 'Transfer receipt' | translate }}
       </p>
-      <!-- <div *ngIf="rfc">
-          <h4>{{'RFC' | translate}}:<span> {{rfc}}</span></h4>
-      </div> -->
-    
-    </div>
-  
-    <br><br>
-  
-    <!-- <ion-fab vertical="bottom" horizontal="center" slot="fixed">
-      <ion-fab-button (click)="onShare()" color="light">
-        <ion-icon style="font-size: xx-large;color: #3880FF; margin: auto;" name="share-social-sharp"></ion-icon>
-      </ion-fab-button>
-    </ion-fab> -->
+    </section>
   </div>
 
+  <!-- Actions (not part of the shared image) -->
+  <div class="actions">
+    <button type="button" class="actions__share ion-activatable" (click)="onShare()" [disabled]="sharing" [attr.aria-busy]="sharing" [attr.aria-label]="'Share receipt' | translate">
+      <span *ngIf="sharing" class="spinner" aria-hidden="true"></span>
+      <ion-icon *ngIf="!sharing" name="share-social-outline" aria-hidden="true"></ion-icon>
+      {{ 'Share' | translate }}
+      <ion-ripple-effect></ion-ripple-effect>
+    </button>
+    <button type="button" class="actions__done ion-activatable" (click)="close()">
+      {{ 'Done' | translate }}
+      <ion-ripple-effect></ion-ripple-effect>
+    </button>
+  </div>
 </ion-content>
-
-
-<app-footer></app-footer>

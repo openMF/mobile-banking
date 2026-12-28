@@ -3,34 +3,64 @@
   "compilerOptions": {
     "baseUrl": "src",
     "paths": {
-      "@env": ["environments/environment"],
-      "@components/*": ["app/components/*"],
-      "@core/*": ["app/core/*"],
-      "@directives/*": ["app/directives/*"],
-      "@globals/*": ["app/globals/*"],
-      "@helpers/*": ["app/helpers/*"],
-      "@models/*": ["app/models/*"],
-      "@pages/*": ["app/pages/*"],
-      "@pipes/*": ["app/pipes/*"],
-      "@services/*": ["app/services/*"],
-      "@icon/*": ["assets/icon/*"],
+      "@brand": [
+        "../brands/.active/brand"
+      ],
+      "@env": [
+        "environments/environment"
+      ],
+      "@components/*": [
+        "app/components/*"
+      ],
+      "@core/*": [
+        "app/core/*"
+      ],
+      "@directives/*": [
+        "app/directives/*"
+      ],
+      "@globals/*": [
+        "app/globals/*"
+      ],
+      "@helpers/*": [
+        "app/helpers/*"
+      ],
+      "@models/*": [
+        "app/models/*"
+      ],
+      "@pages/*": [
+        "app/pages/*"
+      ],
+      "@pipes/*": [
+        "app/pipes/*"
+      ],
+      "@services/*": [
+        "app/services/*"
+      ],
+      "@icon/*": [
+        "assets/icon/*"
+      ]
     },
     "outDir": "./dist/out-tsc",
     "sourceMap": true,
     "declaration": false,
-    "module": "esnext",
-    "moduleResolution": "node",
+    "module": "es2020",
+    "moduleResolution": "bundler",
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
     "importHelpers": true,
-    "target": "es2015",
+    "target": "ES2022",
     "typeRoots": [
       "node_modules/@types"
     ],
+    "types": ["node"],
     "lib": [
       "es2018",
       "dom"
-    ]
+    ],
+    "skipLibCheck": true,
+    "useDefineForClassFields": false,
+    "ignoreDeprecations": "6.0",
+    "strict": false
   },
   "angularCompilerOptions": {
     "fullTemplateTypeCheck": true,

@@ -1,44 +1,34 @@
-import { NgModule, LOCALE_ID } from '@angular/core';
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+import { SessionWarningModule } from '@components/session-warning/session-warning.module';
+import { NoInternetModule } from '@components/no-internet/no-internet.module';
+import { NgModule, LOCALE_ID, APP_INITIALIZER } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { RouteReuseStrategy } from '@angular/router';
-import { Sim } from '@ionic-native/sim/ngx';
-import { IonicModule, IonicRouteStrategy } from '@ionic/angular';
-import { SplashScreen } from '@ionic-native/splash-screen/ngx';
-import { StatusBar } from '@ionic-native/status-bar/ngx';
+import { IonicModule, IonicRouteStrategy } from '@ionic/angular/lazy';
 
 import { AppComponent } from './app.component';
 import { AppRoutingModule } from './app-routing.module';
 
-import { BarcodeScanner } from '@ionic-native/barcode-scanner/ngx';
-import { Base64ToGallery } from '@ionic-native/base64-to-gallery/ngx';
-import { AndroidPermissions } from '@ionic-native/android-permissions/ngx';;
-import { TranslateModule, TranslateLoader } from '@ngx-translate/core';
+import { TranslateModule, TranslateLoader, TranslateParser } from '@ngx-translate/core';
+import { BrandTranslateParser } from '@core/brand/brand-translate.parser';
 import { TranslateHttpLoader } from '@ngx-translate/http-loader';
-import { HttpClient, HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
+import { HttpClient, HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { ServiceWorkerModule } from '@angular/service-worker';
 import { environment } from '../environments/environment';
-import { AppVersion } from '@ionic-native/app-version/ngx';
-import { IonicStorageModule } from '@ionic/storage';
+import { IonicStorageModule } from '@ionic/storage-angular';
+import { Storage } from '@ionic/storage-angular';
 import { AuthInterceptorService } from '@services/interceptors/auth-interceptor/auth-interceptor.service';
-import { CallNumber } from '@ionic-native/call-number/ngx';
-import { Geolocation } from '@ionic-native/geolocation/ngx';
-import { SocialSharing } from '@ionic-native/social-sharing/ngx';
-import { Camera } from '@ionic-native/camera/ngx';
-import { File } from '@ionic-native/file/ngx';
-import { AES256 } from '@ionic-native/aes-256/ngx';
 import { MenuModule } from '@components/menu/menu.module';
-import { NgIdleKeepaliveModule } from '@ng-idle/keepalive'; // this includes the core NgIdleModule but includes keepalive providers for easy wireup
-import { MomentModule } from 'angular2-moment'; // optional, provides moment-style pipes for date formatting
-import { ScreenOrientation } from '@ionic-native/screen-orientation/ngx';
-import { LocalNotifications } from '@ionic-native/local-notifications/ngx';
-import { InAppBrowser } from '@ionic-native/in-app-browser/ngx';
-import { Network } from '@ionic-native/network/ngx';
-
 
 import es from '@angular/common/locales/es';
 import { registerLocaleData } from '@angular/common';
-import { LocationAccuracy } from '@ionic-native/location-accuracy/ngx';
-
 
 registerLocaleData(es);
 
@@ -46,12 +36,17 @@ export function createTranslateLoader(http: HttpClient) {
   return new TranslateHttpLoader(http, './assets/i18n/', '.json');
 }
 
+export function initStorage(storage: Storage) {
+  return () => storage.create();
+}
+
 @NgModule({
   declarations: [AppComponent],
-  entryComponents: [],
+  bootstrap: [AppComponent],
   imports: [
+    NoInternetModule,
+    SessionWarningModule,
     BrowserModule,
-    HttpClientModule,
     MenuModule,
     IonicModule.forRoot(),
     IonicStorageModule.forRoot(),
@@ -61,40 +56,27 @@ export function createTranslateLoader(http: HttpClient) {
         provide: TranslateLoader,
         useFactory: (createTranslateLoader),
         deps: [HttpClient]
-      }
+      },
+      // Every translation can use {{institution}}, {{institutionShort}} and {{appName}} (core/brand).
+      parser: { provide: TranslateParser, useClass: BrandTranslateParser }
     }),
-    AppRoutingModule,
-    // ServiceWorkerModule.register('ngsw-worker.js', { enabled: environment.production }),
-    NgIdleKeepaliveModule.forRoot(),
-    MomentModule,
+    AppRoutingModule
   ],
   providers: [
-    StatusBar,
-    BarcodeScanner,
-    InAppBrowser,
-    Base64ToGallery,
-    AndroidPermissions,
-    SplashScreen,
-    AppVersion,
-    CallNumber,
-    Geolocation,
-    SocialSharing,
-    Camera,
-    File,
-    ScreenOrientation,
-    Sim,
-    LocationAccuracy,
-    LocalNotifications,
-    Network,
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     {
       provide: HTTP_INTERCEPTORS,
       useClass: AuthInterceptorService,
       multi: true
     },
-    AES256,
-    { provide: LOCALE_ID, useValue: environment.locale }
-  ],
-  bootstrap: [AppComponent]
+    { provide: LOCALE_ID, useValue: environment.LOCALE },
+    {
+      provide: APP_INITIALIZER,
+      useFactory: initStorage,
+      deps: [Storage],
+      multi: true
+    },
+    provideHttpClient(withXhr(), withInterceptorsFromDi()),
+  ]
 })
 export class AppModule {}

@@ -1,0 +1,254 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Language bottom sheet — Financiera palette, large option cards, one-tap choice.
+@use 'brand' as brand;
+
+$green-900: brand.$primary-deep;
+$green-800: brand.$primary-darker;
+$green: brand.$primary;
+$green-ink: brand.$primary-ink;
+$gold-soft: brand.$accent-soft;
+$gold: brand.$accent-light;
+$muted: brand.$text-muted;
+$hairline: brand.$hairline;
+$tint: brand.$tint;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+:host {
+  display: block;
+}
+
+.sheet {
+  padding: 8px 22px calc(22px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgba(brand.$accent-soft, 0.25) 0%, rgba(brand.$accent-soft, 0) 60%),
+    #ffffff;
+}
+
+.sheet__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 18px;
+}
+
+.sheet__title {
+  margin: 0;
+  color: $green-ink;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sheet__subtitle {
+  margin: 4px 0 0;
+  color: $muted;
+  font-size: 0.875rem;
+}
+
+.sheet__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 12px;
+  background: $tint;
+  color: $green-ink;
+  cursor: pointer;
+  transition: transform 200ms $ease-out;
+
+  ion-icon {
+    font-size: 20px;
+  }
+
+  &:active {
+    transform: scale(0.92);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $green;
+    outline-offset: 2px;
+  }
+}
+
+// Options
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.option {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1.5px solid $hairline;
+  border-radius: 18px;
+  background: #ffffff;
+  color: $green-ink;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  animation: option-in 420ms $ease-out both;
+  animation-delay: calc(var(--i, 0) * 60ms + 80ms);
+  transition: border-color 220ms ease, background-color 220ms ease, transform 200ms $ease-out, box-shadow 220ms ease;
+  --ripple-color: #{$green};
+
+  &:active {
+    transform: scale(0.985);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $green;
+    outline-offset: 2px;
+  }
+
+  &.is-selected {
+    border-color: $green;
+    background: linear-gradient(135deg, rgba(brand.$primary, 0.07), rgba(brand.$primary, 0.02));
+    box-shadow: 0 10px 22px -18px rgba(brand.$primary-darker, 0.8);
+
+    .option__mono {
+      background: linear-gradient(135deg, brand.$primary-light 0%, $green 55%, $green-800 100%);
+      color: #ffffff;
+    }
+
+    .option__radio {
+      border-color: transparent;
+      background: $green;
+
+      svg {
+        stroke-dashoffset: 0;
+      }
+    }
+  }
+
+  &.is-confirming .option__radio {
+    animation: pop 420ms $ease-out;
+  }
+}
+
+@keyframes option-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+.option__mono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: $tint;
+  color: $green;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  transition: background 220ms ease, color 220ms ease;
+}
+
+.option__text {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.option__name {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.option__hint {
+  color: $muted;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.option__radio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid brand.$outline;
+  border-radius: 50%;
+  transition: background-color 220ms ease, border-color 220ms ease;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 22;
+    stroke-dashoffset: 22;
+    transition: stroke-dashoffset 320ms $ease-out 80ms;
+  }
+}
+
+.sheet__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 2px 0;
+  color: $muted;
+  font-size: 0.75rem;
+  line-height: 1.45;
+
+  ion-icon {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    font-size: 16px;
+    color: $gold;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .option:not(.is-selected):hover {
+    border-color: brand.$line-strong;
+    background: brand.$surface-subtle;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option,
+  .option.is-confirming .option__radio {
+    animation: none;
+  }
+
+  .option,
+  .option__mono,
+  .option__radio,
+  .option__radio svg,
+  .sheet__close {
+    transition: none;
+  }
+}

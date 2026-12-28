@@ -1,0 +1,53 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<app-header [svg]="true" [bottomTitle]="'Confirmation Code' | translate"></app-header>
+
+<ion-content class="ion-padding">
+  <div class="confirmation-container">
+    <div class="icon-wrapper">
+      <ion-icon name="key-outline" size="large" color="primary"></ion-icon>
+    </div>
+    
+    <h2>{{ 'Enter Confirmation Code' | translate }}</h2>
+    
+    <p class="description">{{ 'We have sent a 6-digit confirmation code to your registered contact method. Please enter it below to continue.' | translate }}</p>
+    
+    <form [formGroup]="confirmationForm" (ngSubmit)="submitCode()">
+      <ion-item>
+        <ion-icon name="lock-closed-outline" slot="start"></ion-icon>
+        <ion-input 
+          formControlName="code" 
+          type="tel" 
+          inputmode="numeric" 
+          maxlength="6"
+          autocomplete="one-time-code"
+          clearInput
+          [placeholder]="'Enter 6-digit code' | translate">
+        </ion-input>
+      </ion-item>
+      
+      <app-input-error [control]="confirmationForm.controls.code"></app-input-error>
+      
+      <ion-button type="submit" expand="block" color="primary" class="ion-margin-top" [disabled]="confirmationForm.invalid || loading">
+        <ion-spinner *ngIf="loading" slot="start"></ion-spinner>
+        {{ loading ? ('Verifying...' | translate) : ('Verify Code' | translate) }}
+      </ion-button>
+      
+      <ion-button expand="block" fill="clear" class="ion-margin-top" (click)="resendCode()">
+        {{ 'Resend Code' | translate }}
+      </ion-button>
+    </form>
+    
+    <div *ngIf="totalSteps > 0" class="progress-info">
+      <p>{{ 'Step {{completedSteps}} of {{totalSteps}} ({{progress}}%)' | translate:{completedSteps: completedSteps, totalSteps: totalSteps, progress: progress} }}</p>
+    </div>
+  </div>
+</ion-content>
+
+<app-footer></app-footer>

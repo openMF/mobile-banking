@@ -1,31 +1,82 @@
-<ion-toolbar>
-  <div class="menu-size">
-    <ion-avatar style="width: 75px;height: 75px;margin-bottom: 0.7rem; padding: 2px; background-color: white;">
-      <img [src]="avatarUrl">
-    </ion-avatar>
-    <ion-text class="ion-text-capitalize" style="font-size: large; color: white;">{{ 'Hello' | translate}}
-      {{ this.userService?.shortName | titlecase }}
-    </ion-text>
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<div class="drawer" [class.drawer--open]="isOpen">
+
+  <!-- Ambient background: two soft glows drifting slowly (static when reduced motion is on). -->
+  <div class="drawer__ambient" aria-hidden="true">
+    <span class="drawer__pattern"></span>
+    <span class="glow glow--gold"></span>
+    <span class="glow glow--green"></span>
   </div>
-</ion-toolbar>
 
-<ion-content>
-  <ion-list id="inbox-list">
-    <ion-menu-toggle auto-hide="false" *ngFor="let p of appPages; let i = index">
-      <ion-item *ngIf="p.url; else elseTemplate" (click)="selectedIndex = i" [routerLink]="[p.url]" routerDirection="forward" lines="none"
-        detail="false" [class.selected]="selectedIndex == i">
-        <ion-icon slot="start" [ios]="p.icon" [md]="p.icon"></ion-icon>
-        <ion-label style="text-transform: uppercase; font-size: 15px;">{{ p.title | translate }}</ion-label>
-        <ion-icon name="chevron-forward-outline" slot="end"></ion-icon>
-      </ion-item>
+  <ion-content class="drawer__content" [scrollY]="true">
+    <div class="drawer__inner">
 
-      <ng-template #elseTemplate>
-        <ion-item (click)="p.funtion(i)" lines="none" detail="false" [class.selected]="selectedIndex == i">
-          <ion-icon slot="start" [ios]="p.icon" [md]="p.icon"></ion-icon>
-          <ion-label style="text-transform: uppercase; font-size: 15px;">{{ p.title | translate }}</ion-label>
-          <ion-icon name="chevron-forward-outline" slot="end"></ion-icon>
-        </ion-item>
-      </ng-template>
-    </ion-menu-toggle>
-  </ion-list>
-</ion-content>
+      <!-- Brand -->
+      <header class="brand reveal" style="--i: 0">
+        <img class="brand__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+        <ion-menu-toggle auto-hide="false">
+          <button type="button" class="icon-button" [attr.aria-label]="'Close' | translate">
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </ion-menu-toggle>
+      </header>
+
+      <!-- Profile -->
+      <section class="profile reveal" style="--i: 1" [attr.aria-label]="'My account' | translate">
+        <span class="profile__avatar" aria-hidden="true">
+          <img *ngIf="hasPhoto; else initialsTpl" alt="" [src]="avatarUrl" />
+          <ng-template #initialsTpl>
+            <ion-icon name="person-outline"></ion-icon>
+          </ng-template>
+        </span>
+        <span class="profile__text">
+          <span class="profile__greeting">{{ 'Hello' | translate }}<ng-container *ngIf="shortName">, {{ shortName }}</ng-container></span>
+          <span *ngIf="maskedPhone" class="profile__meta">{{ maskedPhone }}</span>
+        </span>
+      </section>
+
+      <!-- Navigation -->
+      <nav class="nav" [attr.aria-label]="'Main menu' | translate">
+        <section *ngFor="let group of groups; let g = index" class="nav__group">
+          <h2 class="nav__title reveal" [style.--i]="group.revealIndex">{{ group.title | translate }}</h2>
+          <ul class="nav__list">
+            <li *ngFor="let item of group.items" class="reveal" [style.--i]="item.revealIndex">
+              <ion-menu-toggle auto-hide="false">
+                <button type="button" class="nav-item ion-activatable"
+                        [class.nav-item--active]="isActive(item)"
+                        [attr.aria-current]="isActive(item) ? 'page' : null"
+                        (click)="open(item)">
+                  <span class="nav-item__icon" aria-hidden="true"><ion-icon [name]="item.icon"></ion-icon></span>
+                  <span class="nav-item__label">{{ item.title | translate }}</span>
+                  <ion-icon class="nav-item__chevron" aria-hidden="true" [name]="item.url ? 'chevron-forward' : 'open-outline'"></ion-icon>
+                  <ion-ripple-effect></ion-ripple-effect>
+                </button>
+              </ion-menu-toggle>
+            </li>
+          </ul>
+        </section>
+      </nav>
+
+      <!-- Footer -->
+      <footer class="footer reveal" [style.--i]="footerRevealIndex">
+        <ion-menu-toggle auto-hide="false">
+          <button type="button" class="signout ion-activatable" (click)="logout()">
+            <ion-icon name="log-out-outline" aria-hidden="true"></ion-icon>
+            <span>{{ 'Sign off' | translate }}</span>
+            <ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </ion-menu-toggle>
+        <p class="footer__brand">{{ brand.name }}</p>
+        <p class="footer__version">{{ 'Version' | translate }} {{ appVersion }}</p>
+      </footer>
+
+    </div>
+  </ion-content>
+</div>

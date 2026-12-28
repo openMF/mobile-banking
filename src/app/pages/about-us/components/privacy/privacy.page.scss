@@ -1,30 +1,672 @@
-h4 {
-    font-size: medium;
-    font-weight: bold;
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Aviso de privacidad — brand hero + readable legal sections.
+@use 'brand' as brand;
+
+$ink: brand.$ink;
+$green-900: brand.$primary-deep;
+$green-800: brand.$primary-darker;
+$green-700: brand.$primary-dark;
+$green: brand.$primary;
+$green-ink: brand.$primary-ink;
+$gold: brand.$accent;
+$gold-light: brand.$accent-light;
+$gold-soft: brand.$accent-soft;
+$tint: brand.$tint;
+$muted: brand.$text-muted;
+$hairline: brand.$hairline;
+$credit: brand.$success;
+$danger: brand.$danger;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+.privacy {
+  --background: #ffffff;
 }
 
-p, b, ul li {
-    font-size: small;
+// ---------- Hero ----------
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  // Extra bottom padding: the account card overlaps this area.
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 24px 26px;
+  border-radius: 0 0 32px 32px;
+  background: linear-gradient(160deg, $green-700 0%, $green-800 45%, $green-900 82%, brand.$hero-end 100%);
+  color: #ffffff;
 }
 
-table tr td {
-    border: solid black 1px;
-    font-size: small;
+.hero__ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.hero__pattern {
+  position: absolute;
+  inset: 0;
+  @include brand.texture($solid: 40%, $fade: 100%);
+}
+
+.glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(46px);
+  will-change: transform;
+}
+
+.glow--gold {
+  top: -40%;
+  right: -20%;
+  width: 72%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow, 0.42) 0%, rgba(brand.$hero-glow, 0) 70%);
+  animation: drift-a 16s ease-in-out infinite alternate;
+}
+
+.glow--green {
+  bottom: -55%;
+  left: -25%;
+  width: 90%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow-alt, 0.38) 0%, rgba(brand.$hero-glow-alt, 0) 70%);
+  animation: drift-b 20s ease-in-out infinite alternate;
+}
+
+@keyframes drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(-12%, 12%, 0) scale(1.15); }
+}
+
+@keyframes drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to   { transform: translate3d(14%, -10%, 0) scale(0.95); }
+}
+
+.hero__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+}
+
+.glass-button {
+  --color: #ffffff;
+  --border-radius: 14px;
+  --background: rgba(255, 255, 255, 0.1);
+  --background-hover: rgba(255, 255, 255, 0.16);
+  --background-focused: rgba(255, 255, 255, 0.16);
+  --ripple-color: #{$gold-soft};
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.hero__logo {
+  display: block;
+  width: 46%;
+  max-width: 170px;
+  height: auto;
+  opacity: 0.95;
+}
+
+
+// ---------- Hero copy ----------
+.hero__eyebrow {
+  margin: 26px 0 0;
+  color: $gold-soft;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hero__title {
+  margin: 6px 0 0;
+  max-width: 18ch;
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  background: linear-gradient(100deg, #ffffff 0%, #ffffff 60%, $gold-soft 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero__lead {
+  margin: 10px 0 0;
+  max-width: 34ch;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+
+// ---------- Reading progress ----------
+.progress {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 3px;
+  margin-bottom: -3px;
+  background: transparent;
+
+  span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, $gold-light, $gold-soft);
+    transform-origin: left center;
+    transition: transform 120ms linear;
+  }
+}
+
+// ---------- Hero extras ----------
+.hero__back {
+  margin-left: -8px;
+
+  ion-back-button {
+    --color: #ffffff;
+    --icon-font-size: 22px;
+    --border-radius: 12px;
+    --background: rgba(255, 255, 255, 0.08);
+  }
+}
+
+.hero__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 22px;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  ion-icon {
+    font-size: 16px;
+    color: $gold-soft;
+  }
+}
+
+.hero__title {
+  margin-top: 12px;
+}
+
+// Contents index (glass)
+.toc {
+  margin-top: 20px;
+  padding: 14px 10px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+.toc__title {
+  margin: 0 8px 6px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.toc__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc__item {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.9);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 200ms ease;
+  --ripple-color: #{$gold-soft};
+
+  &:focus-visible {
+    outline: 2px solid $gold-soft;
+    outline-offset: -2px;
+  }
+}
+
+.toc__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.toc__label {
+  min-width: 0;
+  line-height: 1.3;
+}
+
+// ---------- Body ----------
+.body {
+  padding: 8px 20px calc(28px + env(safe-area-inset-bottom, 0px));
+}
+
+.card {
+  margin-top: 16px;
+  padding: 20px 18px;
+  border: 1px solid $hairline;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(brand.$primary-ink, 0.04), 0 14px 30px -26px rgba(brand.$primary-ink, 0.5);
+  scroll-margin-top: 16px;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.card__title {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 14px;
+  color: $green-ink;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.card__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, brand.$primary-light 0%, $green 55%, $green-800 100%);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+// The institution's own text (brands/<id>/assets/legal/privacy.html). It is inserted as HTML, which Angular does not
+// scope: every rule for it goes here.
+.legal-text ::ng-deep {
+  p {
+    margin: 0 0 12px;
+    color: brand.$text-strong;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    // Left-aligned: justified text leaves large gaps on narrow screens.
     text-align: left;
-    padding: 10px;
-    width: 50%;
-}
+    hyphens: auto;
+  }
 
-table thead tr td {
-    border: solid black 1px;
-    font-size: small;
-    font-weight: bold;
-    text-align: left;
-    padding: 10px;
-    width: 50%;
-}
+  p:last-child {
+    margin-bottom: 0;
+  }
 
-table {
-    margin: auto;
+  .card__label {
+    margin-bottom: 8px !important;
+    color: $green-ink !important;
+  }
+
+  // Short items, numbered, in two or three columns
+  .data-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 14px;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+    counter-reset: item;
+
+    li {
+      position: relative;
+      padding: 8px 10px 8px 34px;
+      border-radius: 12px;
+      background: brand.$surface-alt;
+      color: brand.$text-strong;
+      font-size: 0.8125rem;
+      line-height: 1.35;
+      counter-increment: item;
+
+      &::before {
+        content: counter(item);
+        position: absolute;
+        left: 8px;
+        top: 7px;
+        width: 20px;
+        height: 20px;
+        border-radius: 6px;
+        background: $tint;
+        color: $green;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        line-height: 20px;
+        text-align: center;
+      }
+    }
+  }
+
+  .bullets {
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+
+    li {
+      position: relative;
+      margin-bottom: 8px;
+      padding-left: 20px;
+      color: brand.$text-strong;
+      font-size: 0.9375rem;
+      line-height: 1.55;
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: 4px;
+        top: 0.62em;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: $gold-light;
+      }
+    }
+  }
+
+  .callout {
+    padding: 12px 14px;
+    border-left: 3px solid $gold-light;
+    border-radius: 0 12px 12px 0;
+    background: rgba(brand.$accent-soft, 0.18);
+    color: $green-ink !important;
+    font-weight: 500;
+  }
+
+  // Recipients table: stacked cards on phones
+  .recipients {
     width: 100%;
+    margin: 4px 0 16px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.875rem;
+
+    th {
+      padding: 10px 12px;
+      background: $tint;
+      color: $green;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-align: left;
+
+      &:first-child { border-radius: 12px 0 0 0; }
+      &:last-child { border-radius: 0 12px 0 0; }
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid $hairline;
+      color: brand.$text-strong;
+      line-height: 1.5;
+      vertical-align: top;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .recipients {
+      thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+
+      tr {
+        display: block;
+        margin-bottom: 10px;
+        padding: 12px 14px;
+        border: 1px solid $hairline;
+        border-radius: 16px;
+        background: brand.$surface-subtle;
+      }
+
+      td {
+        display: block;
+        padding: 0;
+        border: 0;
+
+        &::before {
+          content: attr(data-label);
+          display: block;
+          margin-bottom: 2px;
+          color: $green;
+          font-size: 0.625rem;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+        }
+
+        & + td {
+          margin-top: 10px;
+        }
+      }
+    }
+  }
+
+  // External links
+  .ext {
+    color: $green;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: rgba(brand.$primary, 0.35);
+    text-underline-offset: 3px;
+
+    &::after {
+      content: ' ↗';
+      font-size: 0.85em;
+    }
+
+    &--url {
+      word-break: break-all;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $green;
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  @media (min-width: 600px) {
+    .data-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+}
+
+// The institution has not provided its text
+.unavailable {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border: 1px solid $hairline;
+  border-radius: 16px;
+  background: brand.$surface-alt;
+  color: brand.$text-strong;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+
+  ion-icon {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    color: $green;
+    font-size: 20px;
+  }
+}
+
+.to-top {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 22px auto 0;
+  padding: 10px 18px;
+  border: 1px solid $hairline;
+  border-radius: 999px;
+  background: #ffffff;
+  color: $green;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 200ms ease, transform 200ms $ease-out;
+  --ripple-color: #{$green};
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $green;
+    outline-offset: 2px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .toc__item:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .to-top:hover {
+    border-color: $green;
+  }
+}
+
+// ---------- Entrance (starts when Ionic shows the page) ----------
+.enter {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+}
+
+:host(:not(.ion-page-invisible):not(.ion-page-hidden)) .enter {
+  animation: enter 620ms $ease-out both;
+  animation-delay: calc(var(--i, 0) * 70ms + 60ms);
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+// ---------- Scroll reveal ([appReveal] → .is-revealed) ----------
+[appReveal] {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition: opacity 560ms $ease-out, transform 560ms $ease-out;
+}
+
+[appReveal].is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+// ---------- Larger screens ----------
+@media (min-width: 768px) {
+  .hero {
+    padding-left: max(24px, calc((100% - 640px) / 2));
+    padding-right: max(24px, calc((100% - 640px) / 2));
+  }
+
+  .body {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 350px) {
+  .hero {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+// ---------- Reduced motion ----------
+@media (prefers-reduced-motion: reduce) {
+  .glow {
+    animation: none;
+  }
+
+  .enter,
+  :host(:not(.ion-page-invisible):not(.ion-page-hidden)) .enter {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+
+  [appReveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .toc__item,
+  .to-top,
+  .progress span {
+    transition: none;
+  }
 }

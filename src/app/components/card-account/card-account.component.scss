@@ -1,37 +1,475 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Brand tokens
+@use 'brand' as brand;
+$green-ink: brand.$primary-ink;
+$green: brand.$primary;
+$gold: brand.$accent;
+$gold-light: brand.$accent-greige;
+$grey-text: #525252;
+$dot-idle: brand.$accent-idle;
+
+:host {
+  display: block;
+}
+
+// The text printed on a card keeps the proportions of the artwork. Android enlarges every font size
+// (--text-zoom) and never draws text under 8px, so each block is laid out enlarged and scaled back.
+$zoom: var(--text-zoom, 1);
+
+@mixin printed($width, $origin: top left) {
+  width: calc(#{$width} * #{$zoom});
+  transform: scale(calc(1 / #{$zoom}));
+  transform-origin: $origin;
+}
+
+.carousel {
+  position: relative;
+  width: 100%;
+}
+
+// Native horizontal scroll with snap: one account per screen, swipe left/right.
+.carousel__track {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.carousel__slide {
+  flex: 0 0 100%;
+  width: 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  padding: 8px 0 30px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+
+.slide__account--inline {
+  color: $green-ink;
+  margin-right: 1.25rem;
+}
+
+.slide__balance {
+  margin: 2px 0 14px;
+
+  > ion-text {
+    color: $green-ink;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+
+// The card is the one element with depth; everything else stays flat.
+.slide__card {
+  position: relative;
+  container-type: inline-size;
+  margin: 0 auto;
+  max-width: 360px;
+  border-radius: 14px;
+  line-height: 0;
+  box-shadow:
+    0 1px 2px rgba(brand.$primary-ink, 0.18),
+    0 10px 24px -8px rgba(brand.$primary-ink, 0.45);
+  transform: scale(0.94);
+  opacity: 0.7;
+  transition: transform 280ms ease, opacity 280ms ease, box-shadow 280ms ease;
+
+  img {
+    display: block;
+    width: 100%;
+    border-radius: 14px;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+}
+
+.carousel__slide.is-active .slide__card,
+.carousel--single .slide__card {
+  transform: scale(1);
+  opacity: 1;
+  box-shadow:
+    0 1px 2px rgba(brand.$primary-ink, 0.2),
+    0 14px 26px -12px rgba(brand.$primary-ink, 0.5);
+}
+
+
 .account-blocked {
-    border: 2.5px solid var(--ion-color-danger);
-    border-radius: 30px;
+  outline: 2.5px solid var(--ion-color-danger);
+  outline-offset: -2.5px;
+  filter: grayscale(0.6);
 }
 
-.slide{
-    div:nth-child(1){
-        p {
-            width: 80%;
-            display: inline-block;
-            font-size: 13px;
-            margin: 0px 0;
-            color: var(--ion-color-danger);
-            font-weight: bold;
-            margin-top: 5px;
-        }
-        ion-icon {
-            margin: 0;
-            font-size: 24px;
-            color: var(--ion-color-danger);
-        }
-    }
+.slide__blocked {
+  margin-bottom: 6px;
+  color: var(--ion-color-danger);
+
+  ion-icon {
+    font-size: 22px;
+  }
+
+  p {
+    width: 80%;
+    margin: 4px auto 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
 }
 
-@media(min-width:351px) {
-    .ion-text-center:nth-child(2) {
-        margin-bottom: 10px;
-    }
-    .ion-text-center{
-        margin: 7px 0;
-    }
+// Pagination: the active account is an elongated gold pill.
+.carousel__dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0 8px;
 }
-@media(max-width:350px) {
-    .ion-text-center{
-        margin: 0;
-    }
+
+.carousel__dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: $dot-idle;
+  cursor: pointer;
+  transition: width 280ms ease, background-color 280ms ease;
+
+  // Larger invisible tap target without changing the visual size.
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -10px -6px;
+  }
+
+  &.is-active {
+    width: 22px;
+    background: $gold;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $green;
+    outline-offset: 3px;
+  }
+}
+
+@media (max-width: 350px) {
+  .slide__balance {
+    margin-bottom: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carousel__track {
+    scroll-behavior: auto;
+  }
+  .slide__card,
+  .carousel__dot {
+    transition: none;
+  }
+}
+
+// Account number and balance printed on the debit card, right of the chip.
+// Sizes use cqw (percent of the card width), so proportions hold on any screen.
+.card-info {
+  position: absolute;
+  left: 28%;
+  top: 31.5%;
+  @include printed(66%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  color: #ffffff;
+  line-height: 1.1;
+  text-align: left;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.card-info__account {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 4.2cqw;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-info__balance {
+  margin-top: calc(1cqw * #{$zoom});
+  // --chars: length of the amount. From a million up it shrinks to stay on the card.
+  font-size: min(9.4cqw, calc(110cqw / var(--chars, 11)));
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+// Savings product (Monedero, Guardadito): a small gold tag under the balance.
+.card-info__product {
+  margin-top: calc(2cqw * #{$zoom});
+  padding: calc(0.5cqw * #{$zoom}) calc(2.2cqw * #{$zoom});
+  border: 1px solid rgba(brand.$accent-greige, 0.55);
+  border-radius: 999px;
+  color: $gold-light;
+  font-size: 3.1cqw;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+
+
+// Loan card (variant B): brand loan artwork (brand.cards.loan) + data on the left, gold progress ring on the right.
+// Due soon: gold "Vence…" pill (C). Overdue: red outline and red band (E).
+// Sizes in cqw (percent of card width) like the savings card.
+.loan-card {
+  text-align: left;
+
+  &--overdue {
+    box-shadow:
+      0 0 0 2px brand.$danger-bright,
+      0 2px 4px rgba(brand.$ink, 0.25),
+      0 24px 44px -18px rgba(brand.$danger-shadow-dark, 0.55) !important;
+  }
+}
+
+.loan-info {
+  position: absolute;
+  left: 7%;
+  top: 31%;
+  @include printed(60%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  color: #ffffff;
+  line-height: 1.15;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.loan-info__product {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: $gold-light;
+  font-size: 2.9cqw;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+
+.loan-info__kind {
+  margin-top: calc(0.8cqw * #{$zoom});
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 2.9cqw;
+  font-variant-numeric: tabular-nums;
+}
+
+.loan-info__label {
+  margin-top: calc(2.4cqw * #{$zoom});
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 2.9cqw;
+}
+
+.loan-info__balance {
+  margin-top: calc(0.2cqw * #{$zoom});
+  font-size: min(8.4cqw, calc(100cqw / var(--chars, 11)));
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.loan-info__sub {
+  margin-top: calc(1.4cqw * #{$zoom});
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 2.9cqw;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+// Due soon (C)
+.loan-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(1.4cqw * #{$zoom});
+  margin-top: calc(1.8cqw * #{$zoom});
+  padding: calc(1cqw * #{$zoom}) calc(2.4cqw * #{$zoom}) calc(1cqw * #{$zoom}) calc(1.8cqw * #{$zoom});
+  border-radius: 999px;
+  background: brand.$accent-soft;
+  color: $green-ink;
+  font-size: 2.9cqw;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: none;
+
+  svg {
+    width: calc(3.4cqw * #{$zoom});
+    height: calc(3.4cqw * #{$zoom});
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+// Progress ring (B)
+.loan-ring {
+  position: absolute;
+  right: 7%;
+  top: 40%;
+  width: 22cqw;
+  height: 22cqw;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+  transition: top 300ms ease, width 300ms ease, height 300ms ease;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+}
+
+.loan-ring__track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 11;
+}
+
+.loan-ring__value {
+  fill: none;
+  stroke: brand.$accent-soft;
+  stroke-width: 11;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.loan-ring__text {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: calc(100% * #{$zoom});
+  @include printed(100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  line-height: 1;
+  text-align: center;
+}
+
+.loan-ring__percent {
+  font-size: 4.8cqw;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.loan-ring__caption {
+  margin-top: calc(0.6cqw * #{$zoom});
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 1.9cqw;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+// With an alert the ring moves up and shrinks a little, leaving room for the pill / band.
+.loan-card--alerting .loan-ring {
+  top: 36%;
+  width: 18cqw;
+  height: 18cqw;
+
+  .loan-ring__percent {
+    font-size: 4cqw;
+  }
+}
+
+.loan-card--alerting .loan-info {
+  top: 28.5%;
+}
+
+// Overdue (E): red band at the bottom
+.loan-band {
+  position: absolute;
+  left: 5%;
+  bottom: 13.5%;
+  @include printed(90%, bottom left);
+  display: flex;
+  align-items: center;
+  gap: calc(2.4cqw * #{$zoom});
+  padding: calc(1.8cqw * #{$zoom}) calc(2.6cqw * #{$zoom});
+  border-radius: calc(2.6cqw * #{$zoom});
+  background: brand.$danger-alt;
+  color: #ffffff;
+  box-shadow: 0 6px 16px -8px rgba(brand.$danger-shadow-dark, 0.8);
+
+  svg {
+    flex: 0 0 auto;
+    width: calc(4.6cqw * #{$zoom});
+    height: calc(4.6cqw * #{$zoom});
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.loan-band__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.loan-band__title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 3cqw;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.loan-band__meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 2.6cqw;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loan-ring,
+  .loan-ring__value {
+    transition: none;
+  }
 }

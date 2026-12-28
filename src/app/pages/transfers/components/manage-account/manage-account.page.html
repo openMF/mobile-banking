@@ -1,82 +1,100 @@
-<app-header [svg]="true" [dismissButton]="true" title="{{ type }} Beneficiary"
-  [img]="'/assets/header-icons/crear-cuenta.png'"></app-header>
-<ion-content>
+<!--
+  Copyright since 2026 Mifos Initiative
 
-  <ng-template #elseTemplateSpinner>
-    <!-- Dots -->
-    <ion-spinner  class="main-spinner header" name="dots"></ion-spinner>
-  </ng-template>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
 
-  <ion-card *ngIf="flag; else elseTemplateSpinner">
+<ion-content class="benef">
+  <div class="benef__page">
 
-    <form class="container-small" [formGroup]="form" (ngSubmit)="submit()">
-
-      <ion-list>
-
-        <ion-item>
-          <ion-label position="stacked"> {{ 'Card Number/Account/CLABE' | translate }} 
-          </ion-label>
-          <ion-input formControlName="accountNumber" maxlength="18" (input)="toOnlyRegex('accountNumber', '[^0-9]')" required type="tel"></ion-input>
-          <ion-icon *ngIf="searchButtonEnabled" (click)="search()"
-            style=" position: relative; top: 29px; left: 4px; font-size: 22px; margin: 0px;" name="search" slot="end">
-          </ion-icon>
-        </ion-item>
-        <app-input-error [control]="form.controls.accountNumber"></app-input-error>
-
-        <ion-item>
-          <ion-label position="stacked">{{ "Beneficiary's name" | translate }}
-          </ion-label>
-          <ion-input formControlName="name" required inputmode="text" type="text"></ion-input>
-        </ion-item>
-        <app-input-error [control]="form.controls.name"></app-input-error>
-
-        <ion-item>
-          <ion-label position="stacked">Alias</ion-label>
-          <ion-input maxlength="30" formControlName="alias" inputmode="text" type="text"></ion-input>
-        </ion-item>
-        <app-input-error [control]="form.controls.alias"></app-input-error>
-
-        <ion-item>
-          <ion-label position="stacked"> {{ 'Kind of product' | translate }} 
-          </ion-label>
-          <ion-select formControlName="accountType" [cancelText]="cancelText" [interfaceOptions]="accountTypeOption"
-            interface="action-sheet" placeholder="{{ 'Select an option' | translate }}">
-            <ion-select-option *ngFor="let item of beneficiaryAccountTypes" value="{{item.id}}">{{item.name}}
-            </ion-select-option>
-          </ion-select>
-        </ion-item>
-        <app-input-error [control]="form.controls.accountType"></app-input-error>
-
-        <ion-item>
-          <ion-label position="stacked"> {{ 'Bank / Institution' |  translate }} 
-          </ion-label>
-          <ion-select formControlName="bankId" [cancelText]="cancelText" [interfaceOptions]="bankIdOption"
-            interface="action-sheet" placeholder="{{ 'Select an option' | translate }}">
-            <ion-select-option *ngFor="let item of banks" value="{{item.id}}">{{item.description}}</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <app-input-error [control]="form.controls.bankId"></app-input-error>
-
-        <ion-item>
-          <ion-label position="stacked"> {{ 'Transfer limit' | translate }} 
-          </ion-label>
-          <ion-input (input)="toOnlyRegex('transferLimit', '[^0-9]')" maxlength="5" formControlName="transferLimit" required inputmode="number" type="text"></ion-input>
-        </ion-item>
-        <app-input-error [control]="form.controls.transferLimit"></app-input-error>
-
-      </ion-list>
-
-      <br>
-      <br>
-
-      <div class="ion-padding">
-        <ion-button [disabled]="form.invalid" expand="block" type="submit" class="ion-no-margin">
-          {{ 'Save' | translate }}</ion-button>
+    <header class="hero">
+      <div class="hero__ambient" aria-hidden="true">
+        <span class="hero__pattern"></span>
+        <span class="glow glow--gold"></span>
+        <span class="glow glow--green"></span>
       </div>
-    </form>
+      <div class="hero__content">
+        <div class="hero__top">
+          <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+          <button type="button" class="hero__close ion-activatable" [attr.aria-label]="'Close' | translate" [disabled]="saving" (click)="dismissModal()">
+            <ion-icon name="close" aria-hidden="true"></ion-icon><ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </div>
+        <h1 class="hero__title">{{ (editing ? 'Update Beneficiary' : 'New beneficiary') | translate }}</h1>
+      </div>
+    </header>
 
-  </ion-card>
+    <main class="sheet">
+      <form class="form" novalidate [formGroup]="form" (ngSubmit)="submit()">
 
+        <!-- Cuenta -->
+        <div class="field">
+          <ion-input *ngIf="!editing" mode="md" fill="outline" labelPlacement="floating" type="tel" inputmode="numeric" maxlength="26"
+                     autocomplete="off" formControlName="accountNumber" [label]="'Account or CLABE' | translate"
+                     [attr.aria-invalid]="showError('accountNumber')" (ionInput)="onAccountInput($event.detail.value)"></ion-input>
+          <div *ngIf="editing" class="fixed">
+            <span class="fixed__label">{{ 'Account number' | translate }}</span>
+            <span class="fixed__value">•••• {{ form.controls.accountNumber.value.slice(-4) }}</span>
+          </div>
+
+          <app-input-error *ngIf="showError('accountNumber'); else accountInfo" role="alert" [control]="$any(form.controls.accountNumber)"></app-input-error>
+          <ng-template #accountInfo>
+            <p *ngIf="kind" class="found" aria-live="polite">
+              <ion-icon aria-hidden="true" [name]="kind === 'own' ? 'checkmark-circle' : 'business-outline'"></ion-icon>
+              {{ kind === 'own' ? ('Institution account' | translate) : (participantName || ('Other bank' | translate)) }}
+            </p>
+            <p *ngIf="!kind" class="hint">{{ '18 digits for CLABE, 9 or 11 for institution account' | translate }}</p>
+          </ng-template>
+        </div>
+
+        <!-- Banco: solo cuando la CLABE no lo dice -->
+        <div *ngIf="!editing && kind === 'other' && chooseBank && !showError('accountNumber')" class="field">
+          <ion-select mode="md" fill="outline" labelPlacement="floating" interface="action-sheet" formControlName="bankId"
+                      [label]="'Bank / Institution' | translate" [cancelText]="'Cancel' | translate"
+                      [interfaceOptions]="{ header: 'Bank / Institution' | translate }">
+            <ion-select-option *ngFor="let bank of banks" [value]="bank.id">{{ bank.description }}</ion-select-option>
+          </ion-select>
+        </div>
+
+        <!-- Tipo de cuenta: solo en la institución -->
+        <fieldset *ngIf="kind === 'own'" class="field kinds">
+          <legend class="kinds__legend">{{ 'Account type' | translate }}</legend>
+          <label class="kinds__option">
+            <input type="radio" formControlName="accountType" [value]="savings" />
+            <span class="kinds__box"><ion-icon name="wallet-outline" aria-hidden="true"></ion-icon>{{ 'Saving' | translate }}</span>
+          </label>
+          <label class="kinds__option">
+            <input type="radio" formControlName="accountType" [value]="loan" />
+            <span class="kinds__box"><ion-icon name="cash-outline" aria-hidden="true"></ion-icon>{{ 'Loan' | translate }}</span>
+          </label>
+        </fieldset>
+
+        <!-- Nombre -->
+        <div class="field">
+          <ion-input mode="md" fill="outline" labelPlacement="floating" type="text" maxlength="50" autocapitalize="words" autocomplete="off"
+                     formControlName="name" [label]="'Name for this beneficiary' | translate"
+                     [attr.aria-invalid]="showError('name')"></ion-input>
+          <app-input-error *ngIf="showError('name'); else nameHint" role="alert" [control]="$any(form.controls.name)"></app-input-error>
+          <ng-template #nameHint><p class="hint">{{ 'Only you see this name.' | translate }}</p></ng-template>
+        </div>
+
+        <!-- Límite -->
+        <div class="field">
+          <ion-input mode="md" fill="outline" labelPlacement="floating" type="text" inputmode="numeric" maxlength="5" autocomplete="off"
+                     formControlName="transferLimit" [label]="'Limit per transfer' | translate"
+                     [attr.aria-invalid]="showError('transferLimit')" (ionInput)="onLimitInput($event.detail.value)">
+            <span slot="start" aria-hidden="true">$</span>
+          </ion-input>
+          <app-input-error *ngIf="showError('transferLimit')" role="alert" [control]="$any(form.controls.transferLimit)"></app-input-error>
+        </div>
+
+        <button type="submit" class="btn ion-activatable" [disabled]="!canSave">
+          <ion-spinner *ngIf="saving" name="crescent" aria-hidden="true"></ion-spinner>
+          {{ 'Save' | translate }}<ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </form>
+    </main>
+  </div>
 </ion-content>
-
-<app-footer *ngIf="flag"></app-footer>

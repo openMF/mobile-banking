@@ -1,0 +1,32 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<!-- Floating Transfers button: sits above the bar on the right, turns translucent with it while scrolling. -->
+<button *ngIf="showFab" type="button" class="fab ion-activatable" [attr.aria-label]="'Transfers' | translate"
+        (click)="openTransfers()">
+  <span class="fab__surface" aria-hidden="true"></span>
+  <ion-icon class="fab__icon" name="swap-horizontal" aria-hidden="true"></ion-icon>
+  <ion-ripple-effect></ion-ripple-effect>
+</button>
+
+<nav class="bar" [attr.aria-label]="'Main navigation' | translate">
+  <ul class="bar__list">
+    <li *ngFor="let item of items; trackBy: trackById" class="bar__item">
+      <button type="button" class="tab ion-activatable"
+              [class.tab--active]="isActive(item)"
+              [attr.aria-current]="isActive(item) ? 'page' : null"
+              (click)="select(item)">
+        <span class="tab__indicator" aria-hidden="true">
+          <ion-icon class="tab__icon" [name]="iconOf(item)"></ion-icon>
+        </span>
+        <span class="tab__label">{{ item.label | translate }}</span>
+        <ion-ripple-effect type="unbounded"></ion-ripple-effect>
+      </button>
+    </li>
+  </ul>
+</nav>

@@ -1,0 +1,219 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+@use 'brand' as brand;
+$green-800: brand.$primary-darker;
+$green: brand.$primary;
+$green-ink: brand.$primary-ink;
+$gold: brand.$accent-light;
+$gold-soft: brand.$accent-soft;
+$muted: brand.$text-muted-strong;
+$hairline: brand.$hairline;
+$ok: brand.$success;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+:host { display: block; }
+
+.review {
+  padding: 8px 22px calc(20px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(120% 50% at 50% 0%, rgba(brand.$accent-soft, 0.3) 0%, rgba(brand.$accent-soft, 0) 60%),
+    #ffffff;
+  text-align: center;
+}
+
+.review__title {
+  margin: 14px 0 0;
+  color: $muted;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.review__amount {
+  margin: 6px 0 0;
+  color: $green-ink;
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  animation: pop-in 520ms $ease-out both;
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+.review__fee {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(brand.$success, 0.1);
+  color: $ok;
+  font-size: 0.75rem;
+  font-weight: 700;
+
+  ion-icon { font-size: 15px; }
+}
+
+// From → To
+.route {
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  border: 1px solid $hairline;
+  border-radius: 18px;
+  text-align: left;
+}
+
+.route__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.route__dot {
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border-radius: 50%;
+
+  &--from { border: 2.5px solid $green; }
+  &--to { background: $green; box-shadow: 0 0 0 4px rgba(brand.$primary, 0.15); }
+}
+
+.route__line {
+  width: 2px;
+  height: 18px;
+  margin: 2px 0 2px 5px;
+  background: repeating-linear-gradient(to bottom, brand.$outline 0 4px, transparent 4px 7px);
+}
+
+.route__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.route__label {
+  color: $muted;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.route__main {
+  color: $green-ink;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.route__sub {
+  color: $muted;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+// Details
+.details {
+  margin: 12px 0 0;
+  padding: 4px 16px;
+  border-radius: 18px;
+  background: brand.$surface-alt;
+  text-align: left;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 0;
+
+    & + div { border-top: 1px solid $hairline; }
+  }
+
+  dt {
+    color: $muted;
+    font-size: 0.8125rem;
+  }
+
+  dd {
+    margin: 0;
+    color: $green-ink;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}
+
+.review__note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  color: $muted;
+  font-size: 0.75rem;
+
+  ion-icon { color: $gold; font-size: 16px; }
+}
+
+.review__cta {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 54px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, brand.$primary-light 0%, $green 45%, $green-800 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 24px -14px rgba(brand.$primary-darker, 0.9);
+  transition: transform 200ms $ease-out;
+  --ripple-color: #{$gold-soft};
+
+  ion-icon { font-size: 18px; }
+  &:active { transform: scale(0.985); }
+  &:focus-visible { outline: 2px solid $gold; outline-offset: 3px; }
+}
+
+.review__edit {
+  width: 100%;
+  height: 44px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: $green;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible { outline: 2px solid $green; outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review__amount { animation: none; }
+  .review__cta { transition: none; }
+}

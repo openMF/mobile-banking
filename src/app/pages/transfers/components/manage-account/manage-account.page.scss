@@ -1,16 +1,249 @@
-.container-small {
-    margin: 0px auto;
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Alta y edición de beneficiarios: mismo sistema hero + hoja que el NIP de transacciones.
+@use 'brand' as brand;
+
+.benef { --background: #ffffff; }
+
+.benef__page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
 }
 
-ion-card{
-    margin-top: 0;
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  flex: 0 0 auto;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 24px 52px;
+  background: linear-gradient(160deg, brand.$primary-dark 0%, brand.$primary-darker 45%, brand.$primary-deep 80%, brand.$hero-end 100%);
+  color: #ffffff;
 }
 
-ion-card .list-ios {
-    margin-top: 0 !important;
+.hero__ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }
 
+.hero__pattern {
+  position: absolute;
+  inset: 0;
+  @include brand.texture($fade: null);
+}
 
-b {
-    color: #6b6b6b;
+.glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(46px);
+}
+
+.glow--gold {
+  top: -45%;
+  right: -18%;
+  width: 70%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow, 0.42) 0%, rgba(brand.$hero-glow, 0) 70%);
+}
+
+.glow--green {
+  bottom: -70%;
+  left: -20%;
+  width: 85%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow-alt, 0.38) 0%, rgba(brand.$hero-glow-alt, 0) 70%);
+}
+
+.hero__content {
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.hero__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hero__logo {
+  display: block;
+  width: 46%;
+  max-width: 180px;
+  height: auto;
+}
+
+.hero__close {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+
+  ion-icon { font-size: 22px; }
+  &:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+}
+
+.hero__title {
+  margin: 18px 0 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.sheet {
+  flex: 1 0 auto;
+  margin-top: -28px;
+  padding: 28px 22px calc(24px + env(safe-area-inset-bottom, 0px));
+  border-radius: 28px 28px 0 0;
+  position: relative;
+  background: #ffffff;
+  box-shadow: 0 -18px 40px -24px rgba(0, 0, 0, 0.45);
+}
+
+.form {
+  max-width: 440px;
+  margin: 0 auto;
+
+  ion-input,
+  ion-select {
+    --highlight-color-focused: #{brand.$primary};
+    --highlight-color-valid: #{brand.$primary};
+    --border-color: #{brand.$outline};
+    --border-radius: 14px;
+    --padding-start: 14px;
+    --padding-end: 14px;
+    font-size: 1rem !important; // global.scss fija 13px, que descentra la etiqueta flotante
+  }
+}
+
+.field {
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+
+  app-input-error {
+    display: block;
+    margin: 3px 0 0 -16px; // compensa la sangría propia del componente
+    text-align: left;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+}
+
+.hint,
+.found {
+  margin: 6px 4px 0;
+  color: brand.$text-muted-strong;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.found {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: brand.$primary-ink;
+  font-weight: 600;
+
+  ion-icon { flex: none; font-size: 18px; color: brand.$success; }
+}
+
+.fixed {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: brand.$surface-alt;
+}
+
+.fixed__label { color: brand.$text-muted-strong; font-size: 0.75rem; }
+.fixed__value { color: brand.$primary-ink; font-size: 1rem; font-weight: 600; }
+
+.kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.kinds__legend {
+  margin: 0 4px 8px;
+  padding: 0;
+  color: brand.$text-muted-strong;
+  font-size: 0.8125rem;
+}
+
+.kinds__option {
+  position: relative;
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+  }
+
+  input:checked + .kinds__box {
+    border-color: brand.$primary;
+    background: brand.$tint;
+    color: brand.$primary-ink;
+  }
+
+  input:focus-visible + .kinds__box { outline: 2px solid brand.$primary; outline-offset: 2px; }
+  input:disabled:not(:checked) + .kinds__box { opacity: 0.4; }
+}
+
+.kinds__box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  border: 1.5px solid brand.$outline;
+  border-radius: 14px;
+  color: brand.$text-muted-strong;
+  font-size: 0.9375rem;
+  font-weight: 600;
+
+  ion-icon { font-size: 20px; }
+}
+
+.btn {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 52px;
+  margin-top: 26px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, brand.$primary-light 0%, brand.$primary 45%, brand.$primary-darker 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+
+  ion-spinner { width: 18px; height: 18px; color: inherit; }
+  &:disabled { opacity: 0.45; }
+  &:focus-visible { outline: 2px solid brand.$primary; outline-offset: 3px; }
 }

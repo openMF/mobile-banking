@@ -1,3 +1,11 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
 <ion-header [translucent]="true">
   <ion-toolbar color="primary">
     <ion-buttons slot="start">
@@ -14,25 +22,24 @@
     <ion-item>
       <ion-icon name="cash-outline" slot="start"></ion-icon>
       <ion-input type="number" formControlName="payment"
-        placeholder="{{ 'How much do you want to charge' | translate }}" clearInput></ion-input>
+        clearInput [placeholder]="'How much do you want to charge' | translate"></ion-input>
     </ion-item>
     <ion-item>
       <ion-icon name="bulb-outline" slot="start"></ion-icon>
-      <ion-input type="text" formControlName="concept" placeholder="{{ 'Concept' | translate }}" clearInput></ion-input>
+      <ion-input type="text" formControlName="concept" clearInput [placeholder]="'Concept' | translate"></ion-input>
     </ion-item>
     <ion-item>
       <ion-icon name="pricetag-outline" slot="start"></ion-icon>
-      <ion-input type="text" formControlName="reference" placeholder="{{ 'Reference' | translate }}" clearInput>
+      <ion-input type="text" formControlName="reference" clearInput [placeholder]="'Reference' | translate">
       </ion-input>
     </ion-item>
-    <ion-button type="submit" [disabled]="!codiForm.valid" expand="block" color="primary">{{ 'Create QR' | translate }}
+    <ion-button type="submit" expand="block" color="primary" [disabled]="!codiForm.valid">{{ 'Create QR' | translate }}
     </ion-button>
   </form>
 
-  <ngx-qrcode qrc-element-type="canvas" [qrc-value]="qrData">
-  </ngx-qrcode>
+  <img *ngIf="qrDataUrl" alt="QR Code" style="max-width: 300px; margin: 1rem auto; display: block;" [src]="qrDataUrl">
 
-  <ion-button (click)="scanCode()" expand="block" fill="clear">{{ 'Scanner' | translate }}</ion-button>
-  <ion-button (click)="downloadQr()" expand="block" fill="clear">{{ 'Download QR' | translate }}</ion-button>
+  <ion-button expand="block" fill="clear" (click)="scanCode()">{{ 'Scanner' | translate }}</ion-button>
+  <ion-button expand="block" fill="clear" (click)="downloadQr()">{{ 'Download QR' | translate }}</ion-button>
 
 </ion-content>

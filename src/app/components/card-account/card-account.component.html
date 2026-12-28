@@ -1,43 +1,105 @@
-<ion-slides class="my-custom-slider" #slides (ionSlideDidChange)="slideChanged(slides)" pager="true">
+<!--
+  Copyright since 2026 Mifos Initiative
 
-  <ion-slide *ngFor="let account of accounts">
-    <div class="slide">
-      <div *ngIf="account.blocked === true">
-        <ion-icon name="lock-closed-outline"></ion-icon>
-        <p>{{'This account is momentarily blocked' | translate}}</p>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<div class="carousel" [class.carousel--single]="accounts?.length < 2">
+  <div #track class="carousel__track" role="region"
+       aria-roledescription="carrusel" [attr.aria-label]="'My Accounts' | translate" (scroll)="onTrackScroll()">
+
+    <section *ngFor="let account of accounts; index as i; trackBy: trackByAccount"
+             class="carousel__slide" role="group"
+             aria-roledescription="tarjeta" [class.is-active]="i === tabIndexSelected"
+             [attr.aria-label]="(i + 1) + ' / ' + accounts.length"
+             [attr.aria-hidden]="i !== tabIndexSelected">
+
+      <div *ngIf="account.blocked === true" class="slide__blocked">
+        <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+        <p>{{ 'This account is momentarily blocked' | translate }}</p>
       </div>
 
-      <p *ngIf="settings.orientation === 'vertical'" class="ion-text-center">
-        <ion-text [ngStyle]="{'color': '#525252', 'font-size': settings.accountSize}" >{{'Acc.' | translate }} {{account.accountNo}}
-        </ion-text>
-      </p>
-
-      <p class="ion-text-center">
-        <ion-text [ngStyle]="{'color': '#112b22', 'font-size': settings.balanceSize}">
-          <ion-text *ngIf="settings.orientation === 'horizontal'"
-            [ngStyle]="{'color': '#112b22', 'font-size': settings.accountSize}">
-            {{'Acc.' | translate }} {{account.accountNo}}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+      <!-- Horizontal layout (Transfers): account and balance above the card, as before. -->
+      <p *ngIf="settings.orientation === 'horizontal'" class="slide__balance ion-text-center">
+        <ion-text [ngStyle]="{'font-size': settings.balanceSize}">
+          <ion-text class="slide__account--inline" [ngStyle]="{'font-size': settings.accountSize}">
+            {{ 'Acc.' | translate }} {{ account.accountNo }}
           </ion-text>
           <app-money-format [amount]="account.accountBalance"></app-money-format>
         </ion-text>
       </p>
 
-
-      <div [ngStyle]="{'width': settings.cardWidth, 'margin': 'auto', 'position': 'relative'}">
-        <img [ngClass]="account.blocked ? 'account-blocked' : ''" src="./assets/card.png" />
-        <span class="ion-text-uppercase"
-          style="color: #CBC0AE; text-align: left; font-size: 0.52rem; position: absolute; bottom: 2.3rem; left: 1rem;">
-          {{account.displayName}}
-        </span>
+      <!-- Savings: the debit card, with account number and balance printed on it (Dashboard). -->
+      <div *ngIf="account.accountType !== 1; else loanCard" class="slide__card" [ngStyle]="{'width': settings.cardWidth}">
+        <img alt="" draggable="false" [src]="brand.cards.savings" [class.account-blocked]="account.blocked" />
+        <div *ngIf="settings.orientation === 'vertical'" class="card-info">
+          <span class="card-info__account">{{ 'Acc.' | translate }} {{ account.accountNo }}</span>
+          <span class="card-info__balance" [style.--chars]="(account.accountBalance | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US')?.length">{{ account.accountBalance | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</span>
+          <span *ngIf="account.productName" class="card-info__product">{{ productTitle(account.productName) }}</span>
+        </div>
       </div>
-    </div>
-  </ion-slide>
 
-</ion-slides>
+      <!-- Loans: card artwork without chip (brand.cards.loan) with the loan data printed on it. -->
+      <!-- Loans: progress-led card (B). Due soon: gold "Vence…" pill (C). Overdue: red outline + band (E). -->
+      <ng-template #loanCard>
+        <div class="slide__card loan-card" [ngStyle]="{'width': settings.cardWidth}"
+             [class.loan-card--overdue]="account.loanAlert === 'overdue'"
+             [class.loan-card--alerting]="!!account.loanAlert">
+          <img alt="" draggable="false" [src]="brand.cards.loan" />
 
-<!-- <ion-fab [hidden]="hideEditButton" horizontal="end" edge>
-  <ion-fab-button color="primary" size="medium">
-    <ion-icon name="create-outline"></ion-icon>
-    <ion-ripple-effect></ion-ripple-effect>
-  </ion-fab-button>
-</ion-fab> -->
+          <div class="loan-info">
+            <span *ngIf="account.productName" class="loan-info__product">{{ productTitle(account.productName) }}</span>
+            <span class="loan-info__kind">{{ 'Loan' | translate }} · {{ 'Acc.' | translate }} {{ account.accountNo }}</span>
+            <span class="loan-info__label">{{ 'Balance due' | translate }}</span>
+            <span class="loan-info__balance" [style.--chars]="(account.accountBalance | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US')?.length">{{ account.accountBalance | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</span>
+
+            <!-- Normal: progress in words -->
+            <span *ngIf="!account.loanAlert" class="loan-info__sub">
+              {{ account.amountPaid | currency: 'MXN' : 'symbol-narrow' : '1.0-0' : 'en-US' }} {{ 'of' | translate }} {{ account.originalLoan | currency: 'MXN' : 'symbol-narrow' : '1.0-0' : 'en-US' }}<ng-container *ngIf="account.totalInstallments"> · {{ account.paidInstallments }} {{ 'of' | translate }} {{ account.totalInstallments }} {{ 'payments' | translate }}</ng-container>
+            </span>
+
+            <!-- Due soon: gold pill -->
+            <span *ngIf="account.loanAlert === 'due-soon'" class="loan-pill">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
+              <ng-container *ngIf="account.daysToDue === 0; else dueOn">{{ 'Due today' | translate }}</ng-container>
+              <ng-template #dueOn>{{ 'Due on' | translate }} {{ account.nextDueDate | ldate: 'd MMM' }}</ng-template><ng-container *ngIf="account.nextDueAmount"> · {{ account.nextDueAmount | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</ng-container>
+            </span>
+          </div>
+
+          <!-- Progress ring -->
+          <div class="loan-ring" role="img"
+               [attr.aria-label]="('Paid so far' | translate) + ' ' + (loanProgress(account) | number: '1.0-1' : 'en-US') + '%'">
+            <svg viewBox="0 0 150 150" aria-hidden="true">
+              <circle class="loan-ring__track" cx="75" cy="75" r="62"></circle>
+              <circle class="loan-ring__value" cx="75" cy="75" r="62"
+                      stroke-dasharray="389.56" [attr.stroke-dashoffset]="loanRingOffset(account)"></circle>
+            </svg>
+            <span class="loan-ring__text">
+              <span class="loan-ring__percent">{{ loanProgress(account) | number: '1.0-1' : 'en-US' }}%</span>
+              <span class="loan-ring__caption">{{ 'Paid so far' | translate }}</span>
+            </span>
+          </div>
+
+          <!-- Overdue: red band -->
+          <div *ngIf="account.loanAlert === 'overdue'" class="loan-band" role="alert">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+            <span class="loan-band__text">
+              <span class="loan-band__title">{{ 'Overdue payment' | translate }}<ng-container *ngIf="account.nextDueAmount"> · {{ account.nextDueAmount | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</ng-container></span>
+              <span *ngIf="account.nextDueDate" class="loan-band__meta">{{ 'Was due on' | translate }} {{ account.nextDueDate | ldate: 'd MMM y' }}<ng-container *ngIf="account.nextDueNumber"> · {{ 'Installment' | translate }} {{ account.nextDueNumber }}</ng-container></span>
+            </span>
+          </div>
+        </div>
+      </ng-template>
+    </section>
+  </div>
+
+  <div *ngIf="accounts?.length > 1" class="carousel__dots">
+    <button *ngFor="let account of accounts; index as i" type="button"
+            class="carousel__dot" [class.is-active]="i === tabIndexSelected"
+            [attr.aria-label]="('Acc.' | translate) + ' ' + account.accountNo"
+            [attr.aria-current]="i === tabIndexSelected ? 'true' : null"
+            (click)="goTo(i)"></button>
+  </div>
+</div>

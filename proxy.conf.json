@@ -1,6 +1,6 @@
 {
     "/api/*": {
-      "target": "https://mifos.infotec.mx/fineract-provider",
+      "target": "https://apis.mifos.community/fineract-provider",
       "secure": false,
       "logLevel": "debug",
       "changeOrigin": true

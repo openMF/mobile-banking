@@ -1,28 +1,244 @@
-// .base-timer {
-//     position: relative;
-//     width: 70%;
-//     margin: auto;
-// }
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
 
-.point-password {
-    border-radius: 10px; margin:auto; width: 10px;height: 10px;background-color: #14322c;
-    margin-top: 10px;
+// «Clave Dinámica». Encabezado, hoja y botones vienen de Ajustes › NIP de transacciones.
+@use 'brand' as brand;
+
+.dk__wide { width: 100%; }
+
+.tips { width: 100%; text-align: left; }
+
+.dk__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  margin: 6px 0 10px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, brand.$primary-light 0%, brand.$primary 50%, brand.$primary-deep 100%);
+  color: #ffffff;
+
+  ion-icon { font-size: 28px; }
 }
 
+.dk__badge--ok { background: linear-gradient(145deg, brand.$success-light 0%, brand.$success 55%, brand.$success-dark 100%); }
 
-.base-timer__circle {
+.dk__note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 0;
+  color: brand.$text-muted-strong;
+  font-size: 0.8125rem;
+
+  ion-icon { font-size: 18px; color: brand.$primary; }
+}
+
+.btn ion-spinner { width: 20px; height: 20px; }
+
+// Anillo de 30 segundos
+.dk__ring {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 124px;
+  height: 124px;
+  margin-top: 4px;
+  color: brand.$primary;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+  }
+
+  circle {
     fill: none;
-    stroke: none;
+    stroke-width: 7;
+  }
 }
 
+.dk__track { stroke: brand.$tint; }
 
-.base-timer__path-elapsed {
-    stroke-width: 7px;
-    stroke: grey;
+.dk__left {
+  stroke: currentColor;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear, stroke 300ms ease;
 }
 
-@media(max-width:360px){
-    .container-small {
-        margin: 10px auto 0;
-    }
+.dk__seconds {
+  color: brand.$primary-ink;
+  font-size: 2.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.dk__unit {
+  margin-top: 4px;
+  color: brand.$text-muted-strong;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.dk__ring--last {
+  color: brand.$danger;
+
+  .dk__seconds { color: brand.$danger-dark; }
+}
+
+.dk__label {
+  margin: 18px 0 8px;
+  max-width: 32ch;
+  color: brand.$text-muted-strong;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.dk__code {
+  display: flex;
+  justify-content: center;
+  gap: 0.34em;
+  width: 100%;
+  margin: 0;
+  padding: 16px 8px;
+  border: 1px solid brand.$hairline;
+  border-radius: 20px;
+  background: brand.$surface-alt;
+  color: brand.$primary-ink;
+  font-size: clamp(2.25rem, 13vw, 3.25rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+
+.dk__code--waiting { color: brand.$text-muted; }
+
+.dk__steps {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: brand.$primary-ink;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  span {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: brand.$tint;
+    color: brand.$primary;
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+}
+
+.dk__warning {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  margin: 18px 0 20px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(brand.$accent-soft, 0.28);
+  color: brand.$accent-text-darker;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: left;
+
+  ion-icon { flex: none; font-size: 18px; }
+}
+
+.dk__manage {
+  width: 100%;
+  margin-top: 20px;
+  border-top: 1px solid brand.$hairline;
+}
+
+.dk__row {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px solid brand.$hairline;
+  background: transparent;
+  color: brand.$primary-ink;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: left;
+
+  span { flex: 1; }
+  ion-icon { font-size: 20px; color: brand.$primary; }
+  ion-icon:last-of-type { font-size: 18px; color: brand.$text-muted; }
+  &:focus-visible { outline: 2px solid brand.$primary; outline-offset: -2px; }
+}
+
+.dk__row--danger,
+.dk__row--danger ion-icon:first-of-type { color: brand.$danger; }
+
+.dk__codes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  margin: 10px 0 6px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 11px 6px;
+    border: 1px solid brand.$hairline;
+    border-radius: 12px;
+    background: brand.$surface-alt;
+    color: brand.$primary-ink;
+    font-size: 0.875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    user-select: text;
+  }
+}
+
+.dk__check {
+  width: 100%;
+  margin: 10px 0 16px;
+  --checkbox-background-checked: #{brand.$primary};
+  --border-color-checked: #{brand.$primary};
+  color: brand.$primary-ink;
+  font-size: 0.9375rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dk__left { transition: none; }
 }

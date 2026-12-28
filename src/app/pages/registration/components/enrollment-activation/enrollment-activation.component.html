@@ -1,0 +1,81 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<ion-content class="act" [fullscreen]="true">
+  <div class="act__page">
+    <section class="act__hero">
+      <span class="act__icon" aria-hidden="true"><ion-icon name="mail-unread-outline"></ion-icon></span>
+      <span class="act__eyebrow">{{ 'Last step' | translate }}</span>
+      <h1 class="act__title">{{ 'Activate your account' | translate }}</h1>
+      <p class="act__lead">
+        {{ 'We sent a 6-digit code to' | translate }} <strong>{{ maskedEmail }}</strong>.
+      </p>
+    </section>
+
+    <main class="act__sheet">
+      <label class="act__label" for="activation-code">{{ 'Your activation code' | translate }}</label>
+      <ion-input-otp id="activation-code" class="act__otp" type="number" fill="outline" shape="round" size="medium"
+                     [length]="6" [value]="code" [disabled]="busy" (ionInput)="onInput($event)" (ionComplete)="activate()">
+      </ion-input-otp>
+
+      <p *ngIf="error" class="act__error" role="alert">
+        <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>{{ error | translate }}
+      </p>
+
+      <ul class="act__tips">
+        <li><ion-icon name="time-outline" aria-hidden="true"></ion-icon>{{ 'The email can take a few minutes to arrive.' | translate }}</li>
+        <li><ion-icon name="folder-open-outline" aria-hidden="true"></ion-icon>{{ 'If you do not see it, check your spam or junk folder.' | translate }}</li>
+        <li><ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>{{ 'Do not share this code with anyone.' | translate }}</li>
+      </ul>
+
+      <button type="button" class="act__cta" [disabled]="!complete || busy" (click)="activate()">
+        <ion-spinner *ngIf="busy" name="crescent"></ion-spinner>
+        <span>{{ (busy ? 'Activating…' : 'Activate account') | translate }}</span>
+        <ion-icon *ngIf="!busy" name="arrow-forward" aria-hidden="true"></ion-icon>
+      </button>
+      <section class="resend" [attr.aria-label]="'Did not get the code?' | translate">
+        <p class="resend__title">{{ 'Did not get the code?' | translate }}</p>
+        <div class="resend__channels" role="radiogroup" [attr.aria-label]="'Send the new code to' | translate">
+          <button type="button" class="resend__channel" role="radio" [attr.aria-checked]="channel === 'email'"
+                  [class.is-on]="channel === 'email'" [disabled]="resendBusy" (click)="selectChannel('email')">
+            <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
+            <span class="resend__label">{{ 'Email' | translate }}</span>
+            <span class="resend__dest">{{ maskedEmail }}</span>
+          </button>
+          <button *ngIf="maskedMobile" type="button" class="resend__channel" role="radio" [attr.aria-checked]="channel === 'mobile'"
+                  [class.is-on]="channel === 'mobile'" [disabled]="resendBusy" (click)="selectChannel('mobile')">
+            <ion-icon name="phone-portrait-outline" aria-hidden="true"></ion-icon>
+            <span class="resend__label">{{ 'Mobile (SMS or WhatsApp)' | translate }}</span>
+            <span class="resend__dest">{{ maskedMobile }}</span>
+          </button>
+        </div>
+
+        <p *ngIf="notice" class="resend__notice" role="status">
+          <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>{{ notice.key | translate }} {{ notice.destination }}.
+          {{ 'Enter the newest code you received.' | translate }}
+        </p>
+        <p *ngIf="resendError" class="resend__error" role="alert">
+          <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>{{ resendError | translate }}
+        </p>
+
+        <button *ngIf="resends < maxResends; else maxed" type="button" class="resend__btn" [disabled]="!canResend" (click)="resend()">
+          <ion-spinner *ngIf="resendBusy" name="crescent"></ion-spinner>
+          <ion-icon *ngIf="!resendBusy" name="refresh-outline" aria-hidden="true"></ion-icon>
+          <span *ngIf="cooldown === 0">{{ (resendBusy ? 'Sending…' : 'Resend code') | translate }}</span>
+          <span *ngIf="cooldown > 0">{{ 'Resend available in' | translate }} {{ cooldownLabel }}</span>
+        </button>
+        <ng-template #maxed>
+          <p class="resend__error" role="status">{{ 'You reached the maximum of resends. Try again later or contact us.' | translate }}</p>
+        </ng-template>
+      </section>
+
+      <button type="button" class="act__later" [disabled]="busy" (click)="later()">{{ 'Activate later' | translate }}</button>
+      <p class="act__note">{{ 'You can finish the activation later from «Register».' | translate }}</p>
+    </main>
+  </div>
+</ion-content>

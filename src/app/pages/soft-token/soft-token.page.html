@@ -1,62 +1,178 @@
-<app-header [svg]="true" [title]="'Soft Token'"></app-header>
+<!--
+  Copyright since 2026 Mifos Initiative
 
-<ion-content>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
 
-  <div class="container-small" style="text-align: center;">
-    <span translate class="ion-text-center"
-      style="font-size: 18px; font-weight: 700; color: #545454">{{ 'Your operational soft token is:' | translate}}
-    </span>
+<ion-content class="tpin" [fullscreen]="true">
+  <div class="tpin__page">
 
-
-    <div style="margin: 30px 0;">
-      <div *ngIf="dynamicToken; else elseTemplate"
-        style="font-size: 40px;font-weight: 700;color: #14322c;padding: 12px;border-radius: 10px;border: 2px solid #14322c; min-width: 200px; max-width: 220px; margin: auto;">{{ dynamicToken }}</div>
-
-      <ng-template #elseTemplate>
-        <div style="border-radius: 10px;border: 2px solid #14322c; width: 200px; margin: auto; padding: 0.9rem 1rem 1.4rem 1rem;">
-          <ion-grid style="text-align: center;">
-            <ion-row>
-              <ion-col>
-                <div [ngClass]="'point-password'"></div>
-              </ion-col>
-              <ion-col>
-                <div [ngClass]="'point-password'"></div>
-              </ion-col>
-              <ion-col>
-                <div [ngClass]="'point-password'"></div>
-              </ion-col>
-              <ion-col>
-                <div [ngClass]="'point-password'"></div>
-              </ion-col>
-              <ion-col>
-                <div [ngClass]="'point-password'"></div>
-              </ion-col>
-              <ion-col>
-                <div [ngClass]="'point-password'"></div>
-              </ion-col>
-            </ion-row>
-        </ion-grid>
+    <section class="hero" aria-labelledby="dk-title">
+      <div class="hero__ambient" aria-hidden="true">
+        <span class="hero__pattern"></span>
+        <span class="glow glow--gold"></span>
+        <span class="glow glow--green"></span>
+      </div>
+      <div class="hero__content">
+        <div class="hero__top">
+          <ion-buttons class="hero__back">
+            <ion-back-button [defaultHref]="backHref" text="" icon="arrow-back" [attr.aria-label]="'Back' | translate"></ion-back-button>
+          </ion-buttons>
+          <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
         </div>
-      </ng-template>
-      
-    </div>
+        <span class="hero__badge">
+          <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+          {{ 'Security' | translate }}
+        </span>
+        <h1 id="dk-title" class="hero__title">{{ 'Dynamic key' | translate }}</h1>
+        <p class="hero__lead">{{ 'Authorize your operations in online banking with your transaction PIN and this key.' | translate }}</p>
+      </div>
+    </section>
 
-    <div style="border: solid #545454 5px; width: 200px; height: 200px; margin: auto; border-radius: 100px; text-align: center;vertical-align: middle; position: relative;">
-      <div style="position: absolute; top: 26%; left: 0; width: 100%;">
-        <div style="font-size: 16px; font-weight: 600; color: #545454; margin-bottom: 0.2rem;">
-          Tu código <br> expira en:
+    <main class="sheet" [ngSwitch]="view">
+
+      <div *ngSwitchCase="'loading'" class="state" aria-live="polite">
+        <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+        <span>{{ 'Loading...' | translate }}</span>
+      </div>
+
+      <!-- La clave está en este teléfono: la contraseña la muestra -->
+      <section *ngSwitchCase="'password'" class="flow">
+        <span class="dk__badge" aria-hidden="true"><ion-icon name="lock-closed-outline"></ion-icon></span>
+        <h2 class="flow__title">{{ 'See your dynamic key' | translate }}</h2>
+        <p class="flow__hint">{{ 'Type the password you use to sign in.' | translate }}</p>
+        <form class="flow__form" novalidate (ngSubmit)="unlock()">
+          <ion-input mode="md" fill="outline" labelPlacement="floating" type="password" name="dk-secret"
+                     autocomplete="current-password" enterkeyhint="go" [label]="'Password' | translate"
+                     [value]="secret" [disabled]="busy" [maxlength]="passwordMaxLength" [attr.aria-invalid]="!!error"
+                     (ionInput)="onPasswordInput($event)">
+            <ion-icon slot="start" name="lock-closed-outline" aria-hidden="true"></ion-icon>
+            <ion-input-password-toggle slot="end" color="medium"></ion-input-password-toggle>
+          </ion-input>
+          <p class="flow__error" role="alert">{{ (error || '') && (error | translate) }}</p>
+          <button type="submit" class="btn btn--primary ion-activatable" [disabled]="busy || !secret">
+            <ion-spinner *ngIf="busy" name="crescent" aria-hidden="true"></ion-spinner>
+            {{ 'Show key' | translate }}<ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </form>
+        <p class="dk__note"><ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>{{ 'It works without internet.' | translate }}</p>
+      </section>
+
+      <!-- La clave -->
+      <section *ngSwitchCase="'code'" class="flow">
+        <div class="dk__ring" [class.dk__ring--last]="code && secondsLeft <= 5" role="timer" aria-live="off">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="dk__track" cx="60" cy="60" r="54"></circle>
+            <circle class="dk__left" cx="60" cy="60" r="54" [style.stroke-dasharray]="ringLength" [style.stroke-dashoffset]="ringOffset"></circle>
+          </svg>
+          <span class="dk__seconds">{{ secondsLeft }}</span>
+          <span class="dk__unit">{{ 'seconds' | translate }}</span>
         </div>
-        <span style="font-size: 45px;font-weight: 700;color: #14322c"> {{ seconds }} </span>
-      </div> 
-    </div>
+        <p class="dk__label">{{ (code ? 'Your dynamic key' : 'You already used this key. The next one is on its way.') | translate }}</p>
+        <p class="dk__code" [class.dk__code--waiting]="!code" [attr.aria-label]="code ? code.split('').join(' ') : null">
+          <span *ngFor="let group of groups">{{ group }}</span>
+        </p>
 
-    <br><br>
+        <ol class="dk__steps">
+          <li><span aria-hidden="true">1</span>{{ 'In online banking, type your transaction PIN.' | translate }}</li>
+          <li><span aria-hidden="true">2</span>{{ 'Type this key before the time runs out.' | translate }}</li>
+        </ol>
+        <p class="dk__warning"><ion-icon name="warning-outline" aria-hidden="true"></ion-icon>{{ 'Never share it. Nobody from your institution will ask you for it.' | translate }}</p>
 
-    <ion-button [routerLink]="['/login']" expand="block" style="text-transform: uppercase; min-width: 200px; max-width: 220px; margin: auto;" color="primary">
-      {{ 'Finish' | translate }}
-    </ion-button>
+        <button type="button" class="btn btn--primary ion-activatable" (click)="lock()">
+          <ion-icon name="eye-off-outline" aria-hidden="true"></ion-icon>{{ 'Hide key' | translate }}<ion-ripple-effect></ion-ripple-effect>
+        </button>
 
+        <div *ngIf="signedIn && status" class="dk__manage">
+          <button type="button" class="dk__row ion-activatable" [disabled]="busy" (click)="renewRecoveryCodes()">
+            <ion-icon name="key-outline" aria-hidden="true"></ion-icon>
+            <span>{{ 'New recovery codes' | translate }}</span>
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon><ion-ripple-effect></ion-ripple-effect>
+          </button>
+          <button type="button" class="dk__row dk__row--danger ion-activatable" [disabled]="busy" (click)="deactivate()">
+            <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+            <span>{{ 'Deactivate dynamic key' | translate }}</span>
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon><ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </div>
+      </section>
+
+      <!-- Activar -->
+      <section *ngSwitchCase="'activate'" class="flow">
+        <span class="dk__badge" aria-hidden="true"><ion-icon name="phone-portrait-outline"></ion-icon></span>
+        <h2 class="flow__title">{{ 'Activate it on this phone' | translate }}</h2>
+        <p class="flow__hint">{{ 'We will send you a code to confirm that it is you.' | translate }}</p>
+        <ul class="tips">
+          <li><ion-icon name="desktop-outline" aria-hidden="true"></ion-icon>{{ 'You will need it for every operation in online banking.' | translate }}</li>
+          <li><ion-icon name="time-outline" aria-hidden="true"></ion-icon>{{ 'It changes every 30 seconds and works without internet.' | translate }}</li>
+          <li><ion-icon name="phone-portrait-outline" aria-hidden="true"></ion-icon>{{ 'It only works on one phone at a time.' | translate }}</li>
+        </ul>
+        <div class="actions dk__wide">
+          <button type="button" class="btn btn--primary ion-activatable" [disabled]="busy" (click)="activate()">
+            <ion-spinner *ngIf="busy" name="crescent" aria-hidden="true"></ion-spinner>
+            {{ 'Activate dynamic key' | translate }}<ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </div>
+      </section>
+
+      <!-- Está en otro teléfono -->
+      <section *ngSwitchCase="'moved'" class="flow">
+        <span class="dk__badge" aria-hidden="true"><ion-icon name="swap-horizontal-outline"></ion-icon></span>
+        <h2 class="flow__title">{{ 'Your dynamic key is on another phone' | translate }}</h2>
+        <p class="flow__hint">{{ 'To use it here, type the key shown on that phone or one of your recovery codes. If you have neither, contact your institution.' | translate }}</p>
+        <div class="actions dk__wide">
+          <button type="button" class="btn btn--primary ion-activatable" [disabled]="busy" (click)="move()">
+            <ion-spinner *ngIf="busy" name="crescent" aria-hidden="true"></ion-spinner>
+            {{ 'Move it to this phone' | translate }}<ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </div>
+      </section>
+
+      <!-- Códigos de recuperación, una sola vez -->
+      <section *ngSwitchCase="'recovery'" class="flow">
+        <span class="dk__badge dk__badge--ok" aria-hidden="true"><ion-icon name="checkmark"></ion-icon></span>
+        <h2 class="flow__title">{{ 'Save your recovery codes' | translate }}</h2>
+        <p class="flow__hint">{{ 'If you lose this phone, one of these codes replaces your dynamic key. We only show them now and each one works once.' | translate }}</p>
+        <ul class="dk__codes">
+          <li *ngFor="let item of recoveryCodes">{{ item }}</li>
+        </ul>
+        <button type="button" class="btn btn--ghost ion-activatable" (click)="copyRecoveryCodes()">
+          <ion-icon name="copy-outline" aria-hidden="true"></ion-icon>{{ 'Copy codes' | translate }}<ion-ripple-effect></ion-ripple-effect>
+        </button>
+        <ion-checkbox class="dk__check" labelPlacement="end" justify="start" [checked]="codesSaved" (ionChange)="codesSaved = $event.detail.checked">
+          {{ 'I saved them in a safe place' | translate }}
+        </ion-checkbox>
+        <button type="button" class="btn btn--primary ion-activatable" [disabled]="!codesSaved" (click)="finishRecovery()">
+          {{ 'See my dynamic key' | translate }}<ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </section>
+
+      <!-- Sin clave y sin sesión -->
+      <section *ngSwitchCase="'signin'" class="flow">
+        <span class="dk__badge" aria-hidden="true"><ion-icon name="key-outline"></ion-icon></span>
+        <h2 class="flow__title">{{ 'You have not activated it on this phone' | translate }}</h2>
+        <p class="flow__hint">{{ 'Sign in and go to Settings › Dynamic key. You only do it once.' | translate }}</p>
+        <div class="actions dk__wide">
+          <button type="button" class="btn btn--primary ion-activatable" (click)="signIn()">
+            {{ 'Sign in' | translate }}<ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </div>
+      </section>
+
+      <div *ngSwitchCase="'unavailable'" class="state">
+        <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+        <p>{{ 'The dynamic key is not available for your account yet.' | translate }}</p>
+      </div>
+
+      <div *ngSwitchCase="'error'" class="state state--error">
+        <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
+        <p>{{ 'Check your connection and try again.' | translate }}</p>
+        <button type="button" class="btn btn--ghost ion-activatable" (click)="load()">
+          {{ 'Retry' | translate }}<ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </div>
+    </main>
   </div>
 </ion-content>
-
-<app-footer></app-footer>

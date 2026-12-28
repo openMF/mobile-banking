@@ -1,17 +1,24 @@
-import { Component, OnInit, ɵConsole } from '@angular/core';
-import { ModalController, NavParams } from '@ionic/angular';
-import { ActivatedRoute } from '@angular/router';
-import { FormGroup, FormBuilder, Validators } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+import { Component, OnInit, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { AbstractControl, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { ModalController, NavParams } from '@ionic/angular/lazy';
+import { firstValueFrom } from 'rxjs';
 import { ClientsService } from '@services/clients/clients.service';
-import { PersonalInfo } from '@globals/interfaces/personal-info';
-import * as CustomValidators from '@globals/custom.validator';
 import { UserService } from '@services/user/user.service';
-import { Beneficiarie } from '@globals/interfaces/beneficiarie';
-import { TranslateService } from '@ngx-translate/core';
 import { HelpersService } from '@services/helpers/helpers.service';
-import { Storage } from '@ionic/storage';
-import { AutomaticTokenPage } from '@pages/automatic-token/automatic-token.page';
+import { findSpeiParticipant } from '@core/catalogs/spei-participants';
+import { BRAND } from '@core/brand/brand';
+import { TransactionAuthorizationFlowService } from '@components/transaction-pin-authorize/transaction-authorization-flow.service';
+import { apiErrorInfo, isPinError, pinErrorMessage } from '@services/transaction-pin/transaction-pin-helpers';
+import { validateClabe } from '../../transfer-helpers';
+import { accountKind, AccountKind, findBankOfClabe, onlyDigits, ownAccountNumber } from './manage-account-helpers';
 
 export interface Bank {
   id: number;
@@ -23,345 +30,301 @@ export interface Bank {
   mandatory: boolean;
 }
 
-export interface BeneficiaryAccountType {
-  id: number;
-  name: string;
-  position: number;
-  score: number;
-  description: string;
-  active: boolean;
-  mandatory: boolean;
+/** Tipos de cuenta de Fineract (PortfolioAccountType). */
+export const LOAN_ACCOUNT = 1;
+export const SAVINGS_ACCOUNT = 2;
+
+/** Lo que recibe la pantalla de transferencias para seleccionar al beneficiario recién creado. */
+export interface CreatedBeneficiary {
+  id: number | string;
+  accountNumber: string;
+  source: 'tpt' | 'ext';
 }
 
 @Component({
-  selector: 'app-manage-account',
-  templateUrl: './manage-account.page.html',
-  styleUrls: ['./manage-account.page.scss'],
+    selector: 'app-manage-account',
+    templateUrl: './manage-account.page.html',
+    styleUrls: ['./manage-account.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class ManageAccountPage implements OnInit {
 
-  public type: 'Create' | 'Update';
+  readonly brand = BRAND;
 
-  public form: FormGroup;
+  readonly savings = SAVINGS_ACCOUNT;
 
-  public personalInfo: PersonalInfo;
+  readonly loan = LOAN_ACCOUNT;
 
-  public banks: Bank[] = [];
+  public type: 'Create' | 'Update' = 'Create';
 
-  public searchButtonEnabled: boolean = false;
+  public id: number | string;
 
-  private officeNameFound: string;
-  private accountTypeFound: number;
+  /** Si la alta debe regresar a la transferencia al terminar (BX-G10). */
+  public returnToTransfer = false;
 
-  public flag: boolean = false;
+  /** Cuenta de la institución (TPT) u otro banco (SPEI); `null` mientras el número no está completo. */
+  public kind: AccountKind = null;
 
-  public beneficiaryAccountTypes: BeneficiaryAccountType[] = [];
+  /** Nombre del participante receptor detectado automáticamente (BX-G06). */
+  public participantName: string | null = null;
 
-  public accountTypeOption: any;
+  /** Catálogo de bancos: solo hace falta para cuentas de otros bancos. `null` = no disponible. */
+  public banks: Bank[] | null = [];
 
-  public bankIdOption: any;
+  public loadingBanks = false;
 
-  public cancelText: string;
+  /** El banco no se pudo deducir de la CLABE: lo elige la persona. */
+  public chooseBank = false;
 
-  public id: number;
+  /**
+   * Autorizando o guardando: bloquea el doble envío y muestra el avance en el botón. Sin la capa de carga global:
+   * al cerrarse junto con esta hoja dejaba la pantalla de atrás oculta para los lectores de pantalla.
+   */
+  public saving = false;
+
+  public form = new FormGroup({
+    accountNumber: new FormControl('', { nonNullable: true, validators: [Validators.required, c => this.validateAccount(c)] }),
+    accountType: new FormControl<number>(SAVINGS_ACCOUNT, { nonNullable: true }),
+    bankId: new FormControl<number | null>(null),
+    name: new FormControl('', { nonNullable: true, validators: [c => this.validateName(c)] }),
+    transferLimit: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.min(1)] })
+  });
 
   constructor(
     protected modalController: ModalController,
-    protected activatedRoute: ActivatedRoute,
     protected navParams: NavParams,
-    protected formBuilder: FormBuilder,
-    protected http: HttpClient,
     private clientsService: ClientsService,
     private userService: UserService,
-    private translateService: TranslateService,
     private helpersService: HelpersService,
-    private storage: Storage
+    private authorizationFlow: TransactionAuthorizationFlowService,
+    private cdr: ChangeDetectorRef
   ) {
   }
 
+  get editing(): boolean {
+    return this.type === 'Update';
+  }
+
+  get canSave(): boolean {
+    const bankReady = this.editing || this.kind !== 'other' || !!this.form.controls.bankId.value;
+    return this.form.valid && bankReady && !this.saving;
+  }
+
   ngOnInit() {
-    console.log(this.navParams.data);
-    const { type } = this.navParams.data;
+    const { data } = this.navParams;
+    this.type = data.type;
+    this.returnToTransfer = !!data.returnToTransfer;
 
-    this.type = type;
-    this.initializeApp();
+    if (this.editing) {
+      this.startEditing(data);
+      return;
+    }
+    this.form.controls.accountNumber.valueChanges.subscribe(() => this.onAccountChanged());
+    // «No encontramos esta cuenta» depende también del tipo: al cambiarlo se puede volver a intentar.
+    this.form.controls.accountType.valueChanges.subscribe(() => this.form.controls.accountNumber.updateValueAndValidity());
+    this.loadBanks();
   }
 
-  private initializeApp() {
-
-    this.translateService.get(['Kind of product', 'Bank / Institution', 'Cancel']).subscribe(translate => {
-      console.log(translate);
-
-      this.accountTypeOption = { header: translate['Kind of product'] };
-      this.bankIdOption = { header: translate['Bank / Institution'] };
-      this.cancelText = translate['Cancel'];
-
-    })
-
-    const { id, name, alias, accountNumber, transferLimit, officeName, accountType, bankEntity } = this.navParams.data;
-
+  /** Solo cambian el nombre y el límite: el servidor no acepta nada más. */
+  private startEditing(data: Record<string, any>): void {
+    const { id, name, accountNumber, transferLimit, accountType, source } = data;
+    const digits = onlyDigits(accountNumber);
     this.id = id;
+    this.kind = source === 'ext' ? 'other' : 'own';
+    this.participantName = this.kind === 'other' ? findSpeiParticipant(digits)?.name || null : null;
+    this.form.controls.accountNumber.disable({ emitEvent: false });
+    this.form.controls.accountType.disable({ emitEvent: false });
+    this.form.patchValue({
+      accountNumber: digits,
+      accountType: accountType?.id || SAVINGS_ACCOUNT,
+      name: name || '',
+      transferLimit: transferLimit ? String(transferLimit) : ''
+    }, { emitEvent: false });
+  }
 
-    this.form = this.formBuilder.group({
-      id: [''],
-      name: ['', Validators.required],
-      alias: [''],
-      accountType: ['', Validators.required],
-      accountNumber: ['', Validators.compose([
-        Validators.required,
-        // Validators.min(9),
-        //TODO por algun motivo este validador anda mal
-        // Validators.max(19),
-        CustomValidators.ValidateAccountNumberBeneficiaries
-      ])],
-      transferLimit: ['', Validators.required],
-
-      bankId: ['', Validators.required]
-    }, {
-      validator: [CustomValidators.ValidateNameBeneficiary('name', this.userService.beneficiaries, this.id),
-      CustomValidators.ValidateAccountNumberBeneficiaryExist('accountNumber', this.userService.beneficiaries),
-      CustomValidators.ValidateOwnAccountNumberExist('accountNumber', this.userService.myAccounts)
-    ]
-    });
-
-    this.form.controls['accountType'].disable();
-    this.form.controls['bankId'].disable();
-    this.form.controls['name'].disable();
-
-    //this.helpersService.presentLoading();
-
-    Promise.all([
-      this.clientsService.getPersonalInfo(),
-      this.clientsService.getBanks().toPromise(),
-      this.clientsService.getBeneficiaryAccountTypes().toPromise()
-    ])
-      .then((response: any[]) => {
-        // Cargamos datos del usuario
-        this.personalInfo = response[0];
-        // Cargamos catalogo de bancos
-        this.banks = response[1];
-        //Cargamos catalogo de beneficiary account types
-        this.beneficiaryAccountTypes = response[2];
-
-
-        this.storage.get('globals').then( globals => {
-          if (globals && globals.transferLimit) {
-            this.form.setValidators([CustomValidators.ValidateNameBeneficiary('name', this.userService.beneficiaries, this.id),
-            CustomValidators.ValidateAccountNumberBeneficiaryExist('accountNumber', this.userService.beneficiaries),
-            CustomValidators.ValidateOwnAccountNumberExist('accountNumber', this.userService.myAccounts),
-            CustomValidators.ValidateTransferAmountLimit('transferLimit', parseInt(globals.transferLimit.description))
-          ]);
-          }
-        } );
-
-        if (this.type === 'Create') {
-          return;
-        }
-
-        this.form.patchValue({
-          id: id,
-          name: name,
-          alias: alias,
-          accountNumber: accountNumber.replace(/ /gi, ''),
-          transferLimit: transferLimit,
-          bankId: bankEntity
-        });
-
-        this.officeNameFound = officeName;
-        this.accountTypeFound = accountType.id;
-
-        this.form.controls['name'].enable();
-        this.form.controls['accountNumber'].disable();
-        this.form.controls['alias'].disable();
-        this.searchButtonEnabled = false;
-
-        this.form.setValidators([CustomValidators.ValidateNameBeneficiary('name', this.userService.beneficiaries, this.id)])
-      })
-      .catch(err => {
-        console.log(err);
-        this.helpersService.showErrorMessage();
-      })
+  /** Lista del gateway. Si falla, el alta en la institución sigue disponible. */
+  private loadBanks(): Promise<void> {
+    this.loadingBanks = true;
+    return firstValueFrom(this.clientsService.getBanks())
+      .then((banks: Bank[]) => { this.banks = Array.isArray(banks) && banks.length ? banks : null; })
+      .catch(() => { this.banks = null; })
       .finally(() => {
-        this.flag = true
-        //this.helpersService.hideLoading();
-      })
-
-    // Si el valor cambia => configuramos las variables necesarias
-    this.form.get("accountNumber").valueChanges.subscribe((x: string) => {
-      this.evaluateAccountType(x);
-      this.evaluateBank(x);
-    })
+        this.loadingBanks = false;
+        // La validez de una CLABE de otro banco depende de esta lista.
+        this.form.controls.accountNumber.updateValueAndValidity();
+        this.cdr.markForCheck();
+      });
   }
 
-  async evaluateAccountType(x: string) {
-    // dinamismo para poner en account type en base al largo seteado en el description
-    const beneficiaryAccountType = this.beneficiaryAccountTypes.filter(u => u.score == x.length && u.active);
-    if (beneficiaryAccountType.length == 1) {
-      this.form.controls['accountType'].setValue(beneficiaryAccountType[0].id.toString(), { onlySelf: true });
+  /** Con el número completo se sabe si la cuenta es de la institución o de qué banco es. */
+  private onAccountChanged(): void {
+    const digits = this.form.controls.accountNumber.value;
+    const previousPrefix = this.clabePrefix;
+    this.kind = accountKind(digits);
+    this.clabePrefix = this.kind === 'other' ? digits.slice(0, 3) : '';
+    this.participantName = this.kind === 'other' ? findSpeiParticipant(digits)?.name || null : null;
+
+    const bank = this.kind === 'other' ? findBankOfClabe(digits, this.banks || []) : null;
+    this.chooseBank = this.kind === 'other' && !bank && !!this.banks?.length;
+    if (bank) {
+      this.form.controls.bankId.setValue(bank.id);
+    } else if (this.clabePrefix !== previousPrefix) {
+      this.form.controls.bankId.setValue(null);
+    }
+  }
+
+  private clabePrefix = '';
+
+  /** Al pegar «012 345…» quedan solo los dígitos. */
+  onAccountInput(value: unknown): void {
+    this.keepDigits(this.form.controls.accountNumber, value, 18);
+  }
+
+  onLimitInput(value: unknown): void {
+    this.keepDigits(this.form.controls.transferLimit, value, 5);
+  }
+
+  private keepDigits(control: FormControl<string>, value: unknown, max: number): void {
+    const clean = onlyDigits(value).slice(0, max);
+    if (clean !== control.value) {
+      control.setValue(clean);
+    }
+  }
+
+  /** Un número a medio escribir no se marca como error hasta salir del campo. */
+  showError(name: 'accountNumber' | 'name' | 'transferLimit'): boolean {
+    const control = this.form.controls[name];
+    const incomplete = control.hasError('accountNumber') || control.hasError('required');
+    return control.invalid && (control.touched || !incomplete);
+  }
+
+  private validateAccount(control: AbstractControl): ValidationErrors | null {
+    const digits = String(control.value || '');
+    if (!digits) {
+      return null;
+    }
+    const kind = accountKind(digits);
+    if (!kind) {
+      return { accountNumber: true };
+    }
+    if (digits.length === 18 && !validateClabe(digits).ok) {
+      return { clabeInvalid: true };
+    }
+    const number = ownAccountNumber(digits);
+    if ((this.userService.myAccounts || []).some(a => String(a.accountNumber) === number)) {
+      return { ownAccountAlreadyRegistered: true };
+    }
+    if (this.others().some(b => String(b.accountNumber) === number)) {
+      return { beneficiaryAccountAlreadyRegistered: true };
+    }
+    return kind === 'other' && !this.banks ? { otherBanksUnavailable: true } : null;
+  }
+
+  private validateName(control: AbstractControl): ValidationErrors | null {
+    const name = String(control.value || '').trim().toLowerCase();
+    if (!name) {
+      return { required: true };
+    }
+    return this.others().some(b => (b.name || '').trim().toLowerCase() === name) ? { beneficiaryAlreadyRegistered: true } : null;
+  }
+
+  /** Los demás beneficiarios guardados: sin las cuentas propias ni el que se está editando. */
+  private others() {
+    return (this.userService.beneficiaries || []).filter(b => !b.isOwnAccount && !(this.editing && b.id === this.id));
+  }
+
+  public dismissModal(result?: { returnToTransfer: boolean; beneficiary: CreatedBeneficiary }) {
+    this.modalController.dismiss(result);
+  }
+
+  async submit(): Promise<void> {
+    if (!this.canSave) { return; }
+
+    this.saving = true;
+    try {
+      const created = this.kind === 'other' ? await this.saveOtherBank() : await this.saveOwnBank();
+      if (created !== 'stopped') {
+        this.dismissModal(created && this.returnToTransfer ? { returnToTransfer: true, beneficiary: created } : undefined);
+      }
+    } catch (err) {
+      this.showSaveError(err);
+    } finally {
+      this.saving = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  /** Cuenta de la institución: /self/beneficiaries/tpt, con el NIP cuando el tenant lo protege. */
+  private async saveOwnBank(): Promise<CreatedBeneficiary | 'stopped' | null> {
+    const { accountNumber: digits, accountType } = this.form.getRawValue();
+    const accountNumber = ownAccountNumber(digits);
+    const { name, transferLimit } = this.nameAndLimit();
+
+    // La oficina la toma el servidor de la cuenta. La autorización queda ligada al cuerpo exacto que se envía.
+    const payload = { paymentType: 'SAME_BANK', currency: 'MXN', name, accountNumber, accountType, transferLimit };
+    const summary = `${name} · •••• ${accountNumber.slice(-4)}`;
+    const outcome = this.editing
+      ? await this.authorizationFlow.authorizeIfRequired('UPDATE_BENEFICIARY', { beneficiaryId: Number(this.id), name, transferLimit }, summary)
+      : await this.authorizationFlow.authorizeIfRequired('ADD_BENEFICIARY', payload, summary);
+    if (outcome.kind === 'stopped') {
+      if (outcome.leaving) {
+        this.dismissModal();
+      }
+      return 'stopped';
+    }
+    const token = outcome.kind === 'authorized' ? outcome.token : undefined;
+
+    if (this.editing) {
+      await firstValueFrom(this.clientsService.putBeneficiariesTPT({ name, transferLimit }, String(this.id), token));
+      return null;
+    }
+    const res = await firstValueFrom(this.clientsService.postBeneficiariesTPT({ locale: 'es', ...payload }, token));
+    return { id: res?.resourceId, accountNumber, source: 'tpt' };
+  }
+
+  /** Cuenta de otro banco: /beneficiaries/ext, que solo ofrece el gateway de la institución. */
+  private async saveOtherBank(): Promise<CreatedBeneficiary | null> {
+    const { accountNumber, bankId } = this.form.getRawValue();
+    const { name, transferLimit } = this.nameAndLimit();
+    if (this.editing) {
+      await firstValueFrom(this.clientsService.putBeneficiariesEXT({ name, transferLimit }, String(this.id)));
+      return null;
+    }
+    const res = await firstValueFrom(this.clientsService.postBeneficiariesEXT({
+      locale: 'es', name, alias: '', accountNumber, bankEntity: bankId, accountType: SAVINGS_ACCOUNT, transferLimit
+    }));
+    return { id: res?.resourceId, accountNumber, source: 'ext' };
+  }
+
+  private nameAndLimit(): { name: string; transferLimit: number } {
+    const { name, transferLimit } = this.form.getRawValue();
+    return { name: name.trim(), transferLimit: Number(transferLimit) };
+  }
+
+  /** Lo que se puede corregir sale en su campo. Un corte de red ya lo explica el interceptor, y nunca se reintenta solo. */
+  private showSaveError(err: any): void {
+    if (err?.status === 504 || err?.status === 0) {
+      return;
+    }
+    const info = apiErrorInfo(err);
+    // Fineract pone un código genérico arriba (validation.msg.domain.rule.violation) y el concreto en errors[0].
+    const code = String(err?.error?.errors?.[0]?.userMessageGlobalisationCode || info.code);
+    if (isPinError(info)) {
+      this.helpersService.showErrorMessage('Transaction PIN', pinErrorMessage(info));
+    } else if (code === 'error.msg.beneficiary.duplicate.name') {
+      this.fail(this.form.controls.name, 'beneficiaryAlreadyRegistered');
+    } else if (code.startsWith('error.msg.beneficiary.invalid.account.details.')) {
+      this.fail(this.form.controls.accountNumber, 'accountNotFound');
     } else {
-      this.form.controls['accountType'].reset();
+      this.helpersService.showErrorMessage();
     }
   }
 
-  async evaluateBank(x: string) {
-    let possibleBank = x.substring(0, 3);
-    const possibleBanks = this.banks.filter(u => u.name == possibleBank);
-    if (x.length == 11) {
-      this.searchButtonEnabled = true;
-      // La clave de BanBi es 166
-      const possibleBanks = this.banks.filter(u => u.name == '166');
-      return possibleBanks.length == 1 ? this.form.controls['bankId'].setValue(possibleBanks[0].id.toString(), { onlySelf: true }) : this.form.controls['accountNumber'].setErrors({ accountNumber: true });
-    // } else if (x.length == 16) {
-    //   this.form.controls['bankId'].enable();
-    //   this.form.controls['name'].enable();
-    //   this.searchButtonEnabled = false;
-    } else if (x.length == 18) {
-      if (x.substring(0, 3) == "166") {
-        this.searchButtonEnabled = true;
-        this.form.controls['name'].disable();
-      } else {
-        this.searchButtonEnabled = false;
-        this.form.controls['name'].enable();
-      }
-      const possibleBanks = this.banks.filter(u => u.name.padStart(3, "0") == x.substring(0, 3));
-      return possibleBanks.length == 1 ? this.form.controls['bankId'].setValue(possibleBanks[0].id.toString(), { onlySelf: true }) : this.form.controls['accountNumber'].setErrors({ accountNumber: true });
-    } else {
-      this.form.controls['name'].disable();
-      this.form.controls['name'].reset();
-
-      this.form.controls['bankId'].disable();
-      this.form.controls['bankId'].reset();
-      this.searchButtonEnabled = false;
-    }
-  }
-
-  public dismissModal() {
-    this.modalController.dismiss();
-  }
-
-  toOnlyRegex(key: string, regex: string) {
-    const inputName = this.form.get(key);
-    inputName.valueChanges.subscribe(value => inputName.setValue( value.toUpperCase().replace(new RegExp(regex, 'g'), ""), { emitEvent: false }));
-  }
-
-  async search() {
-    const form = { ...this.form.value };
-
-    let accountNumber: string = form.accountNumber;
-    let parametro = accountNumber;
-    // si es una cuenta del banco 166 que es bienestar, borramos los primeros 6 digitos y el último para obtener la cuenta a ir al backend a buscar información
-    if (accountNumber.length == 18 && accountNumber.substring(0, 3) == "166") {
-      parametro = accountNumber.substring(6).substring(0, accountNumber.substring(6).length - 1);
-    }
-
-    this.clientsService.searchAccount(parametro)
-      .toPromise()
-      .then((res: Beneficiarie[]) => {
-        console.log(res);
-        if (res.length == 1) {
-          this.officeNameFound = res[0].officeName;
-          this.accountTypeFound = res[0].accountType.id;
-          this.form.controls['name'].setValue(res[0].clientName);
-          this.form.controls['name'].markAsTouched();
-          this.form.controls['name'].enable();
-        } else {
-          this.form.controls['accountNumber'].setErrors({ accountNotFound: true })
-        }
-      })
-      .catch(err => {
-        console.log(err);
-        this.helpersService.showErrorMessage();
-      })
-      .finally(() => this.helpersService.hideLoading())
-  }
-
-  async submit() {
-
-    const form = { ...this.form.getRawValue() };
-
-    if (this.form.invalid) { return }
-
-    const modal = await this.modalController.create({
-      component: AutomaticTokenPage
-    });
-    await modal.present();
-    const { data } = await modal.onDidDismiss();
-    
-    if (!data.accept) return;
-
-    let accountClassificaction = 'TPT' || 'EXT';
-    accountClassificaction = (form.accountNumber.length == 11 || form.accountNumber.substring(0, 3) == "166") ? 'TPT' : 'EXT';
-    let promise: any;
-    let beneficiary: any;
-    const message = this.type == 'Create' ? "Creating beneficiary..." : "Updating beneficiary..."
-    this.helpersService.presentLoading(message);
-
-    if (this.type == 'Create' && accountClassificaction == 'TPT') {
-      // aca metemos un beneficiario TPT a mifos
-      beneficiary = {
-        "locale": "es",
-        "name": form.name,
-        "alias": form.alias,
-        // como es TPT (porque tiene 11 digitos o, comienza con 166 y es de 18 digitos) hacemos substring para sacar la cuenta
-        "accountNumber": form.accountNumber.length == 11 ? form.accountNumber : form.accountNumber.substring(6).substring(0, form.accountNumber.substring(6).length - 1),
-        "officeName": this.officeNameFound,
-        "accountType": this.accountTypeFound,
-        "transferLimit": form.transferLimit
-      }
-
-      promise = this.clientsService.postBeneficiariesTPT(beneficiary);
-    }
-
-    if (this.type == 'Update' && accountClassificaction == 'TPT') {
-      beneficiary = {
-        "name": form.name,
-        // TODO chequear si el alias puede ser updateable
-        // "alias": form.alias,
-        "transferLimit": form.transferLimit
-      }
-      promise = this.clientsService.putBeneficiariesTPT(beneficiary, form.id);
-    }
-
-    if (this.type == 'Create' && accountClassificaction == 'EXT') {
-      // aca metemos un beneficiario TPT a mifos
-      beneficiary = {
-        "locale": "es",
-        "name": form.name,
-        "alias": form.alias,
-        "accountNumber": form.accountNumber,
-        "bankEntity": form.bankId,
-        //siempre saving
-        "accountType": 2,
-        "transferLimit": form.transferLimit
-      }
-      promise = this.clientsService.postBeneficiariesEXT(beneficiary);
-    }
-
-    if (this.type == 'Update' && accountClassificaction == 'EXT') {
-      // aca metemos un beneficiario TPT a mifos
-      beneficiary = {
-        "name": form.name,
-        // TODO chequear si el alias puede ser updateable
-        //"alias": form.alias,
-        "transferLimit": form.transferLimit
-      }
-      console.log(JSON.stringify(beneficiary));
-      promise = this.clientsService.putBeneficiariesEXT(beneficiary, form.id);
-    }
-
-    promise.toPromise().then((res: any) => {
-      console.log(res);
-      beneficiary.id = res.resourceId;
-      this.dismissModal();
-    })
-      .catch(err => {
-        if (err.status === 504 || err.status === 0) {
-          
-        } else {
-          this.helpersService.showErrorMessage();
-        }
-      })
-      .finally(() => this.helpersService.hideLoading())
+  /** El error del servidor desaparece en cuanto la persona cambia el campo. */
+  private fail(control: AbstractControl, error: string): void {
+    control.setErrors({ [error]: true });
+    control.markAsDirty();
+    control.markAsTouched();
   }
 }
-

@@ -1,0 +1,12 @@
+# Pantallas con el diseño antiguo (docs/architecture.md). Al modernizar una, borra su línea.
+src/app/pages/change-password/change-password.page.html
+src/app/pages/codi/codi.page.html
+src/app/pages/codi/components/collect-codi/collect-codi.page.html
+src/app/pages/codi/components/collect-codi/components/collect-codi-qr/collect-codi-qr.page.html
+src/app/pages/codi/components/pay-codi/pay-codi.page.html
+src/app/pages/not-found/not-found.page.html
+src/app/pages/onboarding/confirmation-code/confirmation-code.page.html
+src/app/pages/onboarding/continue/continue.page.html
+src/app/pages/onboarding/onboarding.page.html
+src/app/pages/postponed/postponed.page.html
+src/app/pages/two-factor/two-factor.page.html

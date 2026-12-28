@@ -1,24 +1,32 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
 import { Injectable } from '@angular/core';
-import { CanActivate, Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
+import { Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import { AuthenticationService } from '@services/user/authentication.service';
-import { Storage } from '@ionic/storage';
+import { SecureStoreService } from '@services/secure-store/secure-store.service';
 
 @Injectable({
   providedIn: 'root'
 })
-export class AuthGuard implements CanActivate {
+export class AuthGuard  {
 
   constructor(
     private authenticationService: AuthenticationService,
     private router: Router,
-    private storage: Storage
+    private secureStore: SecureStoreService
   ) { }
 
   canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): Promise<boolean> | boolean {
     const isAuth: boolean = this.authenticationService.isAuthenticated();
     if (!isAuth) {
       if (route.routeConfig.path === 'second-login') {
-        return this.storage.get('user-hash').then( hash => {
+        return this.secureStore.get('user-hash').then( hash => {
           if (!hash) { throw new Error; }
           return true;
         } ).catch( () => {

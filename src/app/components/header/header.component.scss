@@ -1,6 +1,15 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+@use 'brand' as brand;
 ion-header {
     height: 130px;
-    background: url("assets/fondo.svg") no-repeat center / cover;
+    background: url("/assets/brand/headers/hero-pattern.svg") no-repeat center / cover;
 
     ion-title,
     ion-menu-button {
@@ -8,7 +17,7 @@ ion-header {
         --ion-color-base: white !important;
     }
     ion-toolbar {
-        --background: cubic-bezier(0.01, 0, 1, 1)-gradient(180deg, rgba(5, 26, 23, 1) 0%, rgb(26, 68, 59) 100%);
+        --background: cubic-bezier(0.01, 0, 1, 1)-gradient(180deg, #{rgba(brand.$primary-abyss, 1)} 0%, #{brand.$primary-moss} 100%);
     }
     ion-back-button {
         display: block;
@@ -34,7 +43,7 @@ ion-header {
 @media (min-width: 767px) {
     ion-header {
         height: 108px;
-        background: url("assets/fondo.svg") no-repeat center / cover;
+        background: url("/assets/brand/headers/hero-pattern.svg") no-repeat center / cover;
     }
 }
 @media (max-width: 767px) {
@@ -84,4 +93,29 @@ ion-header {
     ion-img {
         padding: 27% 34% 0 !important;
     }
+}
+
+// Compact app bar (every header without a hero icon): a slim brand-green bar instead of the
+// 130px curved banner, so the page content starts near the top of the screen.
+// Headers with [img] keep the tall layout, because their round icon overlaps the curve.
+ion-header.header--compact {
+  height: auto;
+  background: brand.$primary url("/assets/brand/headers/hero-pattern.svg") no-repeat center top / cover;
+  border-radius: 0 0 20px 20px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px -4px rgba(brand.$primary-ink, 0.35);
+
+  ion-toolbar {
+    --background: transparent;
+    --min-height: 56px;
+    --border-width: 0;
+  }
+
+  // Sentence-case title in the compact bar (the template sets uppercase inline).
+  ion-title {
+    font-size: 1rem !important;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none !important;
+  }
 }

@@ -1,0 +1,158 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<ion-content class="doc" [fullscreen]="true" [scrollY]="phase === 'review'">
+  <div #stage class="doc__stage" [class.is-review]="phase === 'review'">
+    <video #video class="doc__video" autoplay muted playsinline [class.is-on]="phase === 'scanning'" (click)="focusAt($event)"></video>
+
+    <!-- Guide frame with the document's ratio; the rest of the screen is dimmed -->
+    <svg *ngIf="phase === 'scanning' || phase === 'loading'" class="doc__overlay" aria-hidden="true"
+         [attr.viewBox]="'0 0 ' + stageW + ' ' + stageH" [attr.width]="stageW" [attr.height]="stageH">
+      <path class="shade" fill-rule="evenodd" [attr.d]="maskPath" />
+      <rect class="frame" rx="16" [class.is-ready]="ready"
+            [attr.x]="guide.x" [attr.y]="guide.y" [attr.width]="guide.w" [attr.height]="guide.h" />
+      <rect *ngIf="outline && !ready" class="outline" rx="10"
+            [attr.x]="outline.x" [attr.y]="outline.y" [attr.width]="outline.w" [attr.height]="outline.h" />
+      <path *ngFor="let d of cornerPaths" class="corner" [class.is-found]="quality?.detected" [class.is-ready]="ready" [attr.d]="d" />
+    </svg>
+
+    <header class="doc__top">
+      <button type="button" class="doc__icon-btn" [attr.aria-label]="'Close' | translate" (click)="close()">
+        <ion-icon name="close" aria-hidden="true"></ion-icon>
+      </button>
+      <span class="doc__title">{{ title | translate }}</span>
+      <button *ngIf="phase === 'scanning' && torchAvailable" type="button" class="doc__icon-btn" [class.is-on]="torchOn"
+              [attr.aria-label]="'Flashlight' | translate" [attr.aria-pressed]="torchOn" (click)="toggleTorch()">
+        <ion-icon aria-hidden="true" [name]="torchOn ? 'flashlight' : 'flashlight-outline'"></ion-icon>
+      </button>
+    </header>
+
+    <!-- Live quality indicators -->
+    <ul *ngIf="phase === 'scanning'" class="checks" [style.top.px]="guide.y + guide.h + 18" [attr.aria-label]="'Quality checks' | translate">
+      <li [class.is-ok]="quality?.detected && quality?.cornersVisible && quality?.isCentered && hint !== 'closer' && hint !== 'straighten'">
+        <ion-icon aria-hidden="true" name="scan-outline"></ion-icon>{{ 'Framing' | translate }}
+      </li>
+      <li [class.is-ok]="quality?.isSharp"><ion-icon aria-hidden="true" name="aperture-outline"></ion-icon>{{ 'Focus' | translate }}</li>
+      <li [class.is-ok]="quality?.goodLighting"><ion-icon aria-hidden="true" name="sunny-outline"></ion-icon>{{ 'Light' | translate }}</li>
+      <li [class.is-ok]="quality && quality.noGlare"><ion-icon aria-hidden="true" name="contrast-outline"></ion-icon>{{ 'No glare' | translate }}</li>
+    </ul>
+
+    <section *ngIf="phase !== 'review'" class="doc__panel" aria-live="polite">
+      <ng-container [ngSwitch]="phase">
+        <div *ngSwitchCase="'loading'" class="state">
+          <ion-spinner name="crescent"></ion-spinner>
+          <p class="state__title">{{ 'Preparing the camera…' | translate }}</p>
+        </div>
+
+        <div *ngSwitchCase="'scanning'" class="scan">
+          <p class="scan__hint" [class.is-ready]="ready">
+            <ion-icon aria-hidden="true" [name]="ready ? 'checkmark-circle' : 'information-circle-outline'"></ion-icon>
+            {{ (hint === 'capturing' ? capturingText : hintText[hint]) | translate }}
+          </p>
+          <button type="button" class="shutter" [class.is-ready]="ready" [disabled]="!ready"
+                  [attr.aria-label]="'Capture' | translate" (click)="shoot()">
+            <svg viewBox="0 0 76 76" aria-hidden="true">
+              <circle class="shutter__track" cx="38" cy="38" r="34" />
+              <circle class="shutter__ring" cx="38" cy="38" r="34" pathLength="100" [style.stroke-dashoffset]="100 - hold * 100" />
+            </svg>
+            <span class="shutter__core"></span>
+          </button>
+          <p class="scan__sub">{{ (ready ? 'Capturing automatically…' : 'The photo is taken automatically when everything is right. Tap the image to focus.') | translate }}</p>
+        </div>
+
+        <div *ngSwitchCase="'permission'" class="state">
+          <span class="state__icon state__icon--bad"><ion-icon name="videocam-off-outline" aria-hidden="true"></ion-icon></span>
+          <p class="state__title">{{ 'We need your camera' | translate }}</p>
+          <p class="state__text">{{ 'Allow camera access for the app in your phone settings and try again.' | translate }}</p>
+          <div class="state__actions">
+            <button type="button" class="btn btn--solid" (click)="start()">{{ 'Try again' | translate }}</button>
+            <button type="button" class="btn" (click)="close()">{{ 'Close' | translate }}</button>
+          </div>
+        </div>
+
+        <div *ngSwitchCase="'failed'" class="state">
+          <span class="state__icon state__icon--bad"><ion-icon name="camera-outline" aria-hidden="true"></ion-icon></span>
+          <p class="state__title">{{ (cameraFailure === 'timeout' || cameraFailure === 'busy' ? 'The camera did not respond' : 'We could not open the camera') | translate }}</p>
+          <p class="state__text">{{ (cameraFailure === 'timeout' || cameraFailure === 'busy'
+            ? 'Close other apps that may be using the camera and try again, or take the photo with your phone camera.'
+            : 'You can take the photo with your phone camera instead.') | translate }}</p>
+          <div class="state__actions">
+            <button type="button" class="btn btn--solid" (click)="useSystemCamera()">{{ 'Use phone camera' | translate }}</button>
+            <button type="button" class="btn" (click)="start()">{{ 'Try again' | translate }}</button>
+          </div>
+        </div>
+      </ng-container>
+    </section>
+
+    <!-- Confirmation -->
+    <section *ngIf="phase === 'review' && shot" class="review" aria-live="polite">
+      <div class="review__photo">
+        <img alt="" [src]="shot" />
+        <span *ngFor="let z of zoomZones" class="zone" [ngClass]="'zone--' + z.state"
+              [style.left]="pct(z.x)" [style.top]="pct(z.y)" [style.width]="pct(z.w)" [style.height]="pct(z.h)">
+          <span class="zone__badge" [attr.aria-label]="z.label | translate">
+            <ion-icon aria-hidden="true" [name]="z.state === 'ok' ? 'checkmark' : z.state === 'missing' ? 'alert' : 'scan-outline'"></ion-icon>
+          </span>
+        </span>
+        <span *ngIf="busy" class="review__scan" aria-hidden="true"></span>
+      </div>
+
+      <div *ngIf="zoomZones.length" class="zooms">
+        <figure *ngFor="let z of zoomZones" class="zoom" [ngClass]="['zoom--' + z.state, 'zoom--' + z.key]">
+          <span class="zoom__img" [ngStyle]="zoomStyle(z)">
+            <span *ngIf="z.key !== 'photo'" class="zoom__frame" [ngStyle]="zoomFrame(z)"></span>
+          </span>
+          <figcaption>
+            <ion-icon aria-hidden="true" [name]="z.state === 'ok' ? 'checkmark-circle' : z.state === 'missing' ? 'alert-circle' : z.state === 'area' ? 'scan-circle-outline' : 'ellipsis-horizontal-circle'"></ion-icon>
+            {{ z.label | translate }}
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="verdict" [ngClass]="'verdict--' + (grade ?? 'pending')">
+        <span class="verdict__badge">
+          <ion-spinner *ngIf="!grade" name="crescent"></ion-spinner>
+          <ion-icon *ngIf="grade" aria-hidden="true" [name]="grade === 'retry' ? 'refresh-circle' : 'shield-checkmark'"></ion-icon>
+          {{ (grade === 'excellent' ? 'Excellent' : grade === 'acceptable' ? 'Acceptable' : grade === 'retry' ? 'Retake' : 'Reading your data…') | translate }}
+        </span>
+        <p class="verdict__text">
+          <ng-container *ngIf="!grade">{{ 'We are checking that the photo is legible.' | translate }}</ng-container>
+          <ng-container *ngIf="grade && grade !== 'retry'">{{ 'Legible document. You can continue.' | translate }}</ng-container>
+          <ng-container *ngIf="grade === 'retry'">{{ 'Not all the data could be read. Please try again.' | translate }}</ng-container>
+        </p>
+        <ul *ngIf="side === 'front' && reading" class="fields">
+          <li *ngFor="let k of requiredOrder" [class.is-ok]="!reading.missing.includes(k)">
+            <ion-icon aria-hidden="true" [name]="reading.missing.includes(k) ? 'close-circle' : 'checkmark-circle'"></ion-icon>
+            {{ fieldText[k] | translate }}
+          </li>
+          <li [class.is-ok]="faceCheck?.clear || faceState === 'unavailable'">
+            <ion-icon aria-hidden="true" [name]="faceCheck?.clear || faceState === 'unavailable' ? 'checkmark-circle' : 'close-circle'"></ion-icon>
+            {{ 'Photo of your face' | translate }}
+          </li>
+        </ul>
+        <ul *ngIf="problems.length" class="problems">
+          <li *ngFor="let p of problems"><ion-icon name="warning-outline" aria-hidden="true"></ion-icon>{{ p | translate }}</li>
+        </ul>
+        <p *ngIf="ocrState === 'unavailable'" class="verdict__note">
+          {{ 'We could not read the data automatically on this phone; our team will review the photo.' | translate }}
+          <span class="verdict__code">OCR-{{ (ocrError || 'failed') | uppercase }}</span>
+        </p>
+        <p *ngIf="canContinueAnyway" class="verdict__note">{{ 'You can continue with this photo; our team will review it before activating some operations.' | translate }}</p>
+      </div>
+
+      <div class="review__actions">
+        <button type="button" class="btn" (click)="retake()">
+          <ion-icon name="refresh" aria-hidden="true"></ion-icon>{{ 'Retry' | translate }}
+        </button>
+        <button type="button" class="btn btn--solid" [disabled]="!canUse" (click)="use()">
+          <ion-icon name="checkmark" aria-hidden="true"></ion-icon>{{ (canContinueAnyway ? 'Continue anyway' : 'Use this photo') | translate }}
+        </button>
+      </div>
+    </section>
+  </div>
+</ion-content>

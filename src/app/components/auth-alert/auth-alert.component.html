@@ -1,0 +1,25 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<div class="auth-alert" role="alert" aria-live="assertive" [class.auth-alert--session]="kind === 'session'">
+  <span class="auth-alert__icon" aria-hidden="true">
+    <ion-icon [name]="kind === 'session' ? 'phone-portrait-outline' : 'alert-circle-outline'"></ion-icon>
+  </span>
+  <div class="auth-alert__text">
+    <p class="auth-alert__title">{{ title | translate }}</p>
+    <p class="auth-alert__msg">{{ message | translate }}</p>
+    <p *ngIf="kind === 'credentials' && attemptsLeft !== null && attemptsLeft > 0" class="auth-alert__meta"
+       [class.is-last]="attemptsLeft === 1">
+      <ng-container *ngIf="attemptsLeft > 1">{{ 'You have {{value}} attempts left.' | translate: { value: attemptsLeft } }}</ng-container>
+      <ng-container *ngIf="attemptsLeft === 1">{{ "Last attempt: if it doesn't match, we'll ask you to sign in with your username and password." | translate }}</ng-container>
+    </p>
+  </div>
+  <button type="button" class="auth-alert__close" [attr.aria-label]="'Close' | translate" (click)="dismiss.emit()">
+    <ion-icon name="close" aria-hidden="true"></ion-icon>
+  </button>
+</div>

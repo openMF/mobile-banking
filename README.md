@@ -1,141 +1,89 @@
-# Mobile-Banking
+# Mifos Mobile Banking
 
-## Prerequisites
+A mobile banking app for the customers of financial institutions that run [Apache Fineract](https://fineract.apache.org).
+It is built with Ionic, Angular and Capacitor, and talks to Fineract through the
+[Mifos Self-Service Plugin](https://github.com/openMF/selfservice-plugin).
 
-### MacOS
+Each institution can use the app with its own name, colours, images and legal texts, without changing the code. This
+repository brings one brand, the **Mifos demo**.
 
-Install Node JS (version 17)
-```
-$ curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.1/install.sh | bash
-$ source .bash_profile 
-$ nvm install 17  
-$ node -v
-```
-Install Ionic Framework
-```
-$ npm install -g @ionic/cli
-```
-Install Android Developer Tools
-Build for android
-```
-export NODE_OPTIONS=--openssl-legacy-provider
-$ export ANDROID_SDK_ROOT=$HOME/Library/Android/sdk
-# avdmanager, sdkmanager
-$ export PATH=$PATH:$ANDROID_SDK_ROOT/tools/bin
-# adb, logcat
-$ export PATH=$PATH:$ANDROID_SDK_ROOT/platform-tools
-# emulator
-$ export PATH=$PATH:$ANDROID_SDK_ROOT/emulator
-```
-Run on Native
-```
-$ npm run build-preprod android
-$ adb install ./platforms/android/app/build/outputs/apk/debug/app-debug.apk
-$ ionic cordova run android
-```
+> The Mifos demo connects to a shared test server of the Mifos community. Use made-up data only.
 
-Debug using Chrome, copy and paste.
+## Features
 
-chrome://inspect/#devices
+| Area | What the app does |
+|---|---|
+| Accounts | Savings and loans, movements, payment schedule, search |
+| Transfers | Between own accounts, to beneficiaries of the same institution, and to other banks (SPEI, Mexico) where the server supports it |
+| Beneficiaries | Add, edit and remove, with a transfer limit for each one |
+| Registration | People, companies and existing clients; ID or passport capture, on-device text reading, liveness check and face match |
+| Security | Transaction PIN, dynamic key (TOTP), encrypted storage on the phone, sign-out after 5 minutes without activity |
+| Settings | Password, limits, language, activity history |
+| Help | Questions, branches on a map, messages to the institution, chat |
+| Languages | Spanish and English |
 
-## Getting started
-Clone the project:
+**Not finished yet:** the CoDi pages (QR payments) and the "Postponed" page show sample data and wait for a server
+endpoint. iOS has not been tested.
 
-```
-    $ git clone https://github.com/openMF/mobile-banking.git
-```
-Install dependencies:
-```
-    $ cd mobile-banking
-    
-    $ npm install
-```
-Run development web-server:
-```
-    $ npm run serve
-```
-Folder structure 
+Some features depend on what the server offers. If the server does not have one, the app says so.
 
-```
->app
-    >components (componentes que podran ser utilizados más de una vez en toda la aplicacion como el header, footer, botones, etc.)
-        >searchbar
-            searchbar.component.css
-            searchbar.component.html
-            searchbar.component.spec.ts
-            searchbar.component.ts
-            searchbar.module.ts
-        >breadcrumb
-            breadcrumb.component.css
-            breadcrumb.component.html
-            breadcrumb.component.spec.ts
-            breadcrumb.component.ts
-            breadcrumb.module.ts
-    >core (en el core module se cargan todas las dependencias que seran usadas en toda la aplicacion como el HttpClient, Translate, Interceptors, Guards etc.)
-        >guards
-        >interceptors
-        core.module.ts
-    >pages (vistas completas o paginas de la aplicacion)
-        >clients
-            >components (componentes que solo seran usados por este modulo/pagina)
-                >table
-                    clients.component.css
-                    clients.component.html
-                    clients.component.spec.ts
-                    clients.component.ts
-                    clients.module.ts
-            clients.component.css
-            clients.component.html
-            clients.component.spec.ts
-            clients.component.ts
-            clients.module.ts
-    >helpers (servicios que te ayuden a generar archivos, a procesar algo, etc., que son reutilizables)
-    >modelos (interfaces/clases con la definicion de la estrutura que devolvera un determinado servicio)
-        client.interface.ts
-    >pipes
-    >directives
-    >services (servicios que utilizaran cada componente para obtener la data)
-    >globals (variables globales para establecer rutas del api, mensajes de error, expresiones regulares, etc.)
-        endpoints.ts
-        regex.ts
+## Requirements
+
+- Node.js 22 or later
+- For Android: the Android SDK (`ANDROID_HOME`), JDK 21, and a phone or an emulator
+
+## Run it in the browser
+
+```bash
+git clone https://github.com/openMF/mobile-banking.git
+cd mobile-banking
+npm ci --legacy-peer-deps
+npm run env:init
+npm run serve
 ```
 
-Ionic Info:
+Then open <http://localhost:4200>. The camera, the encrypted storage and other phone features need a real device.
+
+- `--legacy-peer-deps` is needed because the barcode scanner plugin still declares an older version of Capacitor.
+- `env:init` creates the settings files in `env/` from the templates of the brand. Git ignores them: see
+  [`env/README.md`](env/README.md).
+
+## Run it on Android
+
+```bash
+npm run android:list                              # connected phones and emulators
+npm run android:deploy -- --target <device-id>    # build, install and open
+npm run android:live -- --target <device-id>      # live reload, with the console in the terminal
 ```
-Ionic:
 
-   Ionic CLI                     : 6.19.0 (/usr/local/lib/node_modules/@ionic/cli)
-   Ionic Framework               : @ionic/angular 5.0.1
-   @angular-devkit/build-angular : 0.803.25
-   @angular-devkit/schematics    : 8.3.25
-   @angular/cli                  : 8.3.25
-   @ionic/angular-toolkit        : 2.1.2
+## Use your own server or brand
 
-Capacitor:
+- **Server:** change the gateway and the tenant in `env/*.env`. See [`env/README.md`](env/README.md).
+- **Brand:** `npm run brand:new -- <id> --name "Name"` creates a complete brand to start from. See
+  [`docs/branding.md`](docs/branding.md).
 
-   Capacitor CLI      : 1.5.0
-   @capacitor/android : not installed
-   @capacitor/core    : 1.5.0
-   @capacitor/ios     : not installed
+## Project structure
 
-Cordova:
+| Folder | What it holds |
+|---|---|
+| `src/app/pages` | The screens |
+| `src/app/components` | Parts shared by the screens |
+| `src/app/services` | Calls to the server and the logic of the app |
+| `src/app/globals/endpoints.ts` | Every server address the app uses |
+| `src/assets/i18n` | The texts in Spanish and in English |
+| `src/theme` | Design tokens and the Ionic palette |
+| `brands/mifos` | The Mifos brand |
+| `android` | The Android project |
+| `scripts` | Brand, settings, checks and Android commands |
 
-   Cordova CLI       : 10.0.0
-   Cordova Platforms : android 9.1.0
-   Cordova Plugins   : cordova-plugin-ionic-keyboard 2.2.0, cordova-plugin-ionic-webview 4.2.1, (and 19 other plugins)
+More in [`docs/architecture.md`](docs/architecture.md).
 
-Utility:
+## Contributing
 
-   cordova-res                          : 0.15.4
-   native-run (update available: 1.6.0) : 1.3.0
+Contributions are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. `npm run verify` runs the same checks as
+every pull request.
 
-System:
+## License
 
-   Android SDK Tools : 26.1.1 (/Users/XXXXXXX/Library/Android/sdk)
-   ios-sim           : 8.0.2
-   NodeJS            : v17.9.0 (/usr/local/bin/node)
-   npm               : 8.5.5
-   OS                : macOS Monterey
-   Xcode             : Xcode 13.3.1 Build version 13E500a
-
-```
+[Mozilla Public License 2.0](LICENSE). Files from other projects keep their own licence: see
+[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md). Mifos® is a registered trademark of the Mifos Initiative.

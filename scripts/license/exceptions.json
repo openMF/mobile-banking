@@ -1,0 +1,17 @@
+{
+  "_comment": "Archivos sin el encabezado de la MPL 2.0: son de otros autores o los genera una herramienta. Ruta exacta y motivo. Un archivo de otro autor también va en THIRD-PARTY-NOTICES.md.",
+  "files": {
+    "android/app/capacitor.build.gradle": "lo genera Capacitor en cada sync",
+    "android/app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java": "plantilla de Capacitor (MIT) sin cambios",
+    "android/app/src/main/res/layout/activity_main.xml": "plantilla de Capacitor (MIT) sin cambios",
+    "android/app/src/main/res/values/ic_launcher_background.xml": "plantilla de Capacitor (MIT) sin cambios",
+    "android/app/src/main/res/xml/file_paths.xml": "plantilla de Capacitor (MIT) sin cambios",
+    "android/app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java": "plantilla de Capacitor (MIT) sin cambios",
+    "android/build.gradle": "plantilla de Capacitor (MIT) sin cambios",
+    "android/capacitor.settings.gradle": "lo genera Capacitor en cada sync",
+    "android/settings.gradle": "plantilla de Capacitor (MIT) sin cambios",
+    "android/variables.gradle": "plantilla de Capacitor (MIT) sin cambios",
+    "src/assets/css/leaflet.css": "Leaflet (BSD-2-Clause)",
+    "src/assets/js/dom-to-image.min.js": "dom-to-image (MIT)"
+  }
+}

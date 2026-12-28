@@ -1,0 +1,64 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<section class="live-card" aria-labelledby="kyc-live-title" [class.is-locked]="locked" [attr.aria-disabled]="locked">
+  <header class="live-card__head">
+    <span class="live-card__eyebrow"><span class="num">3</span>{{ 'Liveness check' | translate }}</span>
+    <span *ngIf="session.livenessReady && session.matchReady" class="chip chip--ok"><ion-icon name="checkmark" aria-hidden="true"></ion-icon>{{ 'Ready' | translate }}</span>
+    <span *ngIf="locked" class="chip chip--lock"><ion-icon name="lock-closed" aria-hidden="true"></ion-icon>{{ 'Authorize first' | translate }}</span>
+  </header>
+
+  <div class="live-card__body">
+    <span class="live-card__avatar" aria-hidden="true" [class.has-photo]="liveness?.passed && liveness?.selfie">
+      <img *ngIf="liveness?.passed && liveness?.selfie; else face" alt="" [src]="liveness.selfie" />
+      <ng-template #face>
+        <svg viewBox="0 0 64 64" focusable="false">
+          <ellipse class="oval" cx="32" cy="30" rx="17" ry="21" />
+          <path class="scan" d="M10 20V14a4 4 0 0 1 4-4h6M44 10h6a4 4 0 0 1 4 4v6M54 44v6a4 4 0 0 1-4 4h-6M20 54h-6a4 4 0 0 1-4-4v-6" />
+        </svg>
+      </ng-template>
+      <span *ngIf="liveness?.passed" class="badge"><ion-icon name="checkmark" aria-hidden="true"></ion-icon></span>
+    </span>
+
+    <div class="live-card__status" aria-live="polite">
+      <ng-container *ngIf="!liveness">
+        <h2 id="kyc-live-title" class="live-card__title">{{ 'Show us it is really you' | translate }}</h2>
+        <p class="live-card__text">{{ 'A short video: look at the camera and follow 3 simple instructions (blink, turn your head or smile).' | translate }}</p>
+      </ng-container>
+
+      <ng-container *ngIf="liveness && !liveness.passed">
+        <h2 id="kyc-live-title" class="live-card__title live-card__title--bad">{{ 'We could not confirm it' | translate }}</h2>
+        <p class="live-card__text">{{ 'Try again in good light, with your face uncovered and inside the oval.' | translate }}</p>
+      </ng-container>
+
+      <ng-container *ngIf="liveness?.passed">
+        <h2 id="kyc-live-title" class="live-card__title live-card__title--ok">{{ 'Liveness check passed' | translate }}</h2>
+        <p *ngIf="!session.state.front" class="live-card__text">{{ 'Take the photo of your ID to compare it with your face.' | translate }}</p>
+        <p *ngIf="matching" class="live-card__text match"><ion-spinner name="crescent"></ion-spinner>{{ 'Comparing with your ID…' | translate }}</p>
+        <ng-container *ngIf="match && !matching">
+          <p class="match" [ngClass]="'match--' + match.decision">
+            <ion-icon aria-hidden="true" [name]="match.decision === 'accept' ? 'shield-checkmark' : match.decision === 'review' ? 'time-outline' : 'alert-circle'"></ion-icon>
+            <span *ngIf="match.decision !== 'no-face'">{{ 'Match with your ID' | translate }}: <strong>{{ match.similarity | number: '1.0-0' }} %</strong></span>
+            <span *ngIf="match.decision === 'no-face'">{{ 'We could not find your face in the ID photo' | translate }}</span>
+          </p>
+          <p *ngIf="match.decision === 'review'" class="live-card__text">{{ 'Your file will be reviewed by our team before activating some operations.' | translate }}</p>
+          <p *ngIf="(match.decision === 'retry' || match.decision === 'no-face') && attemptsLeft > 0" class="live-card__text">
+            {{ 'Repeat the check or retake your ID photo.' | translate }} ({{ attemptsLeft }} {{ 'attempts left' | translate }})
+          </p>
+          <p *ngIf="(match.decision === 'retry' || match.decision === 'no-face') && attemptsLeft === 0" class="live-card__text">{{ 'Your file will be reviewed by our team before activating some operations.' | translate }}</p>
+        </ng-container>
+      </ng-container>
+
+      <button type="button" class="live-card__action ion-activatable" [class.solid]="!liveness" [disabled]="opening || matching" (click)="start()">
+        <ion-icon aria-hidden="true" [name]="liveness ? 'refresh' : 'videocam-outline'"></ion-icon>
+        <span>{{ (liveness ? 'Repeat check' : 'Start liveness check') | translate }}</span>
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+    </div>
+  </div>
+</section>

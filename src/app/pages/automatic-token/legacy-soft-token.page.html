@@ -1,0 +1,21 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<div class="confirm">
+  <span class="confirm__icon" aria-hidden="true"><ion-icon name="shield-checkmark-outline"></ion-icon></span>
+  <h2 class="confirm__title">{{ 'Confirm the operation' | translate }}</h2>
+  <p class="confirm__text">{{ 'Check that your information is correct. When you confirm, we will apply it to your account.' | translate }}</p>
+
+  <div class="confirm__actions">
+    <button type="button" class="confirm__primary ion-activatable" [disabled]="!accepting" (click)="onAccept()">
+      {{ 'Confirm' | translate }}
+      <ion-ripple-effect></ion-ripple-effect>
+    </button>
+    <button type="button" class="confirm__secondary" (click)="onCancel()">{{ 'Cancel' | translate }}</button>
+  </div>
+</div>

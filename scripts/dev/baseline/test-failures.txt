@@ -1,0 +1,38 @@
+AboutUsPage should create
+AnswerPage should create
+AppComponent should create the app
+AppComponent should initialize the app
+AuthGuard should ...
+AutomaticTokenPage should create
+CardAccountComponent should create
+ChangeEmailPage should create
+ChangePasswordPage should create
+ChangePhonePage should create
+ClientsService should be created
+CodiPage should create
+CollectCodiPage should create
+CollectCodiQrPage should create
+DashboardPage should create
+ForgotPasswordPage should create
+HelpPage should create
+HelpersService should be created
+InformationTextPage should create
+InputErrorComponent should create
+LoginPage should create
+ManageAccountPage should create
+MenuComponent should create
+MoneyFormatComponent should create
+MovementsPage should create
+OfficesPage should create
+PayCodiPage should create
+PrivacyPage should create
+RegistrationPage should create
+RenewPasswordPage should create
+SecondLoginPage should create
+SettingsPage should create
+Tab1Page should create
+Tab2Page should create
+Tab3Page should create
+Tab4Page should create
+TransferSuccessPage should create
+TransfersPage should create

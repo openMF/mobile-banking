@@ -1,0 +1,168 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+.onboarding-container {
+  --padding-start: 16px;
+  --padding-end: 16px;
+}
+
+.progress-header {
+  margin-bottom: 24px;
+  
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1.2rem;
+    font-weight: 600;
+  }
+  
+  .progress-bar-container {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    
+    ion-progress-bar {
+      --height: 8px;
+      --border-radius: 4px;
+    }
+    
+    .progress-text {
+      font-size: 0.85rem;
+      color: var(--ion-color-medium);
+      text-align: right;
+    }
+  }
+}
+
+.current-step-card {
+  --background: var(--ion-color-primary-tint);
+  --border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 24px;
+  border: 1px solid var(--ion-color-primary-shade);
+  
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+    
+    ion-icon {
+      font-size: 24px;
+    }
+    
+    .step-info {
+      flex: 1;
+      
+      h3 {
+        margin: 0 0 4px;
+        font-size: 1.1rem;
+        font-weight: 600;
+      }
+      
+      .step-group {
+        margin: 0;
+        font-size: 0.8rem;
+        color: var(--ion-color-medium);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+    }
+    
+    ion-badge {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+    }
+  }
+  
+  .step-actions {
+    ion-button {
+      --border-radius: 8px;
+      height: 48px;
+      font-weight: 600;
+    }
+  }
+}
+
+.steps-list {
+  h4 {
+    margin: 0 0 16px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ion-color-medium);
+  }
+}
+
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  --background: var(--ion-item-background);
+  --border-radius: 12px;
+  margin-bottom: 12px;
+  transition: all 0.2s ease;
+  
+  &.completed {
+    --background: var(--ion-color-success-tint);
+    opacity: 0.8;
+  }
+  
+  &.current {
+    --background: var(--ion-color-primary-tint);
+    border: 1px solid var(--ion-color-primary);
+  }
+  
+  .step-marker {
+    ion-icon {
+      font-size: 24px;
+    }
+  }
+  
+  .step-details {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    
+    .step-order {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ion-color-medium);
+    }
+    
+    .step-name {
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+    
+    .step-group-badge {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: var(--ion-color-primary);
+      letter-spacing: 0.5px;
+    }
+  }
+  
+  ion-badge {
+    font-size: 0.7rem;
+    padding: 4px 8px;
+  }
+}
+
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  gap: 16px;
+  
+  p {
+    color: var(--ion-color-medium);
+  }
+}

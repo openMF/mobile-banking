@@ -1,43 +1,284 @@
-#overlay,
-.overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Registration, step 2 (tab2: existing client · tab4: new client).
+// Loaded AFTER tab1.page.scss, which brings the hero + sheet system (hero, steps, fields, .cta, .link, .trust,
+// staggered entrance). Here only what step 2 adds: the completed step, the selfie card in the sheet, the date
+// field, the terms row and the button's loading state.
+@use 'brand' as brand;
+
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+// ---------- Steps: step 1 done ----------
+.steps__item.is-done {
+  .steps__dot {
+    border-color: transparent;
+    background: brand.$tint;
+    color: brand.$primary;
+
+    ion-icon {
+      font-size: 16px;
+    }
+  }
+
+  .steps__label {
+    color: brand.$primary;
+  }
 }
 
-ion-item {
-    margin-top: 10px;
+.steps__line.is-done {
+  background: linear-gradient(90deg, brand.$primary 0%, brand.$primary-light 100%);
 }
-ion-input {
-    .native-input.sc-ion-input-ios {
-        padding-left: 10px;
+
+// ---------- Identity verification cards (consent, ID, liveness) ----------
+.kyc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); // a wide card shrinks to the screen instead of widening all of them
+  gap: 14px;
+  margin: 0 0 22px;
+}
+
+// ---------- Date field ----------
+// app-birth-date-field: outlined like the inputs; opens the app's own date sheet.
+.field--date {
+  margin-top: 4px;
+}
+
+// ---------- Terms ----------
+.consent {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 14px 16px;
+  border: 1.5px solid brand.$outline;
+  border-radius: 16px;
+  background: brand.$surface-alt;
+  transition: border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
+
+  // The whole row (box + text) toggles; the link inside opens the terms without toggling.
+  ion-checkbox {
+    flex: 1 1 auto;
+    width: 100%;
+    --size: 22px;
+    --border-radius: 7px;
+    --border-width: 1.5px;
+    --border-color: #{brand.$line-strong};
+    --checkbox-background-checked: #{brand.$primary};
+    --border-color-checked: #{brand.$primary};
+    --checkmark-color: #ffffff;
+
+    &::part(label) {
+      margin-inline-start: 12px;
+      white-space: normal;
     }
-}
-ion-input:not([type="date"]) {
-    //text-transform: capitalize;
-}
-ion-icon {
-    margin: 0px 15px 0 0px;
-}
-ion-card {
-    margin: 0;
-    .card-content-ios {
-        padding-top: 0px;
+  }
+
+  &.is-checked {
+    border-color: rgba(brand.$primary, 0.45);
+    background: brand.$tint;
+    box-shadow: 0 8px 20px -16px rgba(brand.$primary, 0.6);
+
+  }
+
+  // Locked until the document has been read: the box is dimmed, the row invites to open the terms.
+  // Ionic fades a disabled checkbox to 30 %: keep the text readable and fade only the box.
+  &.is-locked ion-checkbox {
+    opacity: 1;
+
+    &::part(container) {
+      opacity: 0.45;
     }
-}
-app-input-error {
-    div {
-        margin: 0 20px;
+
+    &::part(label) {
+      opacity: 1;
     }
+
+    .consent__text {
+      color: brand.$text-muted;
+    }
+  }
 }
-ion-card-content {
-    padding: 0;
+
+.consent__foot {
+  display: flex;
+  flex-wrap: wrap; // on a narrow screen the button goes under the text
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid brand.$hairline;
 }
-.container-small {
-    width: 80%;
-    margin: 0px auto;
+
+.consent__hint,
+.consent__read {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+
+  ion-icon {
+    flex: 0 0 auto;
+    font-size: 15px;
+  }
 }
-.ion-padding {
-    width: 90%;
-    margin: auto;
+
+.consent__hint {
+  flex: 1 1 9rem;
+  color: brand.$text-muted;
+
+  ion-icon {
+    color: brand.$accent-text;
+  }
+}
+
+.consent__read {
+  color: brand.$success;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.consent__open {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1.5px solid brand.$primary;
+  border-radius: 999px;
+  background: #ffffff;
+  color: brand.$primary;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+
+  ion-icon {
+    font-size: 16px;
+  }
+
+  &:active {
+    background: brand.$tint;
+  }
+
+  &:focus-visible {
+    outline: 2px solid brand.$primary;
+    outline-offset: 2px;
+  }
+}
+
+.consent.is-locked .consent__open {
+  border-color: transparent;
+  background: linear-gradient(135deg, brand.$primary-light 0%, brand.$primary 55%, brand.$primary-darker 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 16px -10px rgba(brand.$primary-darker, 0.8);
+}
+
+.consent__text {
+  flex: 1 1 auto;
+  margin: 0;
+  color: brand.$text-secondary;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-weight: 600;
+  user-select: none;
+}
+
+// ---------- Primary button ----------
+.consent + .cta {
+  margin-top: 18px;
+}
+
+.cta__spinner {
+  position: relative;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  color: #ffffff;
+}
+
+.cta__hint {
+  margin: 10px 0 0;
+  color: brand.$text-subtle;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .consent {
+    transition: none;
+  }
+}
+
+// Account created, activation code pending.
+.pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 16px;
+  border: 1px solid rgba(brand.$primary, 0.18);
+  border-radius: 18px;
+  background: brand.$tint;
+}
+
+.pending__icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: brand.$primary;
+  color: #ffffff;
+
+  ion-icon { font-size: 22px; }
+}
+
+.pending__text {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 2px;
+  color: brand.$text-secondary;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+
+  strong { color: brand.$primary-ink; font-size: 0.9375rem; }
+}
+
+.pending__cta {
+  flex: 1 1 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: brand.$primary;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 800;
+
+  &:disabled { opacity: 0.55; }
+}
+
+// «Editar mis datos»: on its own line above «Cancelar».
+.cancel .link--edit {
+  display: inline-flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-weight: 800;
+
+  ion-icon { font-size: 17px; }
 }

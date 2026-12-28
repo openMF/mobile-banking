@@ -1,0 +1,35 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<div class="sw" *ngIf="{ left: (seconds$ | async) ?? total } as time" [class.sw--last]="time.left <= 10" role="alertdialog" aria-modal="true"
+     aria-labelledby="sw-title" aria-describedby="sw-text">
+
+  <!-- Countdown ring -->
+  <div class="sw__ring" role="timer" aria-live="off">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="sw__track" cx="50" cy="50" r="44"></circle>
+      <circle class="sw__left" cx="50" cy="50" r="44" [style.stroke-dasharray]="ringLength" [style.stroke-dashoffset]="ringOffset(time.left)"></circle>
+    </svg>
+    <span class="sw__seconds">{{ time.left }}</span>
+    <span class="sw__unit">{{ 'seconds' | translate }}</span>
+  </div>
+
+  <h2 id="sw-title" class="sw__title">{{ 'Are you still there?' | translate }}</h2>
+  <p id="sw-text" class="sw__text">{{ 'To protect your account, we will close your session if you do not continue.' | translate }}</p>
+
+  <!-- For screen readers: once near the end, not every second -->
+  <span class="sr-only" aria-live="assertive">{{ time.left <= 10 ? ('Your session will be closed soon' | translate) : '' }}</span>
+
+  <div class="sw__actions">
+    <button type="button" class="sw__primary ion-activatable" (click)="choose('stay')">
+      {{ 'Stay in the app' | translate }}
+      <ion-ripple-effect></ion-ripple-effect>
+    </button>
+    <button type="button" class="sw__secondary" (click)="choose('logout')">{{ 'Sign off' | translate }}</button>
+  </div>
+</div>

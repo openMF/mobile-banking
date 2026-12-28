@@ -1,0 +1,117 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+@use 'brand' as brand;
+@use '../kyc-card' as kyc;
+
+:host { display: block; }
+
+.consent-card {
+  @include kyc.card;
+
+  &.is-accepted {
+    border-color: rgba(brand.$primary, 0.35);
+  }
+}
+
+.consent-card__head { @include kyc.head; }
+.consent-card__eyebrow { @include kyc.eyebrow; }
+.num { @include kyc.step-number; }
+.chip--ok { @include kyc.chip(brand.$tint, brand.$success); }
+
+.consent-card__body {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.consent-card__icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, brand.$primary-light, brand.$primary-dark);
+  color: #ffffff;
+  box-shadow: 0 10px 18px -12px rgba(brand.$primary-darker, 0.9);
+
+  ion-icon { font-size: 24px; }
+}
+
+.consent-card__title { @include kyc.title; }
+.consent-card__text { @include kyc.text; }
+
+.consent-card__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: brand.$primary;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.consent-card__details {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: brand.$surface-alt;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 8px;
+    color: brand.$text-secondary;
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  ion-icon {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: brand.$accent-text;
+    font-size: 16px;
+  }
+}
+
+.consent-card__check {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid brand.$hairline;
+
+  ion-checkbox {
+    width: 100%;
+    --size: 22px;
+    --border-radius: 7px;
+    --border-width: 1.5px;
+    --border-color: #{brand.$line-strong};
+    --checkbox-background-checked: #{brand.$primary};
+    --border-color-checked: #{brand.$primary};
+    --checkmark-color: #ffffff;
+
+    &::part(label) {
+      margin-inline-start: 12px;
+      white-space: normal;
+    }
+  }
+}
+
+.consent-card__label {
+  color: brand.$text-secondary;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.45;
+}

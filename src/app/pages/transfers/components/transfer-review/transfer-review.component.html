@@ -1,0 +1,56 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<div class="review" role="dialog" aria-labelledby="review-title">
+  <h2 id="review-title" class="review__title">{{ 'Review your transfer' | translate }}</h2>
+
+  <p class="review__amount">{{ review.amount | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</p>
+  <span class="review__fee"><ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>{{ 'No commission' | translate }}</span>
+
+  <!-- From → To -->
+  <div class="route">
+    <div class="route__row">
+      <span class="route__dot route__dot--from" aria-hidden="true"></span>
+      <div class="route__text">
+        <span class="route__label">{{ 'From' | translate }}</span>
+        <span class="route__main">{{ 'My account' | translate }} {{ mask(review.fromAccountNo) }}</span>
+      </div>
+    </div>
+    <div class="route__line" aria-hidden="true"></div>
+    <div class="route__row">
+      <span class="route__dot route__dot--to" aria-hidden="true"></span>
+      <div class="route__text">
+        <span class="route__label">{{ 'To' | translate }}</span>
+        <span class="route__main">{{ review.toName }}</span>
+        <span class="route__sub">
+          {{ review.toBank || brand.name }} · {{ mask(review.toAccountNumber) }}
+          <ng-container *ngIf="review.isOwnAccount"> · {{ 'Own account' | translate }}</ng-container>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <dl class="details">
+    <div *ngIf="review.concept"><dt>{{ 'Concept' | translate }}</dt><dd>{{ review.concept }}</dd></div>
+    <div><dt>{{ 'Reference' | translate }}</dt><dd>{{ review.reference }}</dd></div>
+    <div *ngIf="review.rfc"><dt>{{ 'RFC of the beneficiary' | translate }}</dt><dd>{{ review.rfc }}</dd></div>
+    <div><dt>{{ 'Type' | translate }}</dt><dd>{{ (review.isSpei ? 'SPEI transfer' : 'Transfer between institution accounts') | translate }}</dd></div>
+  </dl>
+
+  <p class="review__note">
+    <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+    {{ "Next we'll ask you to authorize it." | translate }}
+  </p>
+
+  <button type="button" class="review__cta ion-activatable" (click)="confirm()">
+    {{ 'Confirm transfer' | translate }}
+    <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+    <ion-ripple-effect></ion-ripple-effect>
+  </button>
+  <button type="button" class="review__edit" (click)="edit()">{{ 'Edit details' | translate }}</button>
+</div>
