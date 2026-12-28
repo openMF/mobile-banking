@@ -45,8 +45,7 @@ npm run serve
 Then open <http://localhost:4200>. The camera, the encrypted storage and other phone features need a real device.
 
 - `--legacy-peer-deps` is needed because the barcode scanner plugin still declares an older version of Capacitor.
-- `env:init` creates the settings files in `env/` from the templates of the brand. Git ignores them: see
-  [`env/README.md`](env/README.md).
+- `env:init` creates `env/.env` and the other settings files from the templates of the brand. Git ignores them.
 
 ## Run it on Android
 
@@ -56,11 +55,24 @@ npm run android:deploy -- --target <device-id>    # build, install and open
 npm run android:live -- --target <device-id>      # live reload, with the console in the terminal
 ```
 
-## Use your own server or brand
+## Server settings
 
-- **Server:** change the gateway and the tenant in `env/*.env`. See [`env/README.md`](env/README.md).
-- **Brand:** `npm run brand:new -- <id> --name "Name"` creates a complete brand to start from. See
-  [`docs/branding.md`](docs/branding.md).
+The gateway URL and the tenant are settings of each brand. For the Mifos demo they are in
+[`brands/mifos/env/.env.example`](brands/mifos/env/.env.example):
+
+| Setting | Value |
+|---|---|
+| `BASE_URL` | `https://apis.mifos.community` |
+| `API_PREFIX` | `/1.0/online` |
+| `TENANT_ID` | `mifos-bank-1` |
+
+To use your own server, run `npm run env:init` and change them in `env/.env`. Change `baseUrl` and `baseUrlapis` there too:
+they are `BASE_URL` + `API_PREFIX`, and the app reads them. See [`env/README.md`](env/README.md).
+
+## Use your own brand
+
+`npm run brand:new -- <id> --name "Name"` creates a complete brand to start from. See
+[`docs/branding.md`](docs/branding.md).
 
 ## Project structure
 
