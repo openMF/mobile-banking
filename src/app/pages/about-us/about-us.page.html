@@ -1,27 +1,88 @@
-<!-- <ion-header>
-  <app-svg></app-svg>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-menu-button color="secondary"></ion-menu-button>
-    </ion-buttons>
-  </ion-toolbar>
-  <ion-title color="secondary" translate>About us</ion-title>
-</ion-header> -->
+<!--
+  Copyright since 2026 Mifos Initiative
 
-<app-header [svg]="true" [menu]="true" [title]="'About Us'"></app-header>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
 
-<ion-content style="text-align: center">
-  <div>
-    <h4 style="color: #737373;font-weight: 900;">Bienestar Móvil</h4>
-    <div style="margin-bottom: 0.5rem;">{{ 'Version' | translate }} {{versionNumber}}</div>
-    <ion-img style="width: 90%; margin: auto;" src="/assets/logo-banbi-green.png" alt="Logo"></ion-img>
-    <p style=" color: #898989; font-size: 13px;">
-      © 2018 Banco del Bienestar SNC. <br> Banca Electrónica.
-    </p>
-    <div style="margin-top: 1rem;margin-bottom: 2rem;color: #898989;font-size: 13px;">
-      {{ 'All rights reserved' | translate }}.</div>
-    <a style="text-decoration: none;color: #898989;font-size: 13px;" routerLink="privacy" translate="Privacy policies"></a>
-  </div>
+<ion-content class="about" [fullscreen]="true">
+
+  <!-- Brand hero -->
+  <section class="hero" aria-labelledby="about-title">
+    <div class="hero__ambient" aria-hidden="true">
+      <span class="hero__pattern"></span>
+      <span class="glow glow--gold"></span>
+      <span class="glow glow--green"></span>
+    </div>
+
+    <div class="hero__bar enter" style="--i: 0">
+      <ion-menu-button class="glass-button" [attr.aria-label]="'Main menu' | translate"></ion-menu-button>
+      <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+    </div>
+
+    <p class="hero__eyebrow enter" style="--i: 1">{{ 'About Us' | translate }}</p>
+    <h1 id="about-title" class="hero__title enter" style="--i: 1">{{ 'Institution, your mobile banking' | translate }}</h1>
+    <p class="hero__lead enter" style="--i: 2">{{ 'Check your accounts and your loan, transfer and review your movements from your phone.' | translate }}</p>
+
+    <!-- App card (glass) -->
+    <div class="app-card enter" style="--i: 3">
+      <img class="app-card__icon" alt="" [src]="brand.logos.appIcon" />
+      <div class="app-card__text">
+        <span class="app-card__name">{{ appName }}</span>
+        <span class="app-card__org">{{ brand.name }}</span>
+      </div>
+      <span class="app-card__version">{{ 'Version' | translate }} {{ versionNumber }}</span>
+    </div>
+  </section>
+
+  <main class="body">
+
+    <!-- What you can do -->
+    <section class="section" aria-labelledby="features-title">
+      <h2 id="features-title" class="section__title" appReveal>{{ 'What you can do' | translate }}</h2>
+      <div class="features">
+        <article *ngFor="let f of features; let i = index" class="feature" appReveal [appRevealDelay]="i * 70">
+          <span class="feature__icon" aria-hidden="true"><ion-icon [name]="f.icon"></ion-icon></span>
+          <h3 class="feature__title">{{ f.title | translate }}</h3>
+          <p class="feature__text">{{ f.text | translate }}</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Links -->
+    <section class="section" aria-labelledby="info-title">
+      <h2 id="info-title" class="section__title" appReveal>{{ 'Information' | translate }}</h2>
+      <nav class="links" appReveal>
+        <a class="link-row ion-activatable" routerLink="privacy">
+          <span class="link-row__icon" aria-hidden="true"><ion-icon name="shield-checkmark-outline"></ion-icon></span>
+          <span class="link-row__label">{{ 'Privacy policies' | translate }}</span>
+          <ion-icon class="link-row__end" name="chevron-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </a>
+        <a class="link-row ion-activatable" target="_blank" rel="noopener noreferrer" [href]="officialSiteUrl">
+          <span class="link-row__icon" aria-hidden="true"><ion-icon name="globe-outline"></ion-icon></span>
+          <span class="link-row__label">
+            {{ 'Official website' | translate }}
+            <span class="link-row__meta">{{ officialSiteLabel }}</span>
+          </span>
+          <ion-icon class="link-row__end" name="open-outline" aria-hidden="true"></ion-icon>
+          <span class="sr-only">{{ '(opens outside the app)' | translate }}</span>
+          <ion-ripple-effect></ion-ripple-effect>
+        </a>
+        <a class="link-row ion-activatable" routerLink="/help">
+          <span class="link-row__icon" aria-hidden="true"><ion-icon name="help-circle-outline"></ion-icon></span>
+          <span class="link-row__label">{{ 'Help' | translate }}</span>
+          <ion-icon class="link-row__end" name="chevron-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </a>
+      </nav>
+    </section>
+
+    <footer class="legal" appReveal>
+      <p>© {{ year }} {{ brand.legalName }}. {{ 'All rights reserved' | translate }}.</p>
+      <p *ngIf="brand.legalNote" class="legal__note">{{ brand.legalNote }}</p>
+    </footer>
+  </main>
+
 </ion-content>
-
-<app-footer></app-footer>

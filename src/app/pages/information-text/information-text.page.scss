@@ -1,0 +1,332 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Terms and Conditions. Loaded AFTER registration's tab1.page.scss (hero, sheet, .cta, .link, entrance motion).
+// Here: compact hero extras, sticky reading progress, the document layout and the fixed action bar.
+@use 'brand' as brand;
+
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+// ---------- Hero ----------
+.terms-page .hero {
+  min-height: 0;
+  padding-bottom: 58px;
+}
+
+.hero__close {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  margin-left: -4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 22px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid brand.$accent-light;
+    outline-offset: 2px;
+  }
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  ion-icon {
+    color: brand.$accent-light;
+    font-size: 14px;
+  }
+}
+
+// ---------- Reading progress (sticks to the top while reading) ----------
+.sheet > .reading {
+  max-width: none;
+}
+
+.reading {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: -14px -24px 18px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 24px 12px;
+  border-bottom: 1px solid brand.$hairline;
+  background: rgba(255, 255, 255, 0.95);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.reading__bar {
+  flex: 1 1 auto;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: brand.$hairline;
+}
+
+.reading__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, brand.$primary 0%, brand.$primary-light 60%, brand.$accent-light 100%);
+  transition: width 180ms linear;
+}
+
+.reading__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  min-width: 64px;
+  justify-content: flex-end;
+  color: brand.$text-muted;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  ion-icon {
+    font-size: 16px;
+  }
+}
+
+.reading.is-done {
+  .reading__fill {
+    background: linear-gradient(90deg, brand.$success 0%, brand.$success-light 100%);
+  }
+
+  .reading__label {
+    color: brand.$success;
+  }
+}
+
+// ---------- Document ----------
+.doc__intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 12px 14px;
+  border: 1px solid brand.$hairline;
+  border-radius: 14px;
+  background: brand.$surface-alt;
+  color: brand.$text-secondary;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+
+  ion-icon {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: brand.$primary;
+    font-size: 18px;
+  }
+}
+
+// The institution's own text (brands/<id>/assets/legal/terms.html). It is inserted as HTML, which Angular does not
+// scope: every rule for it goes here.
+.terms ::ng-deep {
+  > ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: clause;
+  }
+
+  > ol > li {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    column-gap: 12px;
+    padding: 16px 0;
+    border-bottom: 1px solid brand.$hairline;
+    counter-increment: clause;
+
+    &::before {
+      content: counter(clause);
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: brand.$tint;
+      color: brand.$primary;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    > p {
+      margin: 2px 0 0;
+      color: brand.$text-secondary;
+      font-size: 0.9375rem;
+      line-height: 1.65;
+      text-align: left;
+      -webkit-hyphens: auto;
+      hyphens: auto;
+      overflow-wrap: break-word;
+    }
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .defs {
+    grid-column: 2;
+    margin: 14px 0 0;
+    overflow: hidden;
+    border: 1px solid brand.$hairline;
+    border-radius: 14px;
+    background: brand.$surface-alt;
+  }
+
+  .defs__row {
+    padding: 12px 14px;
+
+    // Not «& + &»: under ::ng-deep it repeats the parent and matches nothing.
+    + .defs__row {
+      border-top: 1px solid brand.$hairline;
+    }
+
+    dt {
+      margin: 0 0 3px;
+      color: brand.$primary-ink;
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+
+    dd {
+      margin: 0;
+      color: brand.$text-secondary;
+      font-size: 0.875rem;
+      line-height: 1.55;
+      -webkit-hyphens: auto;
+      hyphens: auto;
+    }
+  }
+}
+
+.doc__unavailable {
+  margin: 8px 0;
+  color: brand.$text-secondary;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.doc__end {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+  padding: 16px 0 4px;
+  border-top: 1px dashed brand.$outline;
+  color: brand.$text-muted;
+  font-size: 0.8125rem;
+  font-weight: 600;
+
+  ion-icon {
+    color: brand.$success;
+    font-size: 18px;
+  }
+}
+
+// ---------- Fixed action bar ----------
+.actions {
+  background: #ffffff;
+  border-top: 1px solid brand.$hairline;
+  box-shadow: 0 -14px 30px -22px rgba(brand.$ink, 0.45);
+
+  // Ionic's default footer shadow.
+  &::before {
+    display: none;
+  }
+}
+
+.actions__inner {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 12px 20px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
+.actions__status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  color: brand.$text-muted;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+
+  ion-icon {
+    font-size: 16px;
+    color: brand.$accent-text;
+  }
+
+  &.is-done {
+    color: brand.$success;
+
+    ion-icon {
+      color: brand.$success;
+    }
+  }
+}
+
+.cta__lock {
+  position: relative;
+  z-index: 1;
+  font-size: 16px;
+}
+
+.actions__cancel {
+  display: block;
+  margin: 6px auto 0;
+}
+
+@media (min-width: 768px) {
+  .reading {
+    margin-left: -36px;
+    margin-right: -36px;
+    padding-left: 36px;
+    padding-right: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading__fill {
+    transition: none;
+  }
+}

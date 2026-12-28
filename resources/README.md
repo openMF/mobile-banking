@@ -1,8 +1,4 @@
-These are Cordova resources. You can replace icon.png and splash.png and run
-`ionic cordova resources` to generate custom icons and splash screens for your
-app. See `ionic cordova resources --help` for details.
+# Android icon and splash screen
 
-Cordova reference documentation:
-
-- Icons: https://cordova.apache.org/docs/en/latest/config_ref/images.html
-- Splash Screens: https://cordova.apache.org/docs/en/latest/reference/cordova-plugin-splashscreen/
+The pictures are in `brands/<id>/resources/`. `npm run android:deploy` creates the Android files from them with
+`@capacitor/assets`, the first time and every time that the brand or one of the pictures changes. Git ignores the result.

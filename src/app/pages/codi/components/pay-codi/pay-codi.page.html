@@ -1,3 +1,11 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
 <!-- <ion-header>
   <ion-toolbar>
     <ion-buttons slot="start">
@@ -6,7 +14,7 @@
     <ion-title color="secondary" translate>Pay with CoDi</ion-title>
   </ion-toolbar>
 </ion-header> -->
-<app-header [svg]="true" [backButton]="true" [img]="'/assets/header-icons/cobrar-codi.png'" [title]="'Pay with CoDi'">
+<app-header [svg]="true" [backButton]="true" [img]="'/assets/header-icons/cobrar-codi.svg'" [title]="'Pay with CoDi'">
 </app-header>
 
 <ion-content>
@@ -30,13 +38,13 @@
 <ion-grid style="position: absolute; bottom: 38px; width: 100%;">
   <ion-row>
     <ion-col>
-      <app-rounding-button (click)="onCancel()" iconType="close" title="Reject"></app-rounding-button>
+      <app-rounding-button iconType="close" title="Reject" (click)="onCancel()"></app-rounding-button>
     </ion-col>
     <ion-col>
-      <app-rounding-button (click)="onPostpone()" iconType="add" title="Postpone"></app-rounding-button>
+      <app-rounding-button iconType="add" title="Postpone" (click)="onPostpone()"></app-rounding-button>
     </ion-col>
     <ion-col>
-      <app-rounding-button (click)="onAccept()" iconType="check" title="Pay"></app-rounding-button>
+      <app-rounding-button iconType="check" title="Pay" (click)="onAccept()"></app-rounding-button>
     </ion-col>
   </ion-row>
 </ion-grid>

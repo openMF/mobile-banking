@@ -1,5 +1,13 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
 import { Injectable } from '@angular/core';
-import { HttpClient,HttpHeaders,HttpBackend } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpBackend } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { ENDPOINTS } from '@globals/endpoints';
 import { map } from 'rxjs/operators';
@@ -25,35 +33,12 @@ export class CodesService {
       this.httpWithoutInterceptors = new HttpClient(this.handler);
     }
 
-  public getFAQS(): Observable<any> {
-    return this.httpClient.get(`${ENDPOINTS.codesOptions}/FAQS/options`).pipe(
-      map( (data: any) => {
-        return data.codeValues;
-      } )
-    );
-  }
-
-  public getMOBILE(): Observable<any> {
-    return this.httpClient.get(`${ENDPOINTS.codesOptions}/MOBILE/options`).pipe(
-      map( (data: any) => {
-        let obj = {};        
-        
-        for (const key in data.codeValues) {
-          const item = data.codeValues[key];
-          obj[item.name] = item;
-        }
-
-        return obj;
-      } )
-    );
-  }
-
   public getCep(data: BodyCep[]): Observable<any> {
     return this.httpClient.post(`${ENDPOINTS.cep}/cepurl`, data);
   }
 
   public getSTATES(): Observable<any> {
-    let api_keys = environment.graviteeApiKeyapis;
+    const api_keys = environment.GRAVITEE_API_KEYAPIS;
       const httpOptions = {
         headers: new HttpHeaders({
           'X-Gravitee-Api-Key': `${api_keys}`

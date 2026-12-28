@@ -1,0 +1,58 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<button type="button" class="bd ion-activatable" aria-haspopup="dialog" [class.is-filled]="!!value" [class.is-invalid]="mismatch || showRequired"
+        [class.is-open]="isOpen" [disabled]="disabled" (click)="open()">
+  <span class="bd__label">{{ label | translate }}</span>
+  <ion-icon class="bd__icon" name="calendar-outline" aria-hidden="true"></ion-icon>
+  <span class="bd__value" [class.is-placeholder]="!value">{{ value ? long(value) : ('Choose your date of birth' | translate) }}</span>
+  <ion-icon class="bd__chevron" name="chevron-down" aria-hidden="true"></ion-icon>
+  <ion-ripple-effect></ion-ripple-effect>
+</button>
+
+<p *ngIf="matchesCurp" class="bd__note bd__note--ok">
+  <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>{{ 'Matches your CURP' | translate }}
+</p>
+<p *ngIf="mismatch" class="bd__note bd__note--bad" role="alert">
+  <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
+  <span>{{ 'It does not match the date in your CURP:' | translate }} <strong>{{ long(expected) }}</strong>.</span>
+  <button type="button" class="bd__fix" (click)="fixFromCurp()">{{ 'Use it' | translate }}</button>
+</p>
+<p *ngIf="showRequired && !mismatch" class="bd__note bd__note--bad" role="alert">
+  <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>{{ 'This field is required' | translate }}
+</p>
+
+<ion-modal class="bd-sheet" [isOpen]="isOpen" [initialBreakpoint]="1" [breakpoints]="[0, 1]" [handle]="true" (didDismiss)="dismissed()">
+  <ng-template>
+    <div class="sheet">
+      <header class="sheet__head">
+        <span class="sheet__eyebrow">{{ label | translate }}</span>
+        <p class="sheet__date">{{ long(draft) }}</p>
+        <p *ngIf="age(draft) !== null" class="sheet__age">{{ age(draft) }} {{ 'years' | translate }}</p>
+      </header>
+
+      <button *ngIf="expected && draft !== expected" type="button" class="sheet__suggest" (click)="useCurpDate()">
+        <ion-icon name="id-card-outline" aria-hidden="true"></ion-icon>
+        <span>{{ 'Use the date in your CURP' | translate }} · <strong>{{ long(expected) }}</strong></span>
+      </button>
+      <p *ngIf="expected && draft === expected" class="sheet__match">
+        <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>{{ 'Matches your CURP' | translate }}
+      </p>
+
+      <ion-datetime class="sheet__wheel" presentation="date" locale="es-MX" [preferWheel]="true"
+                    [min]="min" [max]="max" [value]="draft" (ionChange)="pick($event)"></ion-datetime>
+
+      <footer class="sheet__actions">
+        <button type="button" class="sheet__btn" (click)="cancel()">{{ 'Cancel' | translate }}</button>
+        <button type="button" class="sheet__btn sheet__btn--solid" (click)="confirm()">
+          <ion-icon name="checkmark" aria-hidden="true"></ion-icon>{{ 'Done' | translate }}
+        </button>
+      </footer>
+    </div>
+  </ng-template>
+</ion-modal>

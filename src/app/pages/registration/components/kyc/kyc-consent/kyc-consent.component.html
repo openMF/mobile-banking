@@ -1,0 +1,39 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<section class="consent-card" aria-labelledby="kyc-consent-title" [class.is-accepted]="accepted">
+  <header class="consent-card__head">
+    <span class="consent-card__eyebrow"><span class="num">1</span>{{ 'Your authorization' | translate }}</span>
+    <span *ngIf="accepted" class="chip chip--ok"><ion-icon name="checkmark" aria-hidden="true"></ion-icon>{{ 'Authorized' | translate }}</span>
+  </header>
+
+  <div class="consent-card__body">
+    <span class="consent-card__icon" aria-hidden="true"><ion-icon name="finger-print-outline"></ion-icon></span>
+    <div>
+      <h2 id="kyc-consent-title" class="consent-card__title">{{ 'Biometric data' | translate }}</h2>
+      <p class="consent-card__text">{{ 'To open your account remotely we must confirm it is you: we will take photos of your ID and a short video of your face.' | translate }}</p>
+    </div>
+  </div>
+
+  <button type="button" class="consent-card__more" [attr.aria-expanded]="expanded" (click)="expanded = !expanded">
+    {{ (expanded ? 'Hide details' : 'How we use your data') | translate }}
+    <ion-icon aria-hidden="true" [name]="expanded ? 'chevron-up' : 'chevron-down'"></ion-icon>
+  </button>
+  <ul *ngIf="expanded" class="consent-card__details">
+    <li><ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>{{ 'Purpose: verify your identity and prevent fraud, as required for remote account opening.' | translate }}</li>
+    <li><ion-icon name="server-outline" aria-hidden="true"></ion-icon>{{ 'Your face is analysed on your phone; the photos, the video and the result are stored encrypted in your client file at the institution.' | translate }}</li>
+    <li><ion-icon name="trash-outline" aria-hidden="true"></ion-icon>{{ 'Until your account is active and your file is saved, a copy stays encrypted on your phone, for 7 days at most. Then it is deleted.' | translate }}</li>
+    <li><ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>{{ 'You can exercise your ARCO rights (access, rectification, cancellation and opposition) as described in the privacy notice of the institution.' | translate }}</li>
+  </ul>
+
+  <div class="consent-card__check">
+    <ion-checkbox mode="md" labelPlacement="end" justify="start" [(ngModel)]="accepted">
+      <span class="consent-card__label">{{ 'I authorize the processing of my biometric data (face and ID) to verify my identity.' | translate }}</span>
+    </ion-checkbox>
+  </div>
+</section>

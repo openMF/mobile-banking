@@ -1,0 +1,155 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// «¿Sigues ahí?» — same family as the «Sin conexión» dialog: white card, brand glow, solid action.
+@use 'brand' as brand;
+
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+:host { display: block; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sw {
+  position: relative;
+  padding: 30px 24px calc(20px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(brand.$accent-soft, 0.35) 0%, rgba(brand.$accent-soft, 0) 60%),
+    #ffffff;
+  text-align: center;
+  animation: card-in 420ms $ease-out both;
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+
+.sw__ring {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 116px;
+  height: 116px;
+  margin: 0 auto 20px;
+  color: brand.$primary;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+  }
+
+  circle {
+    fill: none;
+    stroke-width: 7;
+  }
+}
+
+.sw__track { stroke: brand.$tint; }
+
+.sw__left {
+  stroke: currentColor;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear, stroke 300ms ease;
+}
+
+.sw__seconds {
+  color: brand.$primary-ink;
+  font-size: 2.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.sw__unit {
+  margin-top: 4px;
+  color: brand.$text-muted;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.sw--last {
+  .sw__ring { color: brand.$danger; }
+  .sw__seconds { color: brand.$danger-dark; }
+}
+
+.sw__title {
+  margin: 0;
+  color: brand.$primary-ink;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.sw__text {
+  margin: 8px auto 0;
+  max-width: 32ch;
+  color: brand.$text-muted-strong;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.sw__actions {
+  display: grid;
+  gap: 6px;
+  margin-top: 22px;
+}
+
+.sw__primary,
+.sw__secondary {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.sw__primary {
+  position: relative;
+  overflow: hidden;
+  min-height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, brand.$primary-light 0%, brand.$primary 45%, brand.$primary-darker 100%);
+  box-shadow: 0 12px 24px -14px rgba(brand.$primary-darker, 0.9);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  --ripple-color: #{brand.$accent-soft};
+
+  &:focus-visible {
+    outline: 2px solid brand.$accent-light;
+    outline-offset: 3px;
+  }
+}
+
+.sw__secondary {
+  min-height: 46px;
+  border-radius: 12px;
+  background: transparent;
+  color: brand.$primary;
+  font-size: 0.9375rem;
+  font-weight: 600;
+
+  &:focus-visible {
+    outline: 2px solid brand.$primary;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sw { animation: none; }
+  .sw__left { transition: none; }
+}

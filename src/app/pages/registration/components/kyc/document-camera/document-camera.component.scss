@@ -1,0 +1,622 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+@use 'brand' as brand;
+
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+.doc {
+  --background: #{brand.$ink};
+}
+
+.doc__stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, brand.$primary-dark 0%, brand.$ink 72%);
+  color: #ffffff;
+
+  &.is-review {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+  }
+}
+
+// Rear camera: not mirrored.
+.doc__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain; // the whole frame: every camera pixel is available for the card
+  opacity: 0;
+  transition: opacity 350ms ease;
+
+  &.is-on { opacity: 1; }
+}
+
+.doc__overlay {
+  position: absolute;
+  inset: 0;
+  // Taps go through to the camera image (tap to focus).
+  pointer-events: none;
+
+  .shade { fill: rgba(brand.$ink, 0.6); }
+
+  .frame {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.35);
+    stroke-width: 1.5;
+    transition: stroke 200ms ease;
+
+    &.is-ready {
+      stroke: brand.$success-light;
+      stroke-width: 2.5;
+      filter: drop-shadow(0 0 10px rgba(brand.$success-light, 0.75));
+      animation: pulse 1.1s ease-in-out infinite;
+    }
+  }
+
+  .outline {
+    fill: none;
+    stroke: rgba(brand.$accent-light, 0.85);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 5;
+  }
+
+  .corner {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.85);
+    stroke-width: 4;
+    stroke-linecap: round;
+    transition: stroke 200ms ease;
+
+    &.is-found { stroke: brand.$accent-light; }
+    &.is-ready { stroke: brand.$success-light; }
+  }
+}
+
+.doc__top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 10px;
+
+  .is-review & {
+    position: sticky;
+    background: linear-gradient(180deg, brand.$ink 60%, rgba(brand.$ink, 0));
+  }
+}
+
+.doc__icon-btn {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+
+  ion-icon { font-size: 22px; }
+
+  &.is-on {
+    background: brand.$accent-light;
+    color: brand.$ink;
+  }
+}
+
+.doc__title {
+  flex: 1 1 auto;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.checks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    background: rgba(brand.$ink, 0.55);
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.75rem;
+    font-weight: 600;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition: all 200ms $ease-out;
+
+    ion-icon { font-size: 15px; }
+
+    &.is-ok {
+      border-color: transparent;
+      background: rgba(brand.$success-light, 0.92);
+      color: #ffffff;
+    }
+  }
+}
+
+.doc__panel {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  padding: 16px 18px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 22px;
+  background: rgba(brand.$ink, 0.66);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  text-align: center;
+}
+
+.scan {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.scan__hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+
+  ion-icon {
+    flex: 0 0 auto;
+    color: brand.$accent-light;
+    font-size: 22px;
+  }
+
+  &.is-ready ion-icon { color: brand.$success-light; }
+}
+
+.scan__sub {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.75rem;
+}
+
+.shutter {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+  }
+
+  &__track {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.28);
+    stroke-width: 4;
+  }
+
+  &__ring {
+    fill: none;
+    stroke: brand.$success-light;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    transition: stroke-dashoffset 120ms linear;
+  }
+
+  &__core {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.35);
+    transition: transform 180ms $ease-out, background-color 180ms ease;
+  }
+
+  &.is-ready &__core {
+    background: #ffffff;
+    box-shadow: 0 0 0 4px rgba(brand.$success-light, 0.35);
+  }
+
+  &:active:not(:disabled) &__core { transform: scale(0.9); }
+  &:disabled { cursor: default; }
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+
+  ion-spinner { color: brand.$accent-light; }
+}
+
+.state__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: brand.$accent-light;
+
+  ion-icon { font-size: 26px; }
+
+  &--bad { background: rgba(brand.$danger-light, 0.2); color: brand.$danger-glow; }
+}
+
+.state__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.state__text {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  background: transparent;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+
+  ion-icon { font-size: 19px; }
+
+  &--solid {
+    border-color: transparent;
+    background: linear-gradient(135deg, brand.$primary-light 0%, brand.$primary 55%, brand.$primary-darker 100%);
+    box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.6);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    box-shadow: none;
+  }
+}
+
+// ── Confirmation ──
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: calc(76px + env(safe-area-inset-top, 0px)) 16px calc(22px + env(safe-area-inset-bottom, 0px));
+  animation: rise 360ms $ease-out both;
+}
+
+.review__photo {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.12);
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+
+.review__scan {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(brand.$accent-light, 0) 0%, rgba(brand.$accent-light, 0.35) 50%, rgba(brand.$accent-light, 0) 100%);
+  background-size: 100% 40%;
+  background-repeat: no-repeat;
+  animation: scan 1.6s ease-in-out infinite;
+}
+
+.zone,
+.zoom__frame {
+  // Corner brackets drawn with gradients (8 strokes), a soft tint and rounded corners.
+  --c: #{rgba(255, 255, 255, 0.9)};
+  --tint: #{rgba(255, 255, 255, 0.08)};
+  --len: 12px;
+  --w: 2.5px;
+  position: absolute;
+  border-radius: 6px;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--len) var(--w) no-repeat,
+    linear-gradient(var(--c), var(--c)) top left / var(--w) var(--len) no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / var(--len) var(--w) no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / var(--w) var(--len) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / var(--len) var(--w) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / var(--w) var(--len) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / var(--len) var(--w) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / var(--w) var(--len) no-repeat,
+    var(--tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent);
+  transition: all 260ms $ease-out;
+}
+
+.zone {
+  // Small status badge on the top-left corner (the field names are under the zoom tiles), so no label
+  // covers the line above a thin field such as the CURP.
+  &__badge {
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    display: grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    border: 1.5px solid #ffffff;
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    color: #ffffff;
+
+    ion-icon { font-size: 11px; }
+  }
+
+  &--ok {
+    --c: #{brand.$success-light};
+    --tint: #{rgba(brand.$success-light, 0.12)};
+
+  }
+
+  &--missing {
+    --c: #{brand.$warning};
+    --tint: #{rgba(brand.$warning, 0.16)};
+
+    .zone__badge { color: brand.$ink; }
+  }
+
+  &--pending {
+    --c: #{brand.$accent};
+    --tint: #{rgba(brand.$accent, 0.1)};
+    animation: zone-pulse 1.2s ease-in-out infinite;
+  }
+
+  &--area {
+    --c: #{brand.$primary-light};
+    --tint: #{rgba(brand.$primary-light, 0.1)};
+
+  }
+}
+
+.zooms {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.7fr);
+  align-items: start;
+  gap: 10px 12px;
+}
+
+.zoom {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+
+  &--photo { grid-row: span 2; }
+
+  &__img {
+    position: relative;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.06);
+    background-repeat: no-repeat;
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.16);
+  }
+
+  figcaption {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.75rem;
+    font-weight: 600;
+
+    ion-icon { font-size: 15px; }
+  }
+
+  &__frame {
+    left: 3%;
+    width: 94%;
+    --len: 10px;
+    --w: 2px;
+  }
+
+  &--ok {
+    .zoom__img { box-shadow: 0 0 0 1.5px brand.$success-light; }
+    .zoom__frame { --c: #{brand.$success-light}; --tint: #{rgba(brand.$success-light, 0.1)}; }
+    figcaption ion-icon { color: brand.$success-light; }
+  }
+
+  &--missing {
+    .zoom__img { box-shadow: 0 0 0 1.5px brand.$warning; }
+    .zoom__frame { --c: #{brand.$warning}; --tint: #{rgba(brand.$warning, 0.12)}; }
+    figcaption ion-icon { color: brand.$warning; }
+  }
+
+  &--area {
+    .zoom__frame { --c: #{brand.$primary-light}; --tint: #{rgba(brand.$primary-light, 0.08)}; }
+  }
+}
+
+.verdict {
+  padding: 16px 16px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 0.875rem;
+    font-weight: 800;
+
+    ion-icon { font-size: 18px; }
+    ion-spinner { width: 16px; height: 16px; color: brand.$accent-light; }
+  }
+
+  &--excellent &__badge { background: brand.$success-light; }
+  &--acceptable &__badge { background: rgba(brand.$success-light, 0.25); color: brand.$success-pale; }
+  &--retry &__badge { background: brand.$warning; color: brand.$ink; }
+
+  &__text {
+    margin: 10px 0 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  &__code {
+    margin-left: 4px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    font-family: ui-monospace, monospace;
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  &__note {
+    margin: 10px 0 0;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 0.8125rem;
+
+    ion-icon { flex: 0 0 auto; color: brand.$warning; font-size: 17px; }
+
+    &.is-ok {
+      color: #ffffff;
+
+      ion-icon { color: brand.$success-light; }
+    }
+  }
+}
+
+.problems {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(brand.$warning, 0.14);
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 8px;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+
+    ion-icon { flex: 0 0 auto; margin-top: 1px; color: brand.$warning; font-size: 16px; }
+  }
+}
+
+.review__actions {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 10px;
+}
+
+@keyframes pulse {
+  50% { stroke-opacity: 0.55; }
+}
+
+@keyframes zone-pulse {
+  50% { --tint: rgba(255, 255, 255, 0.22); opacity: 0.6; }
+}
+
+@keyframes scan {
+  0% { background-position: 0 -40%; }
+  100% { background-position: 0 140%; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doc__overlay .frame.is-ready,
+  .review__scan,
+  .zone--pending,
+  .review { animation: none; }
+}

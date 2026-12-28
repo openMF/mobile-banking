@@ -1,0 +1,94 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<section class="id-card" aria-labelledby="kyc-id-title" [class.is-locked]="locked" [attr.aria-disabled]="locked">
+  <header class="id-card__head">
+    <span class="id-card__eyebrow"><span class="num">2</span>{{ 'Official ID' | translate }}</span>
+    <span *ngIf="session.documentsReady && !hasMismatch" class="chip chip--ok"><ion-icon name="checkmark" aria-hidden="true"></ion-icon>{{ 'Ready' | translate }}</span>
+    <span *ngIf="locked" class="chip chip--lock"><ion-icon name="lock-closed" aria-hidden="true"></ion-icon>{{ 'Authorize first' | translate }}</span>
+  </header>
+
+  <h2 id="kyc-id-title" class="id-card__title">{{ 'Photograph your ID' | translate }}</h2>
+  <p class="id-card__text">{{ 'We will guide you to fit it in the frame; the photo is taken automatically when it is sharp and legible.' | translate }}</p>
+
+  <div class="segmented" role="radiogroup" [attr.aria-label]="'Document type' | translate">
+    <button type="button" role="radio" class="segmented__option" [class.is-active]="kind === 'INE'" [attr.aria-checked]="kind === 'INE'" (click)="setKind('INE')">
+      <ion-icon name="id-card-outline" aria-hidden="true"></ion-icon>INE / IFE
+    </button>
+    <button type="button" role="radio" class="segmented__option" [class.is-active]="kind === 'PASSPORT'" [attr.aria-checked]="kind === 'PASSPORT'" (click)="setKind('PASSPORT')">
+      <ion-icon name="book-outline" aria-hidden="true"></ion-icon>{{ 'Passport' | translate }}
+    </button>
+  </div>
+
+  <div class="tiles" [class.tiles--single]="sides.length === 1">
+    <button *ngFor="let side of sides" type="button" class="tile ion-activatable"
+            [class.is-ok]="image(side) && !problems(side).length"
+            [class.is-bad]="problems(side).length"
+            [class.is-optional]="optional(side) && !image(side)"
+            [disabled]="!!busy"
+            [attr.aria-label]="(image(side) ? 'Retake' : 'Take photo') | translate"
+            (click)="capture(side)">
+      <span class="tile__frame" [class.tile__frame--passport]="kind === 'PASSPORT'">
+        <img *ngIf="image(side) as img; else guide" class="tile__photo" alt="" [src]="img.dataUrl" />
+        <ng-template #guide>
+          <svg class="tile__guide" viewBox="0 0 86 54" aria-hidden="true" focusable="false">
+            <rect x="1.5" y="1.5" width="83" height="51" rx="6" />
+            <ng-container *ngIf="side === 'front'">
+              <rect class="fill" x="8" y="12" width="20" height="26" rx="3" />
+              <path d="M35 16h36M35 24h28M35 32h32M35 40h20" />
+            </ng-container>
+            <ng-container *ngIf="side === 'back'">
+              <path d="M10 14h66M10 22h66M10 30h50" />
+              <rect class="fill" x="56" y="36" width="20" height="10" rx="2" />
+            </ng-container>
+          </svg>
+        </ng-template>
+        <span *ngIf="busy === side" class="tile__busy"><ion-spinner name="crescent"></ion-spinner></span>
+      </span>
+      <span class="tile__label">
+        {{ label(side) | translate }}
+        <ion-icon *ngIf="image(side) && !problems(side).length" name="checkmark-circle" class="ok" aria-hidden="true"></ion-icon>
+        <span *ngIf="optional(side)" class="tag">{{ 'Optional' | translate }}</span>
+      </span>
+      <span *ngIf="readStatus(side) as st" class="tile__read" [class.is-review]="st === 'review'">
+        <ion-icon aria-hidden="true" [name]="st === 'read' ? 'document-text-outline' : 'time-outline'"></ion-icon>
+        {{ (st === 'read' ? 'Data read' : 'Manual review') | translate }}
+      </span>
+      <span class="tile__action">
+        <ion-icon aria-hidden="true" [name]="image(side) ? 'refresh' : 'camera-outline'"></ion-icon>
+        {{ (image(side) ? 'Retake' : 'Take photo') | translate }}
+      </span>
+      <span *ngIf="problems(side).length" class="tile__issues">
+        <span *ngFor="let p of problems(side)" class="issue">{{ issueText[p] | translate }}</span>
+      </span>
+      <ion-ripple-effect></ion-ripple-effect>
+    </button>
+  </div>
+
+  <div *ngIf="dataRows.length" class="data" aria-live="polite" [class.is-bad]="hasMismatch">
+    <p class="data__title">
+      <ion-icon aria-hidden="true" [name]="hasMismatch ? 'alert-circle' : 'shield-checkmark-outline'"></ion-icon>
+      {{ 'Your details vs your ID' | translate }}
+    </p>
+    <ul class="data__rows">
+      <li *ngFor="let r of dataRows" class="data__row" [ngClass]="'is-' + r.state">
+        <ion-icon aria-hidden="true" [name]="r.state === 'match' ? 'checkmark-circle' : r.state === 'mismatch' ? 'close-circle' : 'ellipse-outline'"></ion-icon>
+        <span class="data__label">{{ r.label | translate }}</span>
+        <span class="data__text">{{ r.text | translate }}</span>
+      </li>
+    </ul>
+    <p *ngIf="hasMismatch" class="data__help" role="alert">
+      {{ 'Correct what you typed below, or photograph your ID again if it was not read correctly. You can register once they match.' | translate }}
+    </p>
+  </div>
+
+  <p *ngIf="cameraError" class="id-card__error" role="alert">
+    <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
+    {{ 'Allow camera access for the app in your phone settings and try again.' | translate }}
+  </p>
+</section>

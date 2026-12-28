@@ -1,8 +1,17 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+import { RevealModule } from '@components/reveal/reveal.module';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
-import { IonicModule } from '@ionic/angular';
+import { IonicModule } from '@ionic/angular/lazy';
 
 import { AboutUsPageRoutingModule } from './about-us-routing.module';
 
@@ -20,6 +29,7 @@ import { HeaderModule } from '@components/header/header.module';
     AboutUsPageRoutingModule,
     TranslateModule,
     SvgModule,
+    RevealModule,
     FooterModule,
     HeaderModule
   ],

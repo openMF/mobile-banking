@@ -1,12 +1,57 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
 import { Injectable } from '@angular/core';
-import { LoadingController, AlertController, NavController, Platform } from '@ionic/angular';
+import { LoadingController, AlertController, NavController, ModalController } from '@ionic/angular/lazy';
+import { BehaviorSubject } from 'rxjs';
+import { PASSWORD_MAX_LENGTH } from '@globals/constants/validation.constants';
+import { NoInternetComponent, ConnectivityStatus } from '@components/no-internet/no-internet.component';
+import { SessionWarningChoice, SessionWarningComponent } from '@components/session-warning/session-warning.component';
 import { TranslateService } from '@ngx-translate/core';
+import { User } from '@globals/interfaces/user';
 import { formatDate } from '@angular/common';
 import { environment } from '@env';
-import { Storage } from '@ionic/storage';
-import { UserService } from '@services/user/user.service';
-const CryptoJS = require('crypto-js');
+import { SecureStoreService } from '@services/secure-store/secure-store.service';
+import { CryptoService } from '@globals/utils/crypto.service';
 
+export interface ConfirmOptions {
+  /** Translation key of the main button. */
+  accept?: string;
+  /** Deleting or losing something: red main button. */
+  danger?: boolean;
+}
+
+/** Notice of the session about to close, opened by openSessionWarning(). */
+export interface SessionWarningRef {
+  update(seconds: number): void;
+  close(): void;
+}
+
+/** One value asked inside an alert; every text is a translation key. */
+export interface AlertQuestion {
+  title: string;
+  text: string;
+  placeholder: string;
+  required: string;
+  action: string;
+  type: 'password' | 'text';
+  maxlength: number;
+  autocomplete: string;
+  variant?: string;
+  extra?: { text: string; run: () => void };
+  submit: (value: string) => Promise<string | null>;
+}
+
+/** Contents of 'user-hash'. */
+export interface StoredUser extends User {
+  curp: string;
+  email: string;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -22,9 +67,8 @@ export class HelpersService {
     protected translate: TranslateService,
     protected alertController: AlertController,
     private navCtrl: NavController,
-    private storage: Storage,
-    private userService: UserService,
-    private platform: Platform
+    private secureStore: SecureStoreService,
+    private modalController: ModalController
   ) { }
 
   async presentLoading(text?: string) {
@@ -63,32 +107,62 @@ export class HelpersService {
       return;
     }
     this.isLoading = false;
-    return new Promise(resolve => {
-      setTimeout(() => this.loadingController.dismiss().then(() => resolve()), 300);
+    return new Promise<any>(resolve => {
+      setTimeout(() => this.loadingController.dismiss().then(() => resolve(undefined)), 300);
     });
   }
 
-  public async showAlert(header: string, message: string): Promise<any> {
-    return new Promise((resolve, reject) => {
-      this.translate.get(['Cancel', 'Accept'])
-        .subscribe(async (resp: any) => {
-          const alert = await this.alertController.create({
-            header,
-            message,
-            buttons: [
-              {
-                text: resp.Cancel,
-                handler: () => reject('Cancel')
-              },
-              {
-                text: resp.Accept,
-                handler: () => resolve('Accept')
-              }
-            ]
-          });
-          await alert.present();
-        });
+  /**
+   * Yes/no question with the app's design. Resolves 'Accept' on the main action; rejects 'Cancel' otherwise.
+   * `header` and `message` come already translated; `options.accept` is a translation key.
+   */
+  public async showAlert(header: string, message: string, options: ConfirmOptions = {}): Promise<string> {
+    const accept = options.accept ?? 'Yes, continue';
+    const t = await this.translate.get([accept, 'No, go back']).toPromise();
+    const alert = await this.alertController.create({
+      cssClass: options.danger ? ['fb-alert', 'fb-alert--danger'] : 'fb-alert',
+      header,
+      message,
+      buttons: [
+        { text: t[accept], role: 'accept', cssClass: options.danger ? 'fb-alert__danger' : 'fb-alert__primary' },
+        { text: t['No, go back'], role: 'cancel', cssClass: 'fb-alert__secondary' }
+      ]
     });
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    if (role !== 'accept') {
+      return Promise.reject('Cancel');
+    }
+    return 'Accept';
+  }
+
+  private noInternetModal: HTMLIonModalElement | null = null;
+  private connectivity$: BehaviorSubject<ConnectivityStatus> | null = null;
+
+  private serviceUnavailableOpen = false;
+
+  /** Closes the "no internet" dialog when the connection comes back. */
+  public dismissNoInternet() {
+    // The dialog shows "Conexión restablecida" and closes itself.
+    this.connectivity$?.next('online');
+  }
+
+  /** The phone is online but the bank's service didn't answer (timeout, gateway error). */
+  public async showServiceUnavailable() {
+    if (this.serviceUnavailableOpen || this.flagNoInternetOpen) {
+      return;
+    }
+    this.serviceUnavailableOpen = true;
+    const t = await this.translate.get(['Service unavailable', 'We could not reach the bank right now. Please try again in a few minutes.', 'Accept']).toPromise();
+    const alert = await this.alertController.create({
+      cssClass: 'fb-alert',
+      header: t['Service unavailable'],
+      message: t['We could not reach the bank right now. Please try again in a few minutes.'],
+      buttons: [{ text: t.Accept, cssClass: 'fb-alert__primary' }],
+      backdropDismiss: true
+    });
+    alert.onDidDismiss().then(() => this.serviceUnavailableOpen = false);
+    await alert.present();
   }
 
   public async showNoInternet() {
@@ -96,593 +170,206 @@ export class HelpersService {
       return;
     }
     this.flagNoInternetOpen = true;
-    this.translate.get(['Accept']).subscribe(async translate => {
-      const alert = await this.alertController.create({
-        cssClass: 'no-internet-class',
-        backdropDismiss: false,
-        buttons: translate.Accept
-      }).then(async (data) => {
-        console.log(data);
-        const wrapper: any = document.querySelector('.alert-wrapper');
-        wrapper.innerHTML = '';
-        wrapper.style.borderRadius = '20px';
-        wrapper.style.position = 'relative';
-        const text = await this.translate.get('Close').toPromise();
-        wrapper.insertAdjacentHTML('afterbegin', `
-        <img style="width: 100%; height: auto;" src="./assets/sin-internet.png" alt="Sin internet">
-        <ion-text style="position: absolute; top: 13%; left: 14%; width: 72%; text-transform: uppercase; text-align: center; font-weight: bold">
-          ${ await this.translate.get('No internet connection').toPromise() }
-        </ion-text>
-        <ion-text style="position: absolute; top: 62%; left: 14%; width: 72%; text-align: center; font-weight: bold; font-size: 13px">
-          ${ await this.translate.get('Can not proccess the request right now. Try again later').toPromise() }
-        </ion-text>
-        <ion-button expand="block" id="btnClose" color="primary" style="position: absolute; top: 77%; left: 14%; width: 72%; text-transform: uppercase;">${text}</ion-button>
-      `);
-        document.querySelector('#btnClose').addEventListener('click', () => alert.dismiss());
-        return data;
+    this.connectivity$ = new BehaviorSubject<ConnectivityStatus>('offline');
+    try {
+      const modal = await this.modalController.create({
+        component: NoInternetComponent,
+        componentProps: { status$: this.connectivity$ },
+        cssClass: 'no-internet-modal',
+        backdropDismiss: false
       });
-      alert.onDidDismiss().then(() => this.flagNoInternetOpen = false);
-      await alert.present();
-    });
+      this.noInternetModal = modal;
+      modal.onDidDismiss().then(() => {
+        this.flagNoInternetOpen = false;
+        this.noInternetModal = null;
+        this.connectivity$?.complete();
+        this.connectivity$ = null;
+      });
+      await modal.present();
+    } catch (e) {
+      this.flagNoInternetOpen = false;
+      this.noInternetModal = null;
+      this.connectivity$ = null;
+    }
   }
 
-  public async showSuccessMessage(header: string, message: string, routerLink?: string): Promise<any> {
-    return this.translate.get([header, message, 'Accept']).toPromise().then(async translate => {
-      const alert = await this.alertController.create({
-        header: translate[header],
-        message: translate[message],
-        buttons: [
-          {
-            text: translate.Accept,
-            handler: () => {
-              if (routerLink) { this.navCtrl.navigateRoot([routerLink]); }
-            }
+  public async showSuccessMessage(header: string, message: string, routerLink?: string): Promise<void> {
+    const t = await this.translate.get([header, message, 'Accept']).toPromise();
+    const alert = await this.alertController.create({
+      cssClass: ['fb-alert', 'fb-alert--success'],
+      header: t[header],
+      message: t[message],
+      buttons: [
+        {
+          text: t.Accept,
+          cssClass: 'fb-alert__primary',
+          handler: () => {
+            if (routerLink) { this.navCtrl.navigateRoot([routerLink]); }
           }
-        ]
-      });
-      return await alert.present();
-    });
-  }
-
-  public successMessage(header: string, message: string, routerLink?: string): Promise<any> {
-    return this.translate.get([header, message, 'Accept']).toPromise().then(translate => {
-      return this.alertController.create({
-        header: translate[header],
-        message: translate[message],
-        buttons: [
-          {
-            text: translate.Accept,
-            handler: () => {
-              if (routerLink) {this.navCtrl.navigateRoot([routerLink]);}
-            }
-          }
-        ]
-      });
-    });
-  }
-
-  public blockYourAccountMessage(next?: any): Promise<any> {
-    return this.translate.get(['Accept']).toPromise().then(async translate => {
-      const alert = await this.alertController.create({
-        cssClass: 'blockYourAccountMessage',
-      });
-      
-      const wrapper = document.querySelector('.blockYourAccountMessage .alert-wrapper');
-      wrapper.insertAdjacentHTML('afterbegin', `
-        
-        <div class="alert-head ${this.getOSClass()}">
-            <h2 id="alert-1-hdr" style="font-size: 18px;" class="alert-title ${this.getOSClass()}"> ${await this.translate.get('Inicio de sesión bloqueado').toPromise()}</h2>
-        </div>
-
-        <img
-          style="width: 50px; height: auto; margin: auto; margin-bottom: -0.7rem"
-          src="./assets/header-icons/candadoAbierto.png"
-          alt="UnBlock">
-
-        <div class="alert-head ${this.getOSClass()}">
-          <h2 id="alert-1-sub-hdr" style="text-align: center; font-size: 14px;" class="alert-sub-title ${this.getOSClass()}">${await this.translate.get('¡Recuperar!').toPromise()}</h2>
-        </div>
-
-        <div id="alert-1-msg" style="text-align: justify !important; font-size: 14px;" class="alert-message ${this.getOSClass()}">
-          ${ await this.translate.get('Has bloqueado tu banca móvil por 3 intentos fallidos de inicio de sesión, para desbloquear tu cuenta oprime el boton de DESBLOQUEAR y sigue los pasos del proceso de desbloqueo de tu cuenta').toPromise()}
-        </div>
-
-    
-
-        <div class="alert-button-group alert-button-group-vertical ${this.getOSClass()}">
-          <ion-button
-            expand="block"
-            id="btnNext"
-            color="primary"
-            style="width: 80%; margin: auto; margin-bottom: 0.8rem; text-transform: uppercase;"
-          >
-            ${await this.translate.get('DESBLOQUEAR').toPromise()}
-          </ion-button>
-          <ion-button
-            expand="block"
-            id="btnClose"
-            color="medium"
-            style="width: 80%; margin: auto; text-transform: uppercase;"
-          >
-            ${ await this.translate.get('CANCELAR').toPromise()}
-          </ion-button>
-        </div>
-             
-        
-      `);
-      await alert.present();
-      document.querySelector('#btnNext').addEventListener('click', () => alert.dismiss());
-      document.querySelector('#btnNext').addEventListener('click',()=> this.navCtrl.navigateRoot(['/login/get-email']));
-      document.querySelector('#btnClose').addEventListener('click', () => alert.dismiss());
-    });
-  }
-
-  public sendUnblockMailMessage(next?: any): Promise<any> {
-    return this.translate.get(['Accept']).toPromise().then(async translate => {
-      const alert = await this.alertController.create({
-        cssClass: 'sendUnblockMailMessage',
-      });
-      const wrapper = document.querySelector('.sendUnblockMailMessage .alert-wrapper');
-      wrapper.insertAdjacentHTML('afterbegin', `
-        <img
-          style="width: 100%; height: auto;"
-          src="./assets/unblockMail.png"
-          alt="unblockMail"
-        >
-        <ion-text
-          style="position: absolute; top: 7%; left: 8%; width: 85%; text-transform: uppercase; text-align: center; font-weight: bold"
-        >
-          ${ await this.translate.get('Desbloquear Cuenta').toPromise()}
-        </ion-text>
-        <ion-text
-          style="position: absolute; top: 32%; left: 14%; width: 72%; text-transform: uppercase; text-align: center; font-weight: bold"
-        >
-          ${ await this.translate.get('¡Ingresa tus datos!').toPromise()}
-        </ion-text>
-        <ion-text
-          style="position: absolute; top: 42%; left: 10%; width: 80%; font-size: 95%; text-align: center; text-align: justify;"
-        >
-          ${ await this.translate.get('Para continuar con el proceso de desbloqueo...').toPromise()}
-        </ion-text>
-        <ion-item style="--background: rgba(205, 205, 205, 0); position: absolute; top: 50%;">
-          <ion-input type="text" placeholder="Escribe tu CURP">
-            ${ await this.translate.get('<ion-icon name="newspaper-outline"></ion-icon>').toPromise()}
-          </ion-input>
-        </ion-item>
-        <ion-item style="--background: rgba(205, 205, 205, 0); position: absolute; top: 60%;">
-          <ion-icon name="mail-outline"></ion-icon>
-          <ion-input type="text" placeholder="Escribe tu correo"></ion-input>
-        </ion-item>
-        <ion-button
-          expand="block"
-          id="btnNext"
-          color="primary"
-          style="position: absolute; top: 73%; left: 14%; width: 72%; text-transform: uppercase;"
-        >
-          ${ await this.translate.get('VALIDAR').toPromise()}
-        </ion-button>
-        <ion-button
-          expand="block"
-          id="btnClose"
-          color="medium"
-          style="position: absolute; top: 85%; left: 14%; width: 72%; text-transform: uppercase;"
-        >
-          ${ await this.translate.get('CANCELAR').toPromise()}
-        </ion-button>
-      `);
-      await alert.present();
-      document.querySelector('#btnNext').addEventListener('click', () => alert.dismiss());
-      document.querySelector('#btnNext').addEventListener('click', next[0]);
-      document.querySelector('#btnClose').addEventListener('click', () => alert.dismiss());
-    });
-  }
-
-  public getCodeMailMessage(next?: any): Promise<any> {
-    return this.translate.get(['Accept']).toPromise().then(async translate => {
-      const alert = await this.alertController.create({
-        cssClass: 'getCodeMailMessage',
-      });
-      await alert.present();
-      const wrapper = document.querySelector('.getCodeMailMessage .alert-wrapper');
-      wrapper.insertAdjacentHTML('afterbegin', `
-        <img
-          style="width: 100%; height: auto;"
-          src="./assets/unblockMail.png"
-          alt="unblockMail"
-        >
-        <ion-text
-          style="position: absolute; top: 7%; left: 8%; width: 85%; text-transform: uppercase; text-align: center; font-weight: bold"
-        >
-          ${ await this.translate.get('Sólo un paso más').toPromise()}
-        </ion-text>
-        <ion-text
-          style="position: absolute; top: 29%; left: 14%; width: 72%; text-transform: uppercase; text-align: center; font-weight: bold"
-        >
-          ${ await this.translate.get('¡Revisa tu correo!').toPromise()}
-        </ion-text>
-        <ion-text
-          style="position: absolute; top: 34%; left: 10%; width: 80%; font-size: 95%; text-align: center; text-align: justify;"
-        >
-          ${ await this.translate.get('Para finalizar el proceso de desbloqueo, revisa tu correo, te deberá llegar un código de desbloqueo que deberás proporcionar a continuación').toPromise()}
-        </ion-text>
-          <ion-item style="--background: rgba(205, 205, 205, 0); position: absolute; top: 50%;">
-            <ion-input type="text" placeholder="Escribe tu código">
-              ${ await this.translate.get('<ion-icon name="document-outline"></ion-icon>').toPromise()}
-            </ion-input>
-          </ion-item>
-          <ion-item style="--background: rgba(205, 205, 205, 0); position: absolute; top: 60%;">
-            <ion-input type="text" placeholder="Escribe tu contraseña">
-              ${ await this.translate.get('<ion-icon name="lock-closed-outline"></ion-icon>').toPromise()}
-            </ion-input>
-          </ion-item>
-          <ion-item style="--background: rgba(205, 205, 205, 0); position: absolute; top: 70%;">
-            <ion-input type="text" placeholder="Confirma tu contraseña">
-              ${ await this.translate.get('<ion-icon name="lock-closed-outline"></ion-icon>').toPromise()}
-            </ion-input>
-          </ion-item>
-        <ion-button expand="block"
-          id="btnNext"
-          color="primary"
-          style="position: absolute; top: 80%; left: 14%; width: 72%; text-transform: uppercase;"
-        >
-          ${ await this.translate.get('ACEPTAR').toPromise()}
-        </ion-button>
-        <ion-button 
-          expand="block"
-          id="btnClose"
-          color="medium"
-          style="position: absolute; top: 90%; left: 14%; width: 72%; text-transform: uppercase;"
-        >
-          ${ await this.translate.get('CANCELAR').toPromise()}
-        </ion-button>
-      `);
-      document.querySelector('#btnNext').addEventListener('click', () => alert.dismiss());
-      document.querySelector('#btnNext').addEventListener('click', next[0]);
-      document.querySelector('#btnClose').addEventListener('click', () => alert.dismiss());
-    });
-  }
-
-  public unblockSuccessMessage(next?: any): Promise<any> {
-    return this.translate.get(['Accept']).toPromise().then(async translate => {
-      const alert = await this.alertController.create({
-        backdropDismiss: false,
-        cssClass: 'unblockSuccessMessage',
-      });
-      
-      const wrapper = document.querySelector('.unblockSuccessMessage .alert-wrapper');
-      wrapper.insertAdjacentHTML('afterbegin', `
-        
-      <div class="alert-head ${this.getOSClass()}">
-          <h2 id="alert-1-hdr" style="font-size: 18px;" class="alert-title ${this.getOSClass()}"> ${await this.translate.get('Desbloqueo Exitoso').toPromise()}</h2>
-      </div>
-
-      <img
-        style="width: 50px; height: auto; margin: auto; margin-bottom: -0.7rem"
-        src="./assets/header-icons/candadoAbierto.png"
-        alt="UnBlock">
-
-      <div class="alert-head ${this.getOSClass()}">
-        <h2 id="alert-1-sub-hdr" style="text-align: center; font-size: 14px;" class="alert-sub-title ${this.getOSClass()}">${await this.translate.get('¡Ya puedes ingresar!').toPromise()}</h2>
-      </div>
-
-      <div id="alert-1-msg" style="text-align: justify !important; font-size: 14px;" class="alert-message ${this.getOSClass()}">
-        ${ await this.translate.get('El proceso de desbloqueo de tu cuenta se completó exitosamente, ya puedes ingresar a tu Banca Móvil con tu usuario y contraseña').toPromise()}
-      </div>
-
-
-      <div class="alert-button-group alert-button-group-vertical ${this.getOSClass()}">
-        <ion-button
-          expand="block"
-          id="btnNext"
-          color="primary"
-          style="width: 80%; margin: auto; margin-bottom: 0.8rem; text-transform: uppercase;"
-        >
-          ${await this.translate.get('ACEPTAR').toPromise()}
-        </ion-button>
-      </div>
-    `);
-      await alert.present();
-      document.querySelector('#btnNext').addEventListener('click', () => alert.dismiss());
-    });
-  }
-
-  public unlockDinamicKeyMessage(next?: any): Promise<any> {
-    return this.translate.get(['Accept']).toPromise().then(async translate => {
-      const alert = await this.alertController.create({
-        backdropDismiss: false,
-        cssClass: 'unlockDinamicKeyMessage',
-      });
-      
-      const wrapper = document.querySelector('.unlockDinamicKeyMessage .alert-wrapper');
-      wrapper.insertAdjacentHTML('afterbegin', `
-        
-        <div class="alert-head ${this.getOSClass()}">
-            <h2 id="alert-1-hdr" style="font-size: 18px;" class="alert-title ${this.getOSClass()}"> ${await this.translate.get('Clave Dinámica Bloqueada').toPromise()}</h2>
-        </div>
-
-        <img
-          style="width: 50px; height: auto; margin: auto; margin-bottom: -0.7rem"
-          src="./assets/header-icons/candadoAbierto.png"
-          alt="UnBlock">
-
-        <div class="alert-head ${this.getOSClass()}">
-          <h2 id="alert-1-sub-hdr" style="text-align: center; font-size: 14px;" class="alert-sub-title ${this.getOSClass()}">${await this.translate.get('DESBLOQUEAR').toPromise()}</h2>
-        </div>
-
-        <div id="alert-1-msg" style="text-align: justify !important; font-size: 14px;" class="alert-message ${this.getOSClass()}">
-          ${ await this.translate.get('Has bloqueado tu Clave Dinámica por 5 intentos fallidos de uso en tu Banca por Internet, para desbloquear tu Clave Dinámica escribe tu Contraseña y oprime el botón de <b> DESBLOQUEAR </b> y sigue los pasos de desbloqueo').toPromise()}
-        </div>
-
-        <div style="margin-top: -1.5rem" class="alert-input-group ${this.getOSClass()}" aria-labelledby="alert-1-hdr">
-            <div class="alert-input-wrapper ${this.getOSClass()}">
-                <input id="pin" type="password" maxlength="8" placeholder="Escribe tu Contraseña" tabindex="0" class="alert-input ${this.getOSClass()}">
-            </div>
-            <ion-text
-            id="text-error"
-              style="width: 85%; text-align: center; color: #EB445A; display: none;"
-            >
-              ${await this.translate.get('La contraseña es requerida').toPromise()}
-            </ion-text>
-        </div>
-
-        <div class="alert-button-group alert-button-group-vertical ${this.getOSClass()}">
-          <ion-button
-            expand="block"
-            id="btnNext"
-            color="primary"
-            style="width: 80%; margin: auto; margin-bottom: 0.8rem; text-transform: uppercase;"
-          >
-            ${await this.translate.get('DESBLOQUEAR').toPromise()}
-          </ion-button>
-          <ion-button
-            expand="block"
-            id="btnClose"
-            color="medium"
-            style="width: 80%; margin: auto; text-transform: uppercase;"
-          >
-            ${ await this.translate.get('CANCELAR').toPromise()}
-          </ion-button>
-        </div>     
-        
-      `);
-      await alert.present();
-      document.querySelector('#btnNext').addEventListener('click', async() => {
-      
-        try {
-
-          const pin = (document.getElementById('pin') as any).value;
-
-          document.getElementById('text-error').style.display = pin ? 'none' : 'inline';
-
-          if (!pin) return;
-          
-          const password = CryptoJS.SHA256(pin).toString(CryptoJS.enc.Hex);
-          const encryptedUser = await this.storage.get('user-hash');
-          const bytes = CryptoJS.AES.decrypt(encryptedUser, password);
-          var user = JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
-
-          this.presentLoading();
-
-          this.userService.recoverPassword({
-            channel: 'TOTP',
-            curp: user.curp, 
-            email: user.email
-          }, 'request').toPromise().then( resp => {
-            alert.dismiss();
-            next[0]({
-              channel: 'TOTP',
-              curp: user.curp, 
-              email: user.email
-            });
-          } ).catch( async error => {
-      
-            if (error.status === 504 || error.status === 0) {
-              
-            } else {
-              await this.showErrorMessage(
-                'Incorrect data', 
-                'We did not find any user with the data provided'
-              );
-            } 
-            
-          } ) .finally( () => this.hideLoading() );
-    
-        } catch(error) {
-          
-          if (error.message !== 'NO-PIN') {
-            (document.getElementById('pin') as any).value = null;
-            await this.showErrorMessage("Contraseña incorrecta", "Por favor verifica tu contraseña e intenta de nuevo");
-          } 
-    
-          //this.router.navigateByUrl('/login');
-  
         }
-
-      });
-      document.querySelector('#btnClose').addEventListener('click', () => alert.dismiss());
+      ]
     });
+    await alert.present();
   }
 
-  public codeMailMessage(next?: any): Promise<any> {
-    return this.translate.get(['Accept']).toPromise().then(async translate => {
-      const alert = await this.alertController.create({
-        backdropDismiss: false,
-        cssClass: 'codeMailMessage',
-      });
-      
-      const wrapper = document.querySelector('.codeMailMessage .alert-wrapper');
-      wrapper.insertAdjacentHTML('afterbegin', `
-
-        <div class="alert-head ${this.getOSClass()}">
-            <h2 id="alert-1-hdr" style="font-size: 18px;" class="alert-title ${this.getOSClass()}"> ${await this.translate.get('Solo un paso más').toPromise()} </h2>
-        </div>
-
-        <img
-          style="width: 50px; height: auto; margin: auto; margin-bottom: -0.7rem"
-          src="./assets/header-icons/desbloqueo3.png"
-          alt="UnBlock">
-
-        <div class="alert-head ${this.getOSClass()}">
-          <h2 id="alert-1-sub-hdr" style="text-align: center; font-size: 14px;" class="alert-sub-title ${this.getOSClass()}">
-            ${await this.translate.get('¡REVISA TU CORREO!').toPromise()}
-          </h2>
-        </div>
-
-        <div id="alert-1-msg" style="text-align: justify !important; font-size: 14px;" class="alert-message ${this.getOSClass()}">
-          ${await this.translate.get('Para finalizar el proceso de desbloqueo, revisa tu correo, te deberá llegar un código de desbloqueo que deberás proporcionar a continuación').toPromise()}
-        </div>
-
-        <div style="margin-top: -1.5rem" class="alert-input-group ${this.getOSClass()}" aria-labelledby="alert-1-hdr">
-            <div class="alert-input-wrapper ${this.getOSClass()}">
-                <input type="text" id="token" maxlength="10" placeholder="Escribe tu código" tabindex="0" class="alert-input ${this.getOSClass()}">
-            </div>
-            <ion-text
-              id="text-error"
-              style="width: 85%; text-align: center; color: #EB445A; display: none;"
-            >
-              ${await this.translate.get('Code is required').toPromise()}
-            </ion-text>
-        </div>
-
-        <div class="alert-button-group alert-button-group-vertical ${this.getOSClass()}">
-          <ion-button
-            expand="block"
-            id="btnNext"
-            color="primary"
-            style="width: 80%; margin: auto; margin-bottom: 0.8rem; text-transform: uppercase;"
-          >
-            ${await this.translate.get('ACEPTAR').toPromise()}
-          </ion-button>
-          <ion-button
-            expand="block"
-            id="btnResend"
-            color="primary"
-            style="width: 80%; margin: auto; margin-bottom: 0.8rem; text-transform: uppercase;"
-          >
-            ${await this.translate.get('REENVIAR').toPromise()}
-          </ion-button>
-          <ion-button
-            expand="block"
-            id="btnClose"
-            color="medium"
-            style="width: 80%; margin: auto; text-transform: uppercase;"
-          >
-            ${ await this.translate.get('CANCELAR').toPromise()}
-          </ion-button>
-        </div>
-      
-      `);
-      await alert.present();
-      
-      document.querySelector('#btnNext').addEventListener('click', () => {
-
-        const form = { 
-          token: (document.getElementById('token') as any).value
-        };
-
-        document.getElementById('text-error').style.display = form.token ? 'none' : 'inline';
-
-        if (!form.token) return;
-    
-        this.presentLoading();
-        this.userService.recoverPassword(form, 'renew').toPromise().then( async() => {
-          alert.dismiss();
-          next[0]();
-        } ).catch( async error => {
-    
-          if (error.status === 504 || error.status === 0) {
-            
-          } else {
-            await this.showErrorMessage(
-              'Incorrect data', 
-              'The provided authentication code is incorrect'
-            );
-          } 
-          
-        } ) .finally( () => this.hideLoading() );
-
-      });
-      document.querySelector('#btnResend').addEventListener('click', () => {
-
-        this.presentLoading();
-        this.userService.recoverPassword(next[1], 'request')
-          .toPromise().finally( () => this.hideLoading() );
-
-      });
-      document.querySelector('#btnClose').addEventListener('click', () => alert.dismiss());
-    });
+  /**
+   * «¿Sigues ahí?»: countdown before the session closes for inactivity. The reference is returned at once and
+   * `close()` works even while the dialog is still being created, so it never stays on screen by itself.
+   */
+  public openSessionWarning(total: number, onChoice: (choice: SessionWarningChoice) => void): SessionWarningRef {
+    const seconds$ = new BehaviorSubject(total);
+    let modal: HTMLIonModalElement | null = null;
+    let closed = false;
+    this.modalController.create({
+      component: SessionWarningComponent,
+      componentProps: { seconds$, total, choose: onChoice },
+      cssClass: 'session-warning-modal',
+      backdropDismiss: false
+    }).then(created => {
+      if (closed) {
+        created.remove();
+        return undefined;
+      }
+      modal = created;
+      return created.present();
+    }).catch(() => undefined);
+    return {
+      update: seconds => seconds$.next(seconds),
+      close: () => {
+        if (!closed) {
+          closed = true;
+          modal?.dismiss(undefined, 'closed').catch(() => undefined);
+        }
+      }
+    };
   }
 
-  public unblockSuccessTokenMessage(next?: any): Promise<any> {
-    return this.translate.get(['Accept']).toPromise().then(async translate => {
-      const alert = await this.alertController.create({
-        backdropDismiss: false,
-        cssClass: 'unblockSuccessMessage',
-      });
-      
-      const wrapper = document.querySelector('.unblockSuccessMessage .alert-wrapper');
-      wrapper.insertAdjacentHTML('afterbegin', `
+  /**
+   * The mobile banking access is locked: explains it and opens «Recupera tu acceso» (code by e-mail and new
+   * password), with the mobile number already written. Renewing the password only removes the
+   * lock on servers with the current plugin.
+   */
+  public async blockYourAccountMessage(username?: string): Promise<void> {
+    const role = await this.showActionAlert(
+      'Access locked',
+      'For your security, we locked your access to mobile banking. We will send you a code so you can create a new password and sign in again.',
+      'Recover access', 'Not now', 'fb-alert--lock');
+    if (role === 'primary') {
+      this.navCtrl.navigateRoot(['/forgot-password'], { state: { username } });
+    }
+  }
 
-        <div class="alert-head ${this.getOSClass()}">
-            <h2 id="alert-1-hdr" style="font-size: 18px;" class="alert-title ${this.getOSClass()}"> ${await this.translate.get('Desbloqueo Exitoso').toPromise()} </h2>
-        </div>
-
-        <img
-          style="width: 50px; height: auto; margin: auto; margin-bottom: -0.7rem"
-          src="./assets/header-icons/candadoSi.png"
-          alt="UnBlock">
-
-        <div class="alert-head ${this.getOSClass()}">
-          <h2 id="alert-1-sub-hdr" style="text-align: center; font-size: 14px;" class="alert-sub-title ${this.getOSClass()}">
-            ${await this.translate.get('YA PUEDES INGRESAR').toPromise()}
-          </h2>
-        </div>
-
-        <div id="alert-1-msg" style="text-align: justify !important; font-size: 14px;" class="alert-message ${this.getOSClass()}">
-          ${await this.translate.get('El proceso de desbloqueo de tu <b>CLAVE DINÁMICA</b> se completo exitosamente, ya puedes ingresar nuevamente a tu Banca Móvil y/o usarla para completar operaciones en tu Banca por Internet').toPromise()} 
-        </div>
-
-        <div style="margin-top: -1.5rem" class="alert-input-group ${this.getOSClass()}" aria-labelledby="alert-1-hdr">
-      
-        </div>
-
-        <div class="alert-button-group alert-button-group-vertical ${this.getOSClass()}">
-          <ion-button
-            expand="block"
-            id="btnClose"
-            color="primary"
-            style="width: 80%; margin: auto; margin-bottom: 0.8rem; text-transform: uppercase;"
-          >
-            ${await this.translate.get('ACEPTAR').toPromise()}
-          </ion-button>
-        </div>
-
-      `);
-      await alert.present();
-      document.querySelector('#btnClose').addEventListener('click', () => alert.dismiss());
+  /**
+   * Asks for one value inside an alert (password, code). The alert stays open while `submit` answers with the
+   * translation key of an error, and closes with `null`. Resolves `true` when it was completed.
+   */
+  public async askInAlert(question: AlertQuestion): Promise<boolean> {
+    const keys = [question.title, question.text, question.placeholder, question.required, question.action, 'Cancel',
+      ...(question.extra ? [question.extra.text] : [])];
+    const t = await this.translate.get(keys).toPromise();
+    let busy = false;
+    const alert = await this.alertController.create({
+      cssClass: ['fb-alert', question.variant ?? 'fb-alert--lock'],
+      header: t[question.title],
+      message: t[question.text],
+      backdropDismiss: false,
+      inputs: [{
+        name: 'value',
+        type: question.type,
+        placeholder: t[question.placeholder],
+        attributes: { maxlength: question.maxlength, autocomplete: question.autocomplete, 'aria-label': t[question.placeholder] }
+      }],
+      buttons: [
+        {
+          text: t[question.action],
+          cssClass: 'fb-alert__primary',
+          handler: (data: { value?: string }) => {
+            if (!busy) {
+              busy = true;
+              answer((data?.value ?? '').trim()).finally(() => busy = false);
+            }
+            return false;
+          }
+        },
+        ...(question.extra ? [{
+          text: t[question.extra.text],
+          cssClass: 'fb-alert__secondary',
+          handler: () => { question.extra!.run(); return false; }
+        }] : []),
+        { text: t.Cancel, role: 'cancel', cssClass: 'fb-alert__ghost' }
+      ]
     });
+    const answer = async (value: string) => {
+      const error = value ? await question.submit(value) : question.required;
+      if (error === null) {
+        await alert.dismiss(undefined, 'done');
+        return;
+      }
+      alert.message = await this.translate.get(error).toPromise();
+      alert.classList.add('fb-alert--invalid');
+    };
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    return role === 'done';
+  }
+
+  /**
+   * User saved on this phone, or `null` if the password does not open it. As in Settings › Change password, the
+   * key can be the password or its SHA-256, depending on the version that saved it.
+   */
+  public async readStoredUser(secret: string): Promise<StoredUser | null> {
+    const saved = await this.secureStore.get<string>('user-hash');
+    for (const key of [secret, await CryptoService.sha256(secret)]) {
+      try {
+        const user = JSON.parse(await CryptoService.aesDecrypt(saved, key));
+        if (user?.username) {
+          return user;
+        }
+      } catch {
+        // Not this key.
+      }
+    }
+    return null;
   }
 
   public async showErrorMessage(title?: string, text?: string): Promise<any> {
     const message = text ? text : 'Can not proccess the request right now. Try again later';
-    const header = title ? title : 'Error';
-    return this.translate.get([title, message, 'Accept']).toPromise().then(async translate => {
+    const header = title ? title : 'Something went wrong';
+    return this.translate.get([header, message, 'Accept']).toPromise().then(async translate => {
       const alert = await this.alertController.create({
+        cssClass: 'fb-alert',
         header: translate[header],
         message: translate[message],
         buttons: [
-          translate.Accept
+          { text: translate.Accept, cssClass: 'fb-alert__primary' }
         ]
       });
       return await alert.present();
     });
   }
 
-  private getOSClass(): string {
-    return this.platform.is('ios') ? 'sc-ion-alert-ios' : 'sc-ion-alert-md';
+  /**
+   * Styled alert («fb-alert») with a primary action and an optional secondary one; resolves with the role of
+   * the button pressed ('primary' | 'secondary' | 'cancel' / 'backdrop').
+   */
+  public async showActionAlert(title: string, text: string, primary: string, secondary?: string, variant?: string): Promise<string | undefined> {
+    const keys = [title, text, primary, ...(secondary ? [secondary] : [])];
+    const t = await this.translate.get(keys).toPromise();
+    const alert = await this.alertController.create({
+      cssClass: variant ? ['fb-alert', variant] : 'fb-alert',
+      header: t[title],
+      message: t[text],
+      buttons: [
+        { text: t[primary], role: 'primary', cssClass: 'fb-alert__primary' },
+        ...(secondary ? [{ text: t[secondary], role: 'secondary', cssClass: 'fb-alert__secondary' }] : []),
+      ],
+    });
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    return role;
   }
 
   public getFormattedDate(): string {
-    return formatDate(new Date(), environment.dateFormat, environment.locale);
+    return formatDate(new Date(), environment.DATE_FORMAT, environment.LOCALE);
   }
 }

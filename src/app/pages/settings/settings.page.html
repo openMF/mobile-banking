@@ -1,26 +1,150 @@
-<app-header [svg]="true" [menu]="true" [title]="'Settings'" [img]="'/assets/header-icons/ajustes.png'"></app-header>
+<!--
+  Copyright since 2026 Mifos Initiative
 
-<ion-content>
-  <ion-list class="container-big">
-    <ion-item routerLink="change-password">
-      <ion-icon style="margin: 0px 15px 0 0px;" name="lock-closed-outline"></ion-icon>
-      <ion-label>
-        <h4 translate="Change Password"></h4>
-      </ion-label>
-    </ion-item>
-    <ion-item button routerLink="change-phone">
-      <ion-icon style="margin: 0px 15px 0 0px;" name="call-outline"></ion-icon>
-      <ion-label>
-        <h4 translate="Change Phone"></h4>
-      </ion-label>
-    </ion-item>
-    <ion-item button routerLink="change-email">
-      <ion-icon style="margin: 0px 15px 0 0px;" name="mail-outline"></ion-icon>
-      <ion-label>
-        <h4 translate="Change Email"></h4>
-      </ion-label>
-    </ion-item>
-  </ion-list>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<ion-content class="settings" [fullscreen]="true">
+
+  <!-- Brand hero + profile -->
+  <section class="hero" aria-labelledby="settings-title">
+    <div class="hero__ambient" aria-hidden="true">
+      <span class="hero__pattern"></span>
+      <span class="glow glow--gold"></span>
+      <span class="glow glow--green"></span>
+    </div>
+
+    <div class="hero__bar enter" style="--i: 0">
+      <ion-menu-button class="glass-button" [attr.aria-label]="'Main menu' | translate"></ion-menu-button>
+      <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+    </div>
+
+    <p class="hero__eyebrow enter" style="--i: 1">{{ 'Settings' | translate }}</p>
+    <h1 id="settings-title" class="hero__title enter" style="--i: 1">{{ 'Your account, your way' | translate }}</h1>
+
+    <div class="profile enter" style="--i: 2">
+      <span class="profile__avatar" aria-hidden="true">
+        <img *ngIf="hasPhoto; else noPhoto" alt="" [src]="avatarUrl" />
+        <ng-template #noPhoto><ion-icon name="person-outline"></ion-icon></ng-template>
+      </span>
+      <span class="profile__text">
+        <span class="profile__name">{{ displayName || ('Welcome' | translate) }}</span>
+        <span *ngIf="maskedPhone" class="profile__meta">{{ maskedPhone }}</span>
+      </span>
+    </div>
+  </section>
+
+  <main class="body">
+
+    <!-- Security -->
+    <section class="group" aria-labelledby="settings-security" appReveal>
+      <h2 id="settings-security" class="group__title">{{ 'Security' | translate }}</h2>
+      <div class="card">
+        <button type="button" class="row ion-activatable" routerLink="change-password">
+          <span class="row__icon" aria-hidden="true"><ion-icon name="lock-closed-outline"></ion-icon></span>
+          <span class="row__text">
+            <span class="row__label">{{ 'Change Password' | translate }}</span>
+            <span class="row__hint">{{ 'Update your sign-in password' | translate }}</span>
+          </span>
+          <ion-icon class="row__chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+        <button type="button" class="row ion-activatable" routerLink="transaction-pin">
+          <span class="row__icon" aria-hidden="true"><ion-icon name="keypad-outline"></ion-icon></span>
+          <span class="row__text">
+            <span class="row__label">{{ 'Transaction PIN' | translate }}</span>
+            <span class="row__hint">{{ 'Create, change or reset the PIN for your transfers' | translate }}</span>
+          </span>
+          <ion-icon class="row__chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+        <button type="button" class="row ion-activatable" routerLink="/soft-token">
+          <span class="row__icon" aria-hidden="true"><ion-icon name="key-outline"></ion-icon></span>
+          <span class="row__text">
+            <span class="row__label">{{ 'Dynamic key' | translate }}</span>
+            <span class="row__hint">{{ 'Authorize your operations in online banking' | translate }}</span>
+          </span>
+          <ion-icon class="row__chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </div>
+    </section>
+
+    <!-- Contact details -->
+    <section class="group" aria-labelledby="settings-contact" appReveal [appRevealDelay]="60">
+      <h2 id="settings-contact" class="group__title">{{ 'Contact details' | translate }}</h2>
+      <div class="card">
+        <button type="button" class="row ion-activatable" routerLink="change-phone">
+          <span class="row__icon" aria-hidden="true"><ion-icon name="call-outline"></ion-icon></span>
+          <span class="row__text">
+            <span class="row__label">{{ 'Change Phone' | translate }}</span>
+            <span class="row__hint">{{ maskedPhone || ('Mobile number for your account' | translate) }}</span>
+          </span>
+          <ion-icon class="row__chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+        <button type="button" class="row ion-activatable" routerLink="change-email">
+          <span class="row__icon" aria-hidden="true"><ion-icon name="mail-outline"></ion-icon></span>
+          <span class="row__text">
+            <span class="row__label">{{ 'Change Email' | translate }}</span>
+            <span class="row__hint">{{ maskedEmail || ('Email for notifications' | translate) }}</span>
+          </span>
+          <ion-icon class="row__chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </div>
+    </section>
+
+    <!-- Client profile -->
+    <section class="group" aria-labelledby="settings-profile" appReveal [appRevealDelay]="90">
+      <h2 id="settings-profile" class="group__title">{{ 'Client profile' | translate }}</h2>
+      <div class="card">
+        <button type="button" class="row ion-activatable" routerLink="transaction-profile">
+          <span class="row__icon" aria-hidden="true"><ion-icon name="stats-chart-outline"></ion-icon></span>
+          <span class="row__text">
+            <span class="row__label">{{ 'Update transaction profile' | translate }}</span>
+            <span class="row__hint">{{ 'Income, activity and operations you expect to do' | translate }}</span>
+          </span>
+          <ion-icon class="row__chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </div>
+    </section>
+
+    <!-- Preferences -->
+    <section class="group" aria-labelledby="settings-preferences" appReveal [appRevealDelay]="120">
+      <h2 id="settings-preferences" class="group__title">{{ 'Preferences' | translate }}</h2>
+      <div class="card">
+        <button type="button" class="row ion-activatable" (click)="chooseLanguage()">
+          <span class="row__icon" aria-hidden="true"><ion-icon name="language-outline"></ion-icon></span>
+          <span class="row__text">
+            <span class="row__label">{{ 'Language' | translate }}</span>
+            <span class="row__hint">{{ languageLabel }}</span>
+          </span>
+          <ion-icon class="row__chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </div>
+    </section>
+
+    <!-- Session -->
+    <section class="group" aria-labelledby="settings-session" appReveal [appRevealDelay]="180">
+      <h2 id="settings-session" class="group__title">{{ 'Session' | translate }}</h2>
+      <div class="card">
+        <button type="button" class="row row--danger ion-activatable" (click)="logout()">
+          <span class="row__icon" aria-hidden="true"><ion-icon name="log-out-outline"></ion-icon></span>
+          <span class="row__text">
+            <span class="row__label">{{ 'Sign off' | translate }}</span>
+            <span class="row__hint">{{ 'Close your session on this device' | translate }}</span>
+          </span>
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </div>
+    </section>
+
+    <p class="version" appReveal>{{ appName }} · {{ 'Version' | translate }} {{ appVersion }}</p>
+  </main>
+
 </ion-content>
-
-<app-footer></app-footer>

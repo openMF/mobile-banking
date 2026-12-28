@@ -1,0 +1,211 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<ion-content class="loan" [fullscreen]="true" [scrollEvents]="true"
+             (ionScrollStart)="barScrolling = true" (ionScrollEnd)="barScrolling = false">
+
+  <!-- Hero: balance due, progress, next payment, tabs -->
+  <section class="hero" aria-labelledby="loan-title">
+    <div class="hero__ambient" aria-hidden="true">
+      <span class="hero__pattern"></span>
+      <span class="glow glow--gold"></span>
+      <span class="glow glow--green"></span>
+    </div>
+
+    <div class="hero__bar enter" style="--i: 0">
+      <h1 id="loan-title" class="hero__title">{{ 'My loan' | translate }}</h1>
+      <button type="button" class="glass-icon" [attr.aria-label]="'Close' | translate" (click)="dismissModal()">
+        <ion-icon name="close" aria-hidden="true"></ion-icon>
+      </button>
+    </div>
+
+    <ng-container *ngIf="summary; else heroSkeleton">
+      <p class="hero__account enter" style="--i: 1">
+        <span *ngIf="summary.productName">{{ summary.productName }}</span>
+        <span *ngIf="summary.productName && summary.accountNo" aria-hidden="true">·</span>
+        <span *ngIf="summary.accountNo">{{ 'Acc.' | translate }} {{ summary.accountNo }}</span>
+      </p>
+
+      <div class="balance enter" style="--i: 2">
+        <div class="balance__text">
+          <p class="balance__label">{{ 'Balance due' | translate }}</p>
+          <p class="balance__amount">{{ summary.balance | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</p>
+          <p class="balance__paid">
+            {{ 'Paid so far' | translate }} {{ summary.paid | currency: 'MXN' : 'symbol-narrow' : '1.0-0' : 'en-US' }}
+            {{ 'of' | translate }} {{ summary.original | currency: 'MXN' : 'symbol-narrow' : '1.0-0' : 'en-US' }}
+          </p>
+        </div>
+
+        <!-- Progress ring -->
+        <div class="ring" role="img"
+             [attr.aria-label]="('Paid so far' | translate) + ' ' + (summary.progress | number: '1.0-1' : 'en-US') + '%'">
+          <svg viewBox="0 0 76 76" aria-hidden="true">
+            <defs>
+              <linearGradient id="ringGradient" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" style="stop-color: var(--brand-accent-pale)" />
+                <stop offset="100%" style="stop-color: var(--brand-accent-light)" />
+              </linearGradient>
+            </defs>
+            <circle class="ring__track" cx="38" cy="38" r="32" />
+            <circle class="ring__value" cx="38" cy="38" r="32"
+                    [attr.stroke-dasharray]="ringLength"
+                    [style.--ring-length]="ringLength"
+                    [style.stroke-dashoffset]="ringOffset" />
+          </svg>
+          <span class="ring__text">
+            <span class="ring__percent">{{ summary.progress | number: '1.0-1' : 'en-US' }}%</span>
+            <span class="ring__caption">{{ 'Paid so far' | translate }}</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="stats enter" style="--i: 3">
+        <div class="stat" [class.stat--alert]="next?.status === 'overdue'">
+          <span class="stat__label">{{ (next?.status === 'overdue' ? 'Overdue payment' : 'Next payment') | translate }}</span>
+          <ng-container *ngIf="next; else paidOff">
+            <span class="stat__value">{{ next.outstanding | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</span>
+            <span class="stat__meta">{{ next.dueDate | ldate: 'd MMM y' }}</span>
+          </ng-container>
+          <ng-template #paidOff>
+            <span class="stat__value">{{ 'Paid off' | translate }}</span>
+          </ng-template>
+        </div>
+        <div class="stat">
+          <span class="stat__label">{{ 'Installments' | translate }}</span>
+          <span class="stat__value">{{ summary.paidInstallments }} {{ 'of' | translate }} {{ summary.totalInstallments }}</span>
+          <span *ngIf="summary.maturityDate" class="stat__meta">{{ 'Ends' | translate }} {{ summary.maturityDate | ldate: 'MMM y' }}</span>
+        </div>
+      </div>
+
+      <!-- Tabs: glass switch with sliding highlight -->
+      <div class="tabs enter" style="--i: 4" role="tablist" [attr.aria-label]="'My loan' | translate" [style.--seg]="tabIndex">
+        <span class="tabs__thumb" aria-hidden="true"></span>
+        <button type="button" role="tab" class="tabs__option" [class.is-active]="tab === 'schedule'"
+                [attr.aria-selected]="tab === 'schedule'" (click)="onTabChange('schedule')">
+          <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>{{ 'Schedule' | translate }}
+        </button>
+        <button type="button" role="tab" class="tabs__option" [class.is-active]="tab === 'movements'"
+                [attr.aria-selected]="tab === 'movements'" (click)="onTabChange('movements')">
+          <ion-icon name="receipt-outline" aria-hidden="true"></ion-icon>{{ 'Movements' | translate }}
+        </button>
+      </div>
+    </ng-container>
+
+    <ng-template #heroSkeleton>
+      <div *ngIf="isLoading" class="hero__skeleton" aria-hidden="true">
+        <span style="width: 55%"></span>
+        <span style="width: 62%; height: 30px"></span>
+        <span style="width: 100%; height: 64px; border-radius: 16px"></span>
+      </div>
+    </ng-template>
+  </section>
+
+  <main class="sheet">
+
+    <!-- Payment schedule -->
+    <ng-container *ngIf="summary && tab === 'schedule'">
+      <div *ngIf="paidCount > 0 && paidCount < summary.totalInstallments" class="paid-toggle">
+        <button type="button" [attr.aria-expanded]="showPaid" (click)="togglePaid()">
+          <span class="paid-toggle__icon" aria-hidden="true">
+            <ion-icon [name]="showPaid ? 'chevron-up' : 'checkmark-done'"></ion-icon>
+          </span>
+          {{ (showPaid ? 'Hide paid installments' : (paidCount === 1 ? 'Show 1 paid installment' : 'Show paid installments')) | translate: { value: paidCount } }}
+        </button>
+      </div>
+
+      <section *ngFor="let group of years; trackBy: trackByYear" class="group">
+        <h2 class="group__title">{{ group.year || '—' }}</h2>
+        <ul class="list">
+          <li *ngFor="let i of group.items; trackBy: trackByInstallment; let idx = index" class="installment"
+              appReveal
+              [class.installment--next]="next && i.number === next.number" [appRevealDelay]="(idx % 8) * 45">
+            <span class="installment__no" aria-hidden="true">{{ i.number }}</span>
+            <div class="installment__text">
+              <span class="installment__date">
+                {{ i.dueDate | ldate: 'd MMM y' }}
+                <span *ngIf="next && i.number === next.number" class="installment__tag">{{ 'Next' | translate }}</span>
+              </span>
+              <span class="installment__meta">
+                <ng-container *ngIf="i.status === 'partial' || i.status === 'overdue'; else balanceMeta">
+                  {{ 'Remaining' | translate }} {{ i.outstanding | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}
+                </ng-container>
+                <ng-template #balanceMeta>
+                  <ng-container *ngIf="i.balanceAfter !== null">{{ 'Balance' | translate }} {{ i.balanceAfter | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</ng-container>
+                </ng-template>
+              </span>
+            </div>
+            <div class="installment__end">
+              <span class="installment__amount">{{ i.amount | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</span>
+              <span class="chip" [ngClass]="'chip--' + i.status">{{ ('Installment ' + i.status) | translate }}</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <div *ngIf="years.length === 0" class="state">
+        <span class="state__icon" aria-hidden="true"><ion-icon name="calendar-outline"></ion-icon></span>
+        <p class="state__title">{{ 'No payment schedule' | translate }}</p>
+      </div>
+    </ng-container>
+
+    <!-- Movements -->
+    <ng-container *ngIf="summary && tab === 'movements'">
+      <ul *ngIf="transactions.length > 0; else noMovements" class="list list--padded">
+        <li *ngFor="let t of transactions; trackBy: trackByTransaction; let idx = index" class="movement"
+            appReveal [appRevealDelay]="(idx % 8) * 45">
+          <span class="movement__icon" aria-hidden="true" [class.movement__icon--repayment]="t.isRepayment">
+            <ion-icon [name]="t.isRepayment ? 'checkmark' : 'cash-outline'"></ion-icon>
+          </span>
+          <div class="movement__text">
+            <span class="movement__label">{{ t.label | translate }}</span>
+            <span class="movement__meta">
+              {{ t.date | ldate: 'd MMM y' }}<ng-container *ngIf="t.balanceAfter !== null"> · {{ 'Balance' | translate }} {{ t.balanceAfter | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</ng-container>
+            </span>
+          </div>
+          <span class="movement__amount" [class.movement__amount--repayment]="t.isRepayment">
+            {{ t.amount | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}
+          </span>
+        </li>
+      </ul>
+      <ng-template #noMovements>
+        <div class="state">
+          <span class="state__icon" aria-hidden="true"><ion-icon name="receipt-outline"></ion-icon></span>
+          <p class="state__title">{{ 'No movements' | translate }}</p>
+        </div>
+      </ng-template>
+    </ng-container>
+
+    <!-- Loading -->
+    <ul *ngIf="isLoading" class="list list--padded" aria-hidden="true">
+      <li *ngFor="let i of [1, 2, 3, 4, 5]" class="movement">
+        <ion-skeleton-text animated class="movement__icon"></ion-skeleton-text>
+        <div class="movement__text">
+          <ion-skeleton-text animated style="width: 55%; height: 12px"></ion-skeleton-text>
+          <ion-skeleton-text animated style="width: 38%; height: 10px"></ion-skeleton-text>
+        </div>
+        <ion-skeleton-text animated style="width: 64px; height: 12px"></ion-skeleton-text>
+      </li>
+    </ul>
+
+    <!-- Error -->
+    <div *ngIf="!isLoading && hasError" class="state">
+      <span class="state__icon" aria-hidden="true"><ion-icon name="cloud-offline-outline"></ion-icon></span>
+      <p class="state__title">{{ 'Loan details could not be loaded.' | translate }}</p>
+      <button type="button" class="state__retry ion-activatable" (click)="retry()">
+        <ion-icon name="refresh" aria-hidden="true"></ion-icon>{{ 'Try again' | translate }}
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+    </div>
+  </main>
+
+</ion-content>
+
+<!-- Same bottom bar as Home, on both tabs (Calendario and Movimientos), so it does not come and go with the tab.
+     The loan belongs to Home: Home closes this sheet, Search goes back and opens the search. -->
+<app-bottom-bar active="home" [inModal]="true" [scrolling]="barScrolling"
+                (homeTap)="dismissModal()" (searchTap)="openSearch()"></app-bottom-bar>

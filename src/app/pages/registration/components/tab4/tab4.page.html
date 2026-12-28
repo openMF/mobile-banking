@@ -1,119 +1,150 @@
-<app-header [svg]="true" [menu]="false" [backButton]="true" [defaultHref]="'/registration/tab1'" [title]="'Register'">
-</app-header>
+<!--
+  Copyright since 2026 Mifos Initiative
 
-<ion-content>
-  <ion-card>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
 
-    <ion-card-content>
+<ion-content class="signup" [fullscreen]="true">
+  <div class="signup__page">
 
-      <div style="width: 45%; margin: 0 auto;">
-        <div style="position: relative;text-align: center; ">
-          <div style="width: 100px; height: 100px; margin: auto;">
-            <img style="border-radius: 50%;" id="img-user" [src]="imageUrl || '/assets/header-icons/registro.png'">
+    <!-- Brand hero (same system as step 1) -->
+    <section class="hero" aria-labelledby="tab4-title">
+      <div class="hero__ambient" aria-hidden="true">
+        <span class="hero__pattern"></span>
+        <span class="glow glow--gold"></span>
+        <span class="glow glow--green"></span>
+      </div>
+
+      <div class="hero__content">
+        <div class="hero__top reveal" style="--i: 0">
+          <ion-buttons class="hero__back">
+            <ion-back-button defaultHref="/registration/client/tab3" text="" icon="arrow-back" [attr.aria-label]="'Back' | translate"></ion-back-button>
+          </ion-buttons>
+          <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+        </div>
+
+        <span class="hero__badge reveal" style="--i: 1">
+          <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+          {{ 'Step 2 of 2' | translate }}
+        </span>
+
+        <h1 id="tab4-title" class="hero__title reveal" style="--i: 2">{{ 'Confirm your identity' | translate }}</h1>
+        <p class="hero__lead reveal" style="--i: 3">{{ 'Verify your identity and create your password to activate your mobile banking.' | translate }}</p>
+      </div>
+    </section>
+
+    <!-- Sheet -->
+    <main class="sheet reveal-sheet">
+
+      <ol class="steps reveal" style="--i: 4" [attr.aria-label]="'Registration' | translate">
+        <li class="steps__item is-done">
+          <span class="steps__dot"><ion-icon name="checkmark" aria-hidden="true"></ion-icon><span class="sr-only">{{ 'Completed' | translate }}</span></span>
+          <span class="steps__label">{{ 'Find your profile' | translate }}</span>
+        </li>
+        <li class="steps__line is-done" aria-hidden="true"></li>
+        <li class="steps__item is-current" aria-current="step">
+          <span class="steps__dot">2</span>
+          <span class="steps__label">{{ 'Verification' | translate }}</span>
+        </li>
+      </ol>
+
+      <p *ngIf="maskedName" class="profile reveal" style="--i: 5">
+        <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>
+        <span>{{ 'Details confirmed:' | translate }} <strong>{{ maskedName }}</strong></span>
+      </p>
+
+      <!-- Remote identification (CNBV / SOFIPO): biometric consent → official ID → liveness check + face match.
+           Everything stays in memory and is stored in Fineract right after the user is created. -->
+      <div class="kyc reveal" style="--i: 5">
+        <app-kyc-consent></app-kyc-consent>
+        <app-id-document-capture></app-id-document-capture>
+        <app-liveness-card></app-liveness-card>
+      </div>
+
+      <form class="form" novalidate [formGroup]="form" (ngSubmit)="register()">
+
+        <fieldset class="group reveal" style="--i: 6">
+          <legend class="group__title">{{ 'Your access' | translate }}</legend>
+
+          <p *ngIf="!usernameRequired" class="username">
+            <ion-icon name="phone-portrait-outline" aria-hidden="true"></ion-icon>
+            <span>{{ 'Your username will be your mobile number on file' | translate }} <strong>{{ maskedUsername }}</strong>.</span>
+          </p>
+
+          <div *ngIf="usernameRequired" class="field">
+            <ion-input mode="md" fill="outline" labelPlacement="floating"
+                       formControlName="username" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national"
+                       enterkeyhint="next" [label]="'Mobile number' | translate"
+                       [helperText]="'We do not have a mobile number on file: it will be your username.' | translate">
+              <ion-icon slot="start" name="phone-portrait-outline" aria-hidden="true"></ion-icon>
+            </ion-input>
+            <app-input-error [control]="form.controls.username"></app-input-error>
           </div>
-          <canvas id="overlay"></canvas>
-        </div>
-      </div>
 
-      <div [ngSwitch]="facesDetected">
-        <div *ngSwitchCase="-1">
-          <p style="text-align: center;" translate="Detecting face..."></p>
-        </div>
-        <div *ngSwitchCase="0">
-          <p style="text-align: center; color: #EB445A; max-width: 250px; margin: auto;" translate="No face was detected*"></p>
-        </div>
-        <div *ngSwitchCase="1">
-          <p style="text-align: center; color: #285D4D; max-width: 250px; margin: auto;" translate="A face was detected correctly*"></p>
-        </div>
-        <div *ngSwitchCase="null">
-          <p style="text-align: center; max-width: 250px; margin: auto;" translate="Take a selfie*"></p>
-        </div>
-        <div *ngSwitchDefault>
-          <p style="text-align: center; color: rgb(219, 164, 0); max-width: 250px; margin: auto;"
-            translate="Only one face should appear in the selfie*"></p>
-        </div>
-      </div>
+          <div class="field">
+            <ion-input mode="md" fill="outline" labelPlacement="floating"
+                       formControlName="password" type="password"
+                       autocomplete="new-password" enterkeyhint="next" [label]="'Password' | translate" [maxlength]="PASSWORD_MAX_LENGTH">
+              <ion-icon slot="start" name="lock-closed-outline" aria-hidden="true"></ion-icon>
+              <ion-input-password-toggle slot="end" color="medium"></ion-input-password-toggle>
+            </ion-input>
+          </div>
+          <div class="field">
+            <ion-input mode="md" fill="outline" labelPlacement="floating"
+                       formControlName="confirmPassword" type="password"
+                       autocomplete="new-password" enterkeyhint="done" [label]="'Confirm Password' | translate" [maxlength]="PASSWORD_MAX_LENGTH">
+              <ion-icon slot="start" name="lock-closed-outline" aria-hidden="true"></ion-icon>
+              <ion-input-password-toggle slot="end" color="medium"></ion-input-password-toggle>
+            </ion-input>
+          </div>
 
-      <ion-fab horizontal="end" edge>
-        <ion-fab-button style="position: relative;top: -30px;" (click)="takePhoto()" color="primary" size="medium">
-          <ion-icon style="margin: 0; font-size: 26px;" src="./assets/icon/interface.svg"></ion-icon>
-          <ion-ripple-effect></ion-ripple-effect>
-        </ion-fab-button>
-      </ion-fab>
-
-      <form class="container-small" [formGroup]="registerForm">
-        <ion-list>
-          <ion-item>
-            <ion-icon name="person-circle-outline"></ion-icon>
-            <ion-input (input)="toOnlyRegex('uniqueId', '[^0-9a-zA-ZñÑ]')" type="text" maxlength="18" placeholder="{{ 'CURP' | translate }}" formControlName="uniqueId" clearInput></ion-input>
-          </ion-item>
-          <app-input-error [control]="registerForm.controls.uniqueId"></app-input-error>
-
-          <ion-item>
-            <ion-icon name="person-circle-outline"></ion-icon>
-          <ion-input (input)="toOnlyRegex('rfc', '[^0-9a-zA-ZñÑ]')" type="text" maxlength="13" placeholder="{{ 'RFC' | translate }}" formControlName="rfc" clearInput></ion-input>
-          </ion-item>
-          <app-input-error [control]="registerForm.controls.rfc"></app-input-error>
-
-          <ion-item>
-            <ion-label position="stacked">{{ 'Birthdate' | translate }}
-            </ion-label>
-            <ion-input type="date" formControlName="dateOfBirth" clearInput></ion-input>
-          </ion-item>
-          <app-input-error [control]="registerForm.controls.dateOfBirth"></app-input-error>
-
-          <ion-item lines="none">
-            <ion-label position="stacked"><strong>{{ 'Official Identification' | translate }}</strong><ion-text color="danger">*</ion-text>
-            </ion-label>
-            <ion-label class="space" position="stacked"><strong>{{ 'INE/IFE' | translate }}</strong></ion-label>
-          </ion-item>
-          <ion-item>
-            <ion-icon name="browsers-outline"></ion-icon>
-            <ion-input  (input)="toOnlyRegex('numberIne', '[^0-9]')" maxlength="13" placeholder="{{ 'Number' | translate }}" formControlName="numberIne"
-              clearInput></ion-input>
-          </ion-item>
-          <app-input-error [control]="registerForm.controls.numberIne"></app-input-error>
-          <ion-item>
-            <ion-icon name="browsers-outline"></ion-icon>
-            <ion-input (input)="toOnlyRegex('yearIne', '[^0-9]')" maxlength="4" placeholder="{{ 'Registration year' | translate }}" formControlName="yearIne"
-              clearInput></ion-input>
-          </ion-item>
-          <app-input-error [control]="registerForm.controls.yearIne"></app-input-error>
-          <ion-item>
-            <ion-icon name="browsers-outline"></ion-icon>
-            <ion-input (input)="toOnlyRegex('issueNumber', '[^0-9]')" maxlength="2" placeholder="{{ 'Issue number' | translate }}" formControlName="issueNumber"
-              clearInput></ion-input>
-          </ion-item>
-          <app-input-error [control]="registerForm.controls.issueNumber"></app-input-error>
-          <ion-item>
-            <ion-icon name="browsers-outline"></ion-icon>
-            <ion-input (input)="toOnlyRegex('electorKey', '[^0-9a-zA-ZñÑ]')" maxlength="18" placeholder="{{ 'Elector key' | translate }}" formControlName="electorKey"
-              clearInput></ion-input>
-          </ion-item>
-          <app-input-error [control]="registerForm.controls.electorKey"></app-input-error>
-
-
-        </ion-list>
+          <!-- Live warnings: the global password policy (same rules the form and the server enforce) -->
+          <app-password-policy [value]="passwordValue" [confirm]="confirmValue"></app-password-policy>
+        </fieldset>
       </form>
 
-    </ion-card-content>
+      <!-- Terms: the checkbox unlocks only after reading the whole document -->
+      <div class="consent reveal" style="--i: 8" [class.is-checked]="acceptTermsConditions" [class.is-locked]="!termsRead">
+        <ion-checkbox mode="md" labelPlacement="end" justify="start" [disabled]="!termsRead" [(ngModel)]="acceptTermsConditions">
+          <span class="consent__text">{{ 'I accept the Terms and Conditions' | translate }}</span>
+        </ion-checkbox>
+        <div class="consent__foot">
+          <span *ngIf="!termsRead; else readTag" class="consent__hint">
+            <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+            {{ 'Read them to the end to be able to accept them.' | translate }}
+          </span>
+          <ng-template #readTag>
+            <span class="consent__read"><ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>{{ 'Terms read' | translate }}</span>
+          </ng-template>
+          <a class="consent__open" [routerLink]="['/information-text']" [queryParams]="{backUrl: '/registration/client/tab4'}">
+            <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
+            {{ (termsRead ? 'View terms' : 'Read terms') | translate }}
+          </a>
+        </div>
+      </div>
 
+      <button type="button" class="cta ion-activatable reveal" style="--i: 9" [disabled]="!canRegister" (click)="register()">
+        <span class="cta__shine" aria-hidden="true"></span>
+        <ion-spinner *ngIf="waiting" class="cta__spinner" name="crescent" aria-hidden="true"></ion-spinner>
+        <span class="cta__label">{{ 'Activate mobile banking' | translate }}</span>
+        <ion-icon *ngIf="!waiting" class="cta__arrow" name="arrow-forward" aria-hidden="true"></ion-icon>
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+      <p *ngIf="!waiting && !canRegister" class="cta__hint reveal" style="--i: 9">
+        {{ (kyc.dataMismatches.length ? 'Your CURP or date of birth does not match your ID. Check that it is your own ID.' : 'Complete your identity check, create your password and accept the terms to continue.') | translate }}
+      </p>
 
-  </ion-card>
+      <p class="cancel reveal" style="--i: 10">
+        <a class="link" routerDirection="back" [routerLink]="['/login']">{{ 'Cancel' | translate }}</a>
+      </p>
 
-  <br>
+      <footer class="trust reveal" style="--i: 11">
+        <ion-icon name="lock-closed" aria-hidden="true"></ion-icon>
+        <span>{{ 'Your information travels encrypted and protected.' | translate }}</span>
+      </footer>
+    </main>
 
-  <div class="ion-padding">
-    <div style="text-align: center;margin: 0.9rem auto;font-size: small;">
-      <span>Aceptar </span> <a style="text-decoration: none; margin-right: 0.5rem;" [routerLink]="['/information-text']" [queryParams]="{backUrl: '/registration/client/tab2'}">Términos y Condiciones</a>  
-      <ion-checkbox style="vertical-align: bottom;" [(ngModel)]="acceptTermsConditions" color="tertiary" slot="end"></ion-checkbox>
-    </div>
-    <ion-button type="button" style="margin-top: 0.6rem;" (click)="register()" [disabled]="registerForm.invalid || waiting || !acceptTermsConditions"
-      expand="block" color="primary">{{ 'To Register' | translate }}</ion-button>
-    <ion-button [routerLink]="['/login']" style="margin-top: 0.6rem;" routerDirection="backward" expand="block" color="medium">
-      {{ 'Cancel' | translate }}</ion-button>
   </div>
-
 </ion-content>
-
-<app-footer></app-footer>

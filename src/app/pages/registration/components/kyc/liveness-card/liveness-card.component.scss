@@ -1,0 +1,119 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+@use 'brand' as brand;
+@use '../kyc-card' as kyc;
+
+:host { display: block; }
+
+.live-card {
+  @include kyc.card;
+
+  &.is-locked { @include kyc.locked; }
+}
+
+.live-card__head { @include kyc.head; }
+.live-card__eyebrow { @include kyc.eyebrow; }
+.num { @include kyc.step-number; }
+.chip--ok { @include kyc.chip(brand.$tint, brand.$success); }
+.chip--lock { @include kyc.chip(brand.$chip-neutral, brand.$text-muted); }
+
+.live-card__body {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.live-card__avatar {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin: 4px;
+  border: 2px dashed brand.$accent-light;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #ffffff 0%, brand.$tint 70%);
+
+  &.has-photo {
+    border: 3px solid brand.$success;
+    background: #ffffff;
+  }
+
+  // The selfie fills the circle exactly (portrait photo cropped to a square, face kept in view),
+  // with a thin white gap inside the ring; the badge stays on the edge.
+  img {
+    position: absolute;
+    inset: 3px;
+    width: calc(100% - 6px);
+    height: calc(100% - 6px);
+    max-width: none;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: 50% 35%;
+  }
+
+  svg { width: 64%; }
+
+  .oval { fill: rgba(brand.$primary, 0.08); stroke: brand.$primary; stroke-width: 2.4; }
+  .scan { fill: none; stroke: brand.$accent; stroke-width: 3; stroke-linecap: round; }
+
+  .badge {
+    position: absolute;
+    right: -4px;
+    bottom: -2px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    background: linear-gradient(145deg, brand.$success-light, brand.$success);
+    color: #ffffff;
+
+    ion-icon { font-size: 16px; }
+  }
+}
+
+.live-card__status { flex: 1 1 auto; min-width: 0; }
+.live-card__title { @include kyc.title; }
+.live-card__title--ok { color: brand.$success; }
+.live-card__title--bad { color: brand.$danger; }
+.live-card__text { @include kyc.text; margin-bottom: 8px; }
+
+.match {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 8px;
+  font-size: 0.8125rem;
+
+  ion-icon { flex: 0 0 auto; font-size: 18px; }
+  ion-spinner { width: 16px; height: 16px; color: brand.$primary; }
+  strong { font-weight: 800; }
+
+  &--accept { color: brand.$success; }
+  &--review { color: brand.$warning-dark; }
+  &--retry, &--no-face { color: brand.$danger; }
+}
+
+.live-card__action {
+  @include kyc.outline-button;
+  margin-top: 4px;
+
+  &.solid { @include kyc.solid-button; }
+}
+
+@media (max-width: 359px) {
+  .live-card__body {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+}

@@ -1,24 +1,112 @@
-<app-header [svg]="true" [menu]="true" [backButton]="true" [defaultHref]="'login'" [title]="'Register'"
-  [img]="'/assets/header-icons/registro.png'"></app-header>
+<!--
+  Copyright since 2026 Mifos Initiative
 
-<ion-content>
-  <div class="container-small">
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
 
-    <ion-button color="primary" [routerLink]="['/registration/client/tab1']">
-      <ion-icon name="person-outline"></ion-icon>
-      <ion-label> <p> {{ 'I am already a bank client' | translate }} </p> </ion-label>
-    </ion-button>
-    <ion-button color="primary" [routerLink]="['/registration/client/tab3']">
-      <ion-icon name="person-outline"></ion-icon>
-      <ion-label> <p> {{ 'I am not already a bank client' | translate }} </p> </ion-label>
-    </ion-button>
-    <!-- <ion-button color="primary" [routerLink]="['/registration/social-program/tab1']">
-      <ion-icon name="people-outline"></ion-icon>
-      <ion-label> <p> {{ 'I am a beneficiary of a social program' | translate }} </p> </ion-label>
-    </ion-button>
-    <ion-button color="primary">
-      <ion-icon name="document-text-outline"></ion-icon>
-      <ion-label> <p> {{ 'I want to be client' | translate }} </p> </ion-label>
-    </ion-button> -->
+<ion-content class="signup" [fullscreen]="true">
+  <div class="signup__page">
+
+    <!-- Brand hero -->
+    <section class="hero" aria-labelledby="signup-title">
+      <div class="hero__ambient" aria-hidden="true">
+        <span class="hero__pattern"></span>
+        <span class="glow glow--gold"></span>
+        <span class="glow glow--green"></span>
+      </div>
+
+      <div class="hero__content">
+        <div class="hero__top reveal" style="--i: 0">
+          <ion-buttons class="hero__back">
+            <ion-back-button defaultHref="/login" text="" icon="arrow-back" [attr.aria-label]="'Back' | translate"></ion-back-button>
+          </ion-buttons>
+          <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+        </div>
+
+        <span class="hero__badge reveal" style="--i: 1">
+          <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+          {{ 'Secure registration' | translate }}
+        </span>
+
+        <h1 id="signup-title" class="hero__title reveal" style="--i: 2">{{ 'Open your mobile banking' | translate }}</h1>
+        <p class="hero__lead reveal" style="--i: 3">{{ 'Choose the option that describes you. It only takes 2 steps.' | translate }}</p>
+      </div>
+    </section>
+
+    <!-- Sheet -->
+    <main class="sheet reveal-sheet">
+      <section *ngIf="pending" class="pending reveal" style="--i: 4" role="status">
+        <span class="pending__icon" aria-hidden="true"><ion-icon name="mail-unread-outline"></ion-icon></span>
+        <span class="pending__text">
+          <strong>{{ 'Your account is waiting for activation' | translate }}</strong>
+          <span>{{ 'Enter the 6-digit code we sent to' | translate }} {{ pending.maskedEmail }}.</span>
+        </span>
+        <button type="button" class="pending__cta" [disabled]="activating" (click)="activatePending()">{{ 'Enter code' | translate }}</button>
+      </section>
+
+      <nav class="options" [attr.aria-label]="'Registration' | translate">
+
+        <a class="option ion-activatable reveal" style="--i: 4" [routerLink]="['/registration/client/tab1']">
+          <span class="option__icon" aria-hidden="true"><ion-icon name="person-circle-outline"></ion-icon></span>
+          <span class="option__text">
+            <span class="option__title">{{ 'People' | translate }}</span>
+            <span class="option__desc">{{ 'Register with your CURP and your INE voter card or Passport details.' | translate }}</span>
+            <span class="option__tags">
+              <span class="tag">{{ '2 steps' | translate }}</span>
+              <span class="tag">INE</span>
+              <span class="tag">{{ 'Passport' | translate }}</span>
+            </span>
+          </span>
+          <ion-icon class="option__chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </a>
+
+        <a class="option ion-activatable reveal" style="--i: 5" [routerLink]="['/registration/company/step1']">
+          <span class="option__icon option__icon--company" aria-hidden="true"><ion-icon name="business-outline"></ion-icon></span>
+          <span class="option__text">
+            <span class="option__title">{{ 'Companies' | translate }}</span>
+            <span class="option__desc">{{ 'Register your company with its RFC, the ID of the legal representative and the company documents.' | translate }}</span>
+            <span class="option__tags">
+              <span class="tag">{{ '2 steps' | translate }}</span>
+              <span class="tag">RFC</span>
+              <span class="tag">{{ 'Passport' | translate }}</span>
+              <span class="tag">INE</span>
+              <span class="tag">{{ 'Company Documents' | translate }}</span>
+            </span>
+          </span>
+          <ion-icon class="option__chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </a>
+
+        <a class="option ion-activatable reveal" style="--i: 6" [routerLink]="['/registration/client/tab3']">
+          <span class="option__icon option__icon--new" aria-hidden="true"><ion-icon name="person-add-outline"></ion-icon></span>
+          <span class="option__text">
+            <span class="option__title">{{ "I'm already a client" | translate }}</span>
+            <span class="option__desc">{{ 'Activate your mobile banking with your ID and your client number.' | translate }}</span>
+            <span class="option__tags">
+              <span class="tag">{{ '2 steps' | translate }}</span>
+              <span class="tag">CURP</span>
+              <span class="tag">RFC</span>
+              <span class="tag">{{ 'Client number' | translate }}</span>
+            </span>
+          </span>
+          <ion-icon class="option__chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </a>
+      </nav>
+
+      <p class="signin reveal" style="--i: 7">
+        <span>{{ 'Already have access?' | translate }}</span>
+        <a class="link" routerDirection="back" [routerLink]="['/login']">{{ 'Sign in now' | translate }}</a>
+      </p>
+
+      <footer class="trust reveal" style="--i: 8">
+        <ion-icon name="lock-closed" aria-hidden="true"></ion-icon>
+        <span>{{ 'Your information travels encrypted and protected.' | translate }}</span>
+      </footer>
+    </main>
+
   </div>
 </ion-content>

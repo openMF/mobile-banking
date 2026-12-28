@@ -1,71 +1,191 @@
-<!-- <ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button color="secondary"></ion-back-button>
-    </ion-buttons>
-    <ion-title color="secondary" translate>Notifications</ion-title>
-  </ion-toolbar>
-</ion-header> -->
+<!--
+  Copyright since 2026 Mifos Initiative
 
-<app-header [svg]="true" [menu]="true" [backButtonEnd]="true" [title]="'Notifications'"
-  [img]="'/assets/header-icons/notificaciones.png'"></app-header>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
 
-<ion-content>
-  <!-- List of Text Items -->
-  <ion-list class="container">
-    <ion-item>
-      <ion-avatar slot="start">
-        <ion-icon style="margin-top: 7px;color: red; font-size: x-large;" src="assets/icon/logout.svg"></ion-icon>
-      </ion-avatar>
-      <ion-label>
-        <!-- <h3></h3> -->
-        <ion-grid>
-          <ion-row>
-            <ion-col style="text-align: start;">
-              <h3> <b>Tipo:</b> Movimiento</h3>
-            </ion-col>
-            <ion-col style="text-align: end;">
-              <h3> <b>Cuenta:</b> 00453677</h3>
-            </ion-col>
-          </ion-row>
-          <ion-row class="margin-row">
-            <ion-col style="text-align: start;">
-              <h5 style="font-size: x-small; color: grey;">Realizó una transferencia por $5,000.00</h5>
-            </ion-col>
-            <ion-col style="text-align: end;">
-              <h5 style="font-size: x-small;font-weight: bold;">15/03/2020</h5>
-            </ion-col>
-          </ion-row>
-        </ion-grid>
-      </ion-label>
-    </ion-item>
-    <ion-item>
-      <ion-avatar slot="start">
-        <ion-icon style="margin-top: 7px;color: green; font-size: x-large;" src="assets/icon/login.svg"></ion-icon>
-      </ion-avatar>
-      <ion-label>
-        <ion-grid>
-          <ion-row>
-            <ion-col style="text-align: start;">
-              <h3> <b>Tipo:</b> Movimiento</h3>
-            </ion-col>
-            <ion-col style="text-align: end;">
-              <h3> <b>Cuenta:</b> 00483490</h3>
-            </ion-col>
-          </ion-row>
-          <ion-row class="margin-row">
-            <ion-col style="text-align: start;">
-              <h5 style="font-size: x-small; color: grey;">Recibio una transferencia de $1,550.00</h5>
-            </ion-col>
-            <ion-col style="text-align: end;">
-              <h5 style="font-size: x-small;font-weight: bold;">07/03/2020</h5>
-            </ion-col>
-          </ion-row>
-        </ion-grid>
-      </ion-label>
-    </ion-item>
-  </ion-list>
+<ion-content class="activity" [fullscreen]="true" [scrollEvents]="true"
+             (ionScrollStart)="barScrolling = true" (ionScrollEnd)="barScrolling = false">
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- Brand hero: same family as Inicio / Transferir / Ayuda (pattern, glows, glass button, logo) -->
+  <section class="hero" aria-labelledby="activity-title">
+    <div class="hero__ambient" aria-hidden="true">
+      <span class="hero__pattern"></span>
+      <span class="glow glow--gold"></span>
+      <span class="glow glow--green"></span>
+    </div>
+    <div class="hero__bar enter" style="--i: 0">
+      <ion-menu-button class="glass-button" [attr.aria-label]="'Main menu' | translate"></ion-menu-button>
+      <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+    </div>
+    <h1 id="activity-title" class="hero__title enter" style="--i: 1">{{ 'Activity' | translate }}</h1>
+    <p class="hero__lead enter" style="--i: 2">{{ 'Check the sign-ins and changes in your account.' | translate }}</p>
+  </section>
+
+  <!-- Filters: all of them always in view (no sideways scroll); the panel stays at the top while the list scrolls -->
+  <div #filtersStart class="filters-start" aria-hidden="true"></div>
+  <div #filtersBar class="filters" [class.filters--stuck]="filtersStuck">
+    <div class="filters__panel enter" style="--i: 3" role="group" [attr.aria-label]="'Filter activity' | translate">
+      <button *ngFor="let f of filters; trackBy: trackByFilter" type="button" class="option ion-activatable"
+              [class.option--on]="f.id === filter.id" [attr.aria-pressed]="f.id === filter.id" (click)="select(f)">
+        <ion-icon class="option__icon" [name]="f.icon" aria-hidden="true"></ion-icon>
+        <span class="option__label">{{ f.label | translate }}</span>
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+    </div>
+  </div>
+
+  <div class="body">
+    <section class="feed" [attr.aria-label]="'Activity' | translate" [attr.aria-busy]="state === 'loading'">
+
+      <!-- Loading -->
+      <div *ngIf="state === 'loading'" class="skeleton" aria-hidden="true">
+        <span class="skeleton__day"></span>
+        <div class="group">
+          <div *ngFor="let s of skeleton" class="skeleton__row">
+            <span class="skeleton__tile"></span>
+            <span class="skeleton__lines"><i></i><i></i></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Could not load: inside the page, the session stays open -->
+      <app-state-message *ngIf="state === 'error'"
+                         tone="error"
+                         title="We could not load your activity"
+                         message="Your session is still active. Check your connection and try again in a moment."
+                         primaryLabel="Try again"
+                         (primary)="load()"></app-state-message>
+
+      <ng-container *ngIf="state === 'ready'">
+        <app-state-message *ngIf="refreshFailed"
+                           class="feed__notice"
+                           layout="inline"
+                           tone="warning"
+                           title="We could not update your activity"
+                           message="You are seeing the last information we received. Pull down to try again."></app-state-message>
+
+        <!-- Nothing yet -->
+        <div *ngIf="days.length === 0" class="empty" role="status">
+          <span class="empty__icon" aria-hidden="true">
+            <ion-icon [name]="filter.id === 'review' ? 'shield-checkmark-outline' : 'time-outline'"></ion-icon>
+          </span>
+          <p class="empty__title">{{ (filter.id === 'review' ? 'Nothing to review' : 'No activity yet') | translate }}</p>
+          <p class="empty__text">
+            {{ (filter.id === 'review' ? 'We found no failed attempts or new devices.' : 'Your sign-ins, transfers and changes will appear here.') | translate }}
+          </p>
+          <button *ngIf="filter.id !== 'all'" type="button" class="pill ion-activatable" (click)="showAll()">
+            {{ 'See all activity' | translate }}
+            <ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </div>
+
+        <!-- Entries by day -->
+        <div *ngFor="let day of days; trackBy: trackByDay" class="day">
+          <h2 class="day__title">
+            <ng-container *ngIf="dayLabel(day) as label; else fullDate">{{ label | translate }}</ng-container>
+            <ng-template #fullDate>{{ (day.date | ldate: dayFormat(day)) || ('Date not available' | translate) }}</ng-template>
+          </h2>
+
+          <ul class="group">
+            <li *ngFor="let item of day.items; trackBy: trackById" class="entry"
+                [class.entry--open]="openId === item.id" [class.entry--alert]="item.tone === 'alert'" [class.entry--positive]="item.tone === 'positive'">
+              <button type="button" class="entry__row ion-activatable" [id]="'activity-' + item.id"
+                      [attr.aria-expanded]="openId === item.id" [attr.aria-controls]="'activity-detail-' + item.id" (click)="toggle(item)">
+                <span class="entry__tile" aria-hidden="true"><ion-icon [name]="item.icon"></ion-icon></span>
+                <span class="entry__text">
+                  <span class="entry__title">{{ item.title | translate }}</span>
+                  <span *ngIf="item.amount !== null" class="entry__amount">
+                    {{ item.amount | currency: item.currency : 'symbol-narrow' : '1.2-2' : 'en-US' }}
+                    <small *ngIf="item.currency !== defaultCurrency">{{ item.currency }}</small>
+                  </span>
+                  <span *ngIf="item.name || item.accountLast4" class="entry__sub">
+                    <span *ngIf="item.name" class="entry__name">{{ item.name }}</span>
+                    <span *ngIf="item.accountLast4" class="entry__account">•••• {{ item.accountLast4 }}</span>
+                  </span>
+                  <span *ngIf="item.purpose" class="entry__sub">{{ item.purpose | translate }}</span>
+                  <span *ngIf="item.folio" class="entry__sub entry__folio">{{ 'Folio' | translate }} <strong>{{ item.folio }}</strong></span>
+                  <span *ngIf="item.tone === 'alert'" class="entry__tag">{{ 'To review' | translate }}</span>
+                </span>
+                <span class="entry__time">{{ item.date | ldate: 'HH:mm' }}</span>
+                <ion-icon class="entry__chevron" name="chevron-down" aria-hidden="true"></ion-icon>
+                <ion-ripple-effect></ion-ripple-effect>
+              </button>
+
+              <div *ngIf="openId === item.id" class="entry__detail" role="region"
+                   [id]="'activity-detail-' + item.id" [attr.aria-labelledby]="'activity-' + item.id">
+                <!-- Plain text only: the names come from the server and are never rendered as HTML -->
+                <dl class="facts">
+                  <div *ngIf="item.date"><dt>{{ 'Date and time' | translate }}</dt><dd>{{ item.date | ldate: 'd MMM y, HH:mm:ss' }}</dd></div>
+                  <div><dt>{{ 'Result' | translate }}</dt><dd>{{ (item.failed ? 'Not completed' : 'Completed') | translate }}</dd></div>
+                  <div *ngIf="item.name"><dt>{{ 'Beneficiary' | translate }}</dt><dd>{{ item.name }}</dd></div>
+                  <div *ngIf="item.accountLast4"><dt>{{ 'Account' | translate }}</dt><dd>•••• {{ item.accountLast4 }}</dd></div>
+                  <div *ngIf="item.reference"><dt>{{ 'Folio' | translate }}</dt><dd>{{ item.reference }}</dd></div>
+                  <div *ngIf="item.ip"><dt>{{ 'IP address' | translate }}</dt><dd>{{ item.ip }}</dd></div>
+                </dl>
+                <button *ngIf="item.type === 'CHAT_STARTED' && item.folio" type="button" class="pill entry__open ion-activatable" (click)="openChat(item)">
+                  <ion-icon name="chatbubbles-outline" aria-hidden="true"></ion-icon>{{ 'See conversation' | translate }}
+                  <ion-ripple-effect></ion-ripple-effect>
+                </button>
+                <div *ngIf="item.tone === 'alert'" class="entry__help">
+                  <p>{{ 'If it was not you, change your password and contact us.' | translate }}</p>
+                  <button type="button" class="pill pill--solid ion-activatable" (click)="changePassword()">
+                    {{ 'Change password' | translate }}
+                    <ion-ripple-effect></ion-ripple-effect>
+                  </button>
+                  <button type="button" class="pill ion-activatable" (click)="contactUs()">
+                    {{ 'Contact us' | translate }}
+                    <ion-ripple-effect></ion-ripple-effect>
+                  </button>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <app-state-message *ngIf="moreFailed"
+                           layout="inline"
+                           tone="warning"
+                           title="We could not load more activity"
+                           primaryLabel="Try again"
+                           [busy]="loadingMore"
+                           (primary)="loadMore()"></app-state-message>
+
+        <ion-infinite-scroll [disabled]="!hasMore || moreFailed" (ionInfinite)="loadMore($event)">
+          <ion-infinite-scroll-content loadingSpinner="crescent"></ion-infinite-scroll-content>
+        </ion-infinite-scroll>
+
+        <p *ngIf="days.length > 0 && !hasMore" class="feed__end">
+          {{ 'You have seen all your recent activity.' | translate }}
+          {{ 'Times are those of the institution. The IP address is shown in part for your privacy.' | translate }}
+        </p>
+      </ng-container>
+    </section>
+
+    <!-- Always at hand, whatever the list shows -->
+    <section *ngIf="state !== 'loading' && !hasMore" class="more" aria-labelledby="more-title">
+      <span class="more__icon" aria-hidden="true"><ion-icon name="shield-half-outline"></ion-icon></span>
+      <div class="more__text">
+        <h2 id="more-title" class="more__title">{{ 'Something you do not recognise?' | translate }}</h2>
+        <p>{{ 'Change your password right away and tell us, so we can help you.' | translate }}</p>
+      </div>
+      <div class="more__actions">
+        <button type="button" class="pill pill--solid ion-activatable" (click)="changePassword()">
+          {{ 'Change password' | translate }}
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+        <button type="button" class="pill ion-activatable" (click)="contactUs()">
+          {{ 'Contact us' | translate }}
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </div>
+    </section>
+  </div>
 </ion-content>
 
-
-<app-footer></app-footer>
+<app-bottom-bar active="notifications" [scrolling]="barScrolling" (activeTabTap)="scrollToTop()"></app-bottom-bar>

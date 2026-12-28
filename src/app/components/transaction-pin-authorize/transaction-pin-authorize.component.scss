@@ -1,0 +1,178 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Autorización con NIP de transacciones: página de marca con tarjeta central (mismo lenguaje que Clave Dinámica).
+@use 'brand' as brand;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+// global.scss da 15px de margen derecho a todos los iconos y los descentra.
+ion-icon:not([slot]) {
+  margin: 0;
+}
+
+.authorize {
+  --background: #{brand.$primary-deep};
+}
+
+.authorize__page {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  background: linear-gradient(165deg, brand.$primary-dark 0%, brand.$primary-darker 40%, brand.$primary-deep 75%, brand.$hero-end 100%);
+}
+
+.authorize__ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.authorize__pattern {
+  position: absolute;
+  inset: 0;
+  @include brand.texture($solid: 25%, $fade: 75%);
+}
+
+.glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(48px);
+}
+
+.glow--gold {
+  top: -12%;
+  right: -25%;
+  width: 75%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow, 0.4) 0%, rgba(brand.$hero-glow, 0) 70%);
+}
+
+.glow--green {
+  bottom: -18%;
+  left: -30%;
+  width: 90%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow-alt, 0.35) 0%, rgba(brand.$hero-glow-alt, 0) 70%);
+}
+
+.card {
+  width: 100%;
+  max-width: 380px;
+  padding: 24px 20px 14px;
+  border-radius: 28px;
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(brand.$accent-soft, 0.32) 0%, rgba(brand.$accent-soft, 0) 60%),
+    #ffffff;
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.7);
+  text-align: center;
+  animation: card-in 480ms $ease-out both;
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.card__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, brand.$primary-light 0%, brand.$primary 50%, brand.$primary-deep 100%);
+  color: brand.$accent-soft;
+  box-shadow: 0 14px 26px -14px rgba(brand.$ink, 0.85);
+
+  ion-icon { font-size: 26px; }
+}
+
+.card__title {
+  margin: 14px 0 0;
+  color: brand.$primary-ink;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.card__text {
+  margin: 6px auto 0;
+  max-width: 32ch;
+  color: brand.$text-muted-strong;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.card__summary {
+  display: inline-block;
+  margin: 12px 0 4px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: brand.$surface-alt;
+  color: brand.$primary-ink;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.card__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  margin: 10px 0 0;
+  color: brand.$text-muted-strong;
+  font-size: 0.8125rem;
+  font-weight: 600;
+
+  ion-spinner { width: 16px; height: 16px; }
+}
+
+.card__cancel {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 44px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: brand.$text-muted-strong;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.5; }
+  &:focus-visible { outline: 2px solid brand.$primary; outline-offset: 2px; }
+}
+
+.authorize__trust {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 340px;
+  margin: 16px 0 0;
+  color: rgba(#ffffff, 0.78);
+  font-size: 0.75rem;
+  text-align: center;
+
+  ion-icon { flex: none; font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none; }
+}

@@ -1,135 +1,210 @@
-import { Component, OnInit, ComponentFactoryResolver } from '@angular/core';
-import { AlertController } from '@ionic/angular';
-import { CallNumber } from '@ionic-native/call-number/ngx';
-import { CodesService } from '@services/catalogs/codes.service';
-import { TranslateService } from '@ngx-translate/core';
-import { Storage } from '@ionic/storage';
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { IonContent } from '@ionic/angular/lazy';
+import { Storage } from '@ionic/storage-angular';
+import { firstValueFrom } from 'rxjs';
+import { BRAND } from '@core/brand/brand';
 import { HelpersService } from '@services/helpers/helpers.service';
-import { UserService } from '@services/user/user.service';
+import { FaqService } from '@services/faq/faq.service';
+import { AnswerBlock, FaqItem, MIN_SEARCH_LENGTH, answerBlocks, normalizeSearch, searchFaqs } from '@services/faq/faq-text';
 
+/** Quiet time after the last key before a search is counted in the statistics. */
+export const SEARCH_REPORT_DELAY_MS = 1200;
 
+type LoadState = 'loading' | 'ready' | 'error';
+
+/**
+ * Ayuda: frequently asked questions published by the institution (selfservice-plugin `/self/faq`, kept per
+ * tenant in m_template), search, «Was this helpful?» and the contact options (chat, call, e-mail).
+ * Usage (opened questions, searches and how many results they had, feedback) is reported anonymously so the
+ * catalog grows from what people really look for.
+ */
 @Component({
   selector: 'app-help',
   templateUrl: './help.page.html',
   styleUrls: ['./help.page.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false
 })
-export class HelpPage implements OnInit {
+export class HelpPage implements OnInit, OnDestroy {
 
-  questions: any[] = [];
-  skeleton: any[] = Array(5);
-  isLoading: boolean = false;
+  @ViewChild(IonContent) content?: IonContent;
 
-  constructor(
-    private alertController: AlertController, 
-    private callNumber: CallNumber,
-    private codesService: CodesService,
-    private translate: TranslateService,
-    private storage: Storage,
-    private helpersService: HelpersService,
-    private userService: UserService
-  ) { }
+  /** Active institution: names and logos (brands/<id>/brand.ts). */
+  public readonly brand = BRAND;
+
+  public state: LoadState = 'loading';
+
+  public items: FaqItem[] = [];
+
+  /** Questions shown for the current search (all of them when the search is empty). */
+  public results: FaqItem[] = [];
+
+  public query = '';
+
+  /** Key of the open question (one at a time keeps the list easy to scan). */
+  public openKey: string | null = null;
+
+  /** «Was this helpful?» already answered in this visit, per question key. */
+  public feedback: Record<string, 'yes' | 'no'> = {};
+
+  /** The page is scrolling: the bottom bar turns translucent (frosted glass). */
+  public barScrolling = false;
+
+  public readonly skeleton = Array.from({ length: 5 });
+
+  private readonly faqService = inject(FaqService);
+
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  private readonly router = inject(Router);
+
+  private readonly storage = inject(Storage);
+
+  private readonly helpersService = inject(HelpersService);
+
+  private readonly blocksCache = new Map<string, AnswerBlock[]>();
+
+  private readonly viewed = new Set<string>();
+
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private lastReported = '';
 
   ngOnInit() {
-    this.isLoading = true;
-    this.codesService.getFAQS().toPromise()
-      .then( questions => this.questions = questions )
-      .finally( () => this.isLoading = false );
+    this.load();
   }
 
-  public showAnswer(text: string): void {
-    console.log('Hola Mundo');
+  ngOnDestroy() {
+    this.clearSearchTimer();
   }
 
-  public callToOffice() {
-    this.storage.get('globals').then( globals => {
-      if (!globals) return;
-      this.callNumber.callNumber(globals['officePhoneNumber'].description, true)
-        .then(res => console.log('Launched dialer!', res))
-        .catch(err => console.log('Error launching dialer', err));
-    } );
+  public get searching(): boolean {
+    return normalizeSearch(this.query).length >= MIN_SEARCH_LENGTH;
   }
 
-  async presentAlertPrompt() {
-    this.translate.get(['Send Email', 'Send', 'Message', 'Cancel', 'Subject', 'This field is required']).subscribe(async translate => {
-      const alert = await this.alertController.create({
-        header: translate['Send Email'],
-        backdropDismiss: false,
-        inputs: [
-          {
-            name: 'name1',
-            id: 'subject',
-            type: 'text',
-            placeholder: translate['Subject']
-          },
-          // multiline input.
-          {
-            name: 'paragraph',
-            id: 'paragraph',
-            type: 'textarea',
-            placeholder: translate['Message']
-          }
-        ],
-        buttons: [
-          {
-            text: translate['Cancel'],
-            role: 'cancel',
-            handler: () => {
-              console.log('Confirm Cancel');
-            }
-          }, {
-            text: translate['Send'],
-            handler: () => {
-
-              const subject = (document.getElementById('subject') as any).value;
-              const text = (document.getElementById('paragraph') as any).value;
-              
-
-              if (!document.getElementById('text-error-subject') && !subject) {
-                document.getElementById('subject')
-                  .insertAdjacentHTML('afterend', `<span id="text-error-subject" style="color: #EB445A">${translate['This field is required']}<span>`);
-              } else if (document.getElementById('text-error-subject') && subject) {
-                document.getElementById('text-error-subject').remove();
-              }
-
-              if (!document.getElementById('text-error-paragraph') && !text) {
-                document.getElementById('paragraph')
-                  .insertAdjacentHTML('afterend', `<span id="text-error-paragraph" style="color: #EB445A">${translate['This field is required']}<span>`);
-              } else if (document.getElementById('text-error-paragraph') && text) {
-                document.getElementById('text-error-paragraph').remove();
-              }
-
-              if (!text || !subject) return false;
-
-              this.helpersService.presentLoading();
-
-              this.userService.sendSupportEmail({ subject, text }).then( async() => {
-                await this.helpersService.showSuccessMessage('Mail Sent Successfully', 'Your email was successfully sent to the support team, we will follow up on your case as soon as possible and we will communicate with you via email or your phone number');
-                alert.dismiss();
-              } ).catch( async err => {
-                console.log('ocurrio un error', err);
-                
-                if (err.status === 504 || err.status === 0) {
-              
-                } else {
-                  await this.helpersService.showErrorMessage();
-                }
-                
-              } ).finally( () => this.helpersService.hideLoading() );
-
-                return false;
-              
-            }
-          }
-        ]
-      });
-
-      (document.getElementById('paragraph') as any).setAttribute('maxlength', '500');
-      (document.getElementById('paragraph') as any).setAttribute('rows', '10');
-      (document.getElementById('subject') as any).setAttribute('maxlength', '50');
-
-      await alert.present();
-    });
-
+  public async load() {
+    this.state = 'loading';
+    this.cdr.markForCheck();
+    try {
+      this.items = await firstValueFrom(this.faqService.list());
+      this.results = searchFaqs(this.items, this.query);
+      this.state = 'ready';
+    } catch {
+      this.state = 'error';
+    }
+    this.cdr.markForCheck();
   }
 
+  public onSearch(value: string | null | undefined) {
+    this.query = value ?? '';
+    this.results = searchFaqs(this.items, this.query);
+    // A single match opens by itself: the answer is what the person came for.
+    this.openKey = this.searching && this.results.length === 1 ? this.results[0].key : null;
+    if (this.openKey) {
+      this.markViewed(this.openKey);
+    }
+    this.scheduleSearchReport();
+    this.cdr.markForCheck();
+  }
+
+  public clearSearch() {
+    this.onSearch('');
+  }
+
+  public toggle(item: FaqItem) {
+    this.openKey = this.openKey === item.key ? null : item.key;
+    if (this.openKey) {
+      this.markViewed(item.key);
+    }
+    this.cdr.markForCheck();
+  }
+
+  public isOpen(item: FaqItem): boolean {
+    return this.openKey === item.key;
+  }
+
+  public blocks(item: FaqItem): AnswerBlock[] {
+    let blocks = this.blocksCache.get(item.key);
+    if (!blocks) {
+      blocks = answerBlocks(item.answer);
+      this.blocksCache.set(item.key, blocks);
+    }
+    return blocks;
+  }
+
+  public rate(item: FaqItem, helpful: boolean) {
+    if (this.feedback[item.key]) {
+      return;
+    }
+    this.feedback = { ...this.feedback, [item.key]: helpful ? 'yes' : 'no' };
+    this.faqService.track({ type: helpful ? 'HELPFUL' : 'NOT_HELPFUL', key: item.key });
+    this.cdr.markForCheck();
+  }
+
+  public trackByKey(_index: number, item: FaqItem) {
+    return item.key;
+  }
+
+  public scrollToTop() {
+    this.content?.scrollToTop(400);
+  }
+
+  /** An AI assistant answers first and hands over to a person. */
+  public openChat() {
+    this.router.navigate(['/help/chat']);
+  }
+
+  public async callToOffice() {
+    const globals = await this.storage.get('globals');
+    const phone = globals?.officePhoneNumber?.description;
+    if (!phone) {
+      await this.helpersService.showErrorMessage();
+      return;
+    }
+    window.location.href = `tel:${String(phone).replace(/[^\d+]/g, '')}`;
+  }
+
+  /** Choose the area, write and get a folio. */
+  public writeToSupport() {
+    this.router.navigate(['/help/contact']);
+  }
+
+  private markViewed(key: string) {
+    // One view per question and visit: reopening it is not a new need.
+    if (this.viewed.has(key)) {
+      return;
+    }
+    this.viewed.add(key);
+    this.faqService.track({ type: 'VIEW', key });
+  }
+
+  /** Counts the search once the person stops typing, once per different phrase. */
+  private scheduleSearchReport() {
+    this.clearSearchTimer();
+    const phrase = normalizeSearch(this.query);
+    if (phrase.length < MIN_SEARCH_LENGTH + 1 || phrase === this.lastReported || this.state !== 'ready') {
+      return;
+    }
+    this.searchTimer = setTimeout(() => {
+      this.searchTimer = null;
+      this.lastReported = phrase;
+      this.faqService.track({ type: 'SEARCH', query: this.query, resultCount: this.results.length });
+    }, SEARCH_REPORT_DELAY_MS);
+  }
+
+  private clearSearchTimer() {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = null;
+    }
+  }
 }

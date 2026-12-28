@@ -1,0 +1,595 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Movements (savings) — same hero + sheet system as Dashboard / Login.
+@use 'brand' as brand;
+
+$ink: brand.$ink;
+$green-900: brand.$primary-deep;
+$green-800: brand.$primary-darker;
+$green-700: brand.$primary-dark;
+$green: brand.$primary;
+$green-ink: brand.$primary-ink;
+$gold: brand.$accent;
+$gold-soft: brand.$accent-soft;
+$tint: brand.$tint;
+$muted: brand.$text-muted;
+$hairline: brand.$hairline;
+$credit: brand.$success;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+.mov {
+  --background: #ffffff;
+  // Room for the fixed bottom bar and the floating Transfers button (64px bar + 16px gap + 56px button);
+  // .sheet adds its own 28px and the safe area below.
+  --padding-bottom: calc(64px + 16px + 56px);
+}
+
+// ---------- Hero ----------
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 22px 20px;
+  border-radius: 0 0 28px 28px;
+  background: linear-gradient(160deg, $green-700 0%, $green-800 45%, $green-900 82%, brand.$hero-end 100%);
+  color: #ffffff;
+}
+
+.hero__ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.hero__pattern {
+  position: absolute;
+  inset: 0;
+  @include brand.texture($solid: 30%, $fade: 90%);
+}
+
+.glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(46px);
+  will-change: transform;
+}
+
+.glow--gold {
+  top: -35%;
+  right: -22%;
+  width: 70%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow, 0.4) 0%, rgba(brand.$hero-glow, 0) 70%);
+  animation: drift-a 16s ease-in-out infinite alternate;
+}
+
+.glow--green {
+  bottom: -60%;
+  left: -25%;
+  width: 90%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow-alt, 0.36) 0%, rgba(brand.$hero-glow-alt, 0) 70%);
+  animation: drift-b 20s ease-in-out infinite alternate;
+}
+
+@keyframes drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(-12%, 12%, 0) scale(1.15); }
+}
+
+@keyframes drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to   { transform: translate3d(14%, -10%, 0) scale(0.95); }
+}
+
+.hero__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+
+.hero__title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.glass-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 200ms ease, transform 200ms $ease-out;
+
+  ion-icon {
+    font-size: 22px;
+  }
+
+  &:active {
+    transform: scale(0.92);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $gold-soft;
+    outline-offset: 2px;
+  }
+}
+
+.hero__account {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+}
+
+.hero__balance {
+  margin: 4px 0 0;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(100deg, #ffffff 0%, #ffffff 60%, $gold-soft 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero__label {
+  margin: 2px 0 0;
+  color: $gold-soft;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+}
+
+// Money in / out (glass tiles)
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+
+.stat__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+
+  ion-icon {
+    font-size: 16px;
+  }
+
+  &--in {
+    background: rgba(brand.$success-glow, 0.18);
+    color: brand.$success-pale;
+  }
+
+  &--out {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+  }
+}
+
+.stat__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stat__label {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+}
+
+.stat__value {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+
+  span {
+    display: block;
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  50% { opacity: 0.5; }
+}
+
+// Filter switch (glass, sliding highlight)
+.filter {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 16px;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.16);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.filter__thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.35);
+  transform: translateX(calc(var(--seg, 0) * 100%));
+  transition: transform 340ms $ease-out;
+}
+
+.filter__option {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.88);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 240ms ease;
+
+  &.is-active {
+    color: $green-ink;
+
+    .filter__count {
+      background: $tint;
+      color: $green;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid $gold-soft;
+    outline-offset: -2px;
+    border-radius: 12px;
+  }
+}
+
+.filter__count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.6875rem;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 240ms ease, color 240ms ease;
+}
+
+// ---------- List ----------
+.sheet {
+  padding: 4px 0 calc(28px + env(safe-area-inset-bottom, 0px));
+}
+
+.day {
+  padding: 0 22px;
+}
+
+// Sticky day header while scrolling
+.day__title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -22px;
+  padding: 16px 22px 6px;
+  background: linear-gradient(to bottom, #ffffff 80%, rgba(255, 255, 255, 0));
+  color: $muted;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &--padded {
+    padding: 16px 22px 0;
+  }
+}
+
+.movement {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -10px;
+  padding: 12px 10px;
+  border-radius: 14px;
+  transition: background-color 200ms ease;
+
+  & + & {
+    border-top: 1px solid $hairline;
+  }
+}
+
+.movement__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  border-radius: 50%;
+  background: $tint;
+  color: $green-ink;
+
+  ion-icon {
+    font-size: 18px;
+  }
+
+  &--in {
+    background: rgba($credit, 0.12);
+    color: $credit;
+  }
+}
+
+.movement__text {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.movement__label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: $green-ink;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.movement__meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: $muted;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.movement__amount {
+  flex: 0 0 auto;
+  color: $green-ink;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &--in {
+    color: $credit;
+  }
+}
+
+// ---------- Empty / error ----------
+.state {
+  margin: 28px 22px;
+  padding: 32px 20px;
+  border: 1px solid $hairline;
+  border-radius: 20px;
+  text-align: center;
+}
+
+.state__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: $tint;
+  color: $green;
+
+  ion-icon {
+    font-size: 26px;
+  }
+}
+
+.state__title {
+  margin: 14px 0 0;
+  color: $green-ink;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.state__text {
+  margin: 6px 0 0;
+  color: $muted;
+  font-size: 0.8125rem;
+}
+
+.state__retry {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 10px 18px;
+  border: 1.5px solid $green;
+  border-radius: 12px;
+  background: #ffffff;
+  color: $green;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  --ripple-color: #{$green};
+
+  ion-icon {
+    font-size: 18px;
+  }
+}
+
+// ---------- Hover (pointer devices) ----------
+@media (hover: hover) and (pointer: fine) {
+  .movement:hover {
+    background: brand.$surface-alt;
+  }
+
+  .filter__option:not(.is-active):hover {
+    color: #ffffff;
+  }
+
+  .glass-icon:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+}
+
+// ---------- Entrance (when the modal page becomes visible) ----------
+.enter {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+}
+
+:host(:not(.ion-page-invisible):not(.ion-page-hidden)) .enter {
+  animation: enter 560ms $ease-out both;
+  animation-delay: calc(var(--i, 0) * 60ms + 80ms);
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+// ---------- Scroll reveal ----------
+[appReveal] {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition: opacity 520ms $ease-out, transform 520ms $ease-out, background-color 200ms ease;
+}
+
+[appReveal].is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+// ---------- Responsive ----------
+@media (min-width: 768px) {
+  .hero,
+  .sheet {
+    padding-left: max(22px, calc((100% - 600px) / 2));
+    padding-right: max(22px, calc((100% - 600px) / 2));
+  }
+}
+
+@media (max-width: 350px) {
+  .hero {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .hero__balance {
+    font-size: 1.875rem;
+  }
+
+  .filter__option {
+    font-size: 0.75rem;
+    gap: 4px;
+  }
+
+  .day {
+    padding: 0 16px;
+  }
+}
+
+// ---------- Reduced motion ----------
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .hero__skeleton span {
+    animation: none;
+  }
+
+  .enter,
+  :host(:not(.ion-page-invisible):not(.ion-page-hidden)) .enter {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+
+  [appReveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .filter__thumb,
+  .filter__option,
+  .filter__count,
+  .movement,
+  .glass-icon {
+    transition: none;
+  }
+}

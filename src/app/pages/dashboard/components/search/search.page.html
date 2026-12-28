@@ -1,0 +1,129 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<!-- Brand hero, same family as Inicio / Movimientos; the field lives in it so it stays at hand while scrolling. -->
+<ion-header class="search-head ion-no-border">
+  <section class="hero" aria-labelledby="search-title">
+    <div class="hero__ambient" aria-hidden="true">
+      <span class="hero__pattern"></span>
+      <span class="glow glow--gold"></span>
+      <span class="glow glow--green"></span>
+    </div>
+
+    <div class="hero__bar">
+      <div class="hero__text">
+        <h1 id="search-title" class="hero__title">{{ 'Search' | translate }}</h1>
+        <p class="hero__lead">{{ 'Accounts and movements' | translate }}</p>
+      </div>
+      <button type="button" class="glass-icon" [attr.aria-label]="'Close' | translate" (click)="close()">
+        <ion-icon name="close" aria-hidden="true"></ion-icon>
+      </button>
+    </div>
+
+    <ion-searchbar class="hero__search" inputmode="search" enterkeyhint="search" [value]="query"
+                   [debounce]="150" [placeholder]="'Search accounts and movements' | translate"
+                   (ionInput)="onQuery($event)"></ion-searchbar>
+  </section>
+</ion-header>
+
+<ion-content class="search" [scrollEvents]="true"
+             (ionScrollStart)="barScrolling = true" (ionScrollEnd)="barScrolling = false">
+
+  <!-- Before typing: the client's accounts as shortcuts -->
+  <section *ngIf="!hasQuery" class="group" aria-labelledby="search-accounts">
+    <h2 id="search-accounts" class="group__title">{{ 'My Accounts' | translate }}</h2>
+    <ul class="list">
+      <li *ngFor="let item of accountList; trackBy: trackByKey">
+        <ng-container *ngTemplateOutlet="accountRow; context: { $implicit: item }"></ng-container>
+      </li>
+    </ul>
+    <p class="hint">
+      <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+      {{ 'Type a name, account, amount or date (dd/mm/yyyy).' | translate }}
+    </p>
+  </section>
+
+  <!-- Results: accounts -->
+  <section *ngIf="hasQuery && accountResults.length > 0" class="group" aria-labelledby="search-res-accounts">
+    <h2 id="search-res-accounts" class="group__title">{{ 'Accounts' | translate }}</h2>
+    <ul class="list">
+      <li *ngFor="let item of accountResults; trackBy: trackByKey">
+        <ng-container *ngTemplateOutlet="accountRow; context: { $implicit: item }"></ng-container>
+      </li>
+    </ul>
+  </section>
+
+  <!-- Results: movements -->
+  <section *ngIf="hasQuery && (movementResults.length > 0 || loadingMovements)" class="group"
+           aria-labelledby="search-res-movements">
+    <h2 id="search-res-movements" class="group__title">{{ 'Movements' | translate }}</h2>
+
+    <ul *ngIf="loadingMovements" class="list" aria-hidden="true">
+      <li *ngFor="let i of [1, 2, 3]" class="row row--skeleton">
+        <ion-skeleton-text animated class="row__icon"></ion-skeleton-text>
+        <span class="row__text">
+          <ion-skeleton-text animated style="width: 58%; height: 12px"></ion-skeleton-text>
+          <ion-skeleton-text animated style="width: 36%; height: 10px"></ion-skeleton-text>
+        </span>
+      </li>
+    </ul>
+
+    <ul *ngIf="!loadingMovements" class="list">
+      <li *ngFor="let m of movementResults; trackBy: trackByKey">
+        <button type="button" class="row ion-activatable" (click)="select(m)">
+          <span class="row__icon" aria-hidden="true" [class.row__icon--in]="m.isCredit">
+            <ion-icon [name]="m.isLoan ? (m.isCredit ? 'checkmark-outline' : 'cash-outline')
+                                       : (m.isCredit ? 'arrow-down-outline' : 'arrow-up-outline')"></ion-icon>
+          </span>
+          <span class="row__text">
+            <span class="row__title">{{ m.translateTitle ? (m.title | translate) : m.title }}</span>
+            <span class="row__meta">
+              <ng-container *ngIf="m.date">{{ m.date | ldate: 'd MMM y' }} · </ng-container>{{ m.accountName }} {{ m.masked }}
+            </span>
+          </span>
+          <span class="row__amount" [class.row__amount--in]="m.isCredit && m.signed">
+            {{ m.signed ? (m.isCredit ? '+' : '−') : '' }}{{ m.amount | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}
+          </span>
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </li>
+    </ul>
+  </section>
+
+  <!-- Nothing found -->
+  <div *ngIf="noResults" class="empty" role="status">
+    <span class="empty__icon" aria-hidden="true"><ion-icon name="search-outline"></ion-icon></span>
+    <p class="empty__title">{{ 'No results' | translate }}</p>
+    <p class="empty__text">{{ 'Try another word, the last 4 digits of the account or an amount.' | translate }}</p>
+  </div>
+
+  <p *ngIf="failedAccounts > 0 && !loadingMovements" class="notice" role="status">
+    <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
+    {{ 'Some movements could not be loaded, so they are not in the results.' | translate }}
+  </p>
+
+</ion-content>
+
+<!-- Same bottom bar as the rest of the app, with Search active. Search again → back to the top and the field;
+     Home closes this sheet; the other tabs close it before opening their page. Hidden while the keyboard is open. -->
+<app-bottom-bar active="search" [inModal]="true" [scrolling]="barScrolling" (searchTap)="focusSearch()"></app-bottom-bar>
+
+
+<ng-template #accountRow let-item>
+  <button type="button" class="row ion-activatable" (click)="select(item)">
+    <span class="row__icon row__icon--account" aria-hidden="true">
+      <ion-icon [name]="item.isLoan ? 'home-outline' : 'wallet-outline'"></ion-icon>
+    </span>
+    <span class="row__text">
+      <span class="row__title">{{ item.title }}</span>
+      <span class="row__meta">{{ (item.isLoan ? 'Loan' : 'Account') | translate }} {{ item.masked }}</span>
+    </span>
+    <ion-icon class="row__chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+    <ion-ripple-effect></ion-ripple-effect>
+  </button>
+</ng-template>

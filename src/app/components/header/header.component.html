@@ -1,24 +1,31 @@
+<!--
+  Copyright since 2026 Mifos Initiative
 
-<ion-header class="svg-correction ion-no-border" [ngStyle]="{'margin-bottom': img ? '80px' : '0px' }" no-border>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<ion-header class="svg-correction ion-no-border" no-border [class.header--compact]="!img" [ngStyle]="{'margin-bottom': img ? '80px' : '0px' }">
   <!-- <app-svg *ngIf="svg"></app-svg> -->
-  <ion-img *ngIf="img" style="z-index: 105" class="profile-photo" src="{{img}}"></ion-img>
+  <ion-img *ngIf="img" style="z-index: 105" class="profile-photo" [src]="img"></ion-img>
   <ion-toolbar>
     <ion-buttons *ngIf="backButton" slot="start">
-      <ion-back-button color="secondary" icon="chevron-back-outline" defaultHref="{{defaultHref ? defaultHref : 'dashboard'}}"></ion-back-button>
+      <ion-back-button color="secondary" icon="chevron-back-outline" [defaultHref]="defaultHref ? defaultHref : 'dashboard'"></ion-back-button>
     </ion-buttons>
     <ion-buttons *ngIf="menu" slot="start">
       <ion-menu-button color="secondary"></ion-menu-button>
     </ion-buttons>
-    <ion-button *ngIf="notifications" (click)="goNotifications()" style="--background: none; --box-shadow: none;" slot="end">
+    <ion-button *ngIf="notifications" style="--background: none; --box-shadow: none;" slot="end" (click)="goNotifications()">
       <ion-icon name="notifications"></ion-icon>
     </ion-button>
-    <ion-button *ngIf="dismissButton" (click)="dismissModal()" style="--background: none; --box-shadow: none;" slot="end">
+    <ion-button *ngIf="dismissButton" style="--background: none; --box-shadow: none;" slot="end" (click)="dismissModal()">
       <ion-icon name="close"></ion-icon>
     </ion-button>
     <ion-buttons *ngIf="backButtonEnd" slot="end">
-      <ion-back-button color="secondary" icon="chevron-back-outline" defaultHref="{{defaultHref ? defaultHref : 'dashboard'}}"></ion-back-button>
+      <ion-back-button color="secondary" icon="chevron-back-outline" [defaultHref]="defaultHref ? defaultHref : 'dashboard'"></ion-back-button>
     </ion-buttons>
-    <ion-buttons *ngIf="home" (click)="goHome()" slot="end">
+    <ion-buttons *ngIf="home" slot="end" (click)="goHome()">
       <ion-icon style="color:white; font-size: 32px ; margin: 10px 10px 0 0;" name="home-outline"></ion-icon>
     </ion-buttons>
     <ion-buttons *ngIf="centerTitle && (!backButtonEnd && !home && !notifications && !dismissButton)" slot="end">

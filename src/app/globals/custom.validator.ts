@@ -1,5 +1,13 @@
-import { AbstractControl, FormGroup } from '@angular/forms';
-import { Beneficiarie } from './interfaces/beneficiarie';
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+import type { AbstractControl, UntypedFormGroup } from '@angular/forms';
+import { PASSWORD_POLICY_MIN_LENGTH, PASSWORD_POLICY_MAX_LENGTH, PASSWORD_POLICY_REGEX } from './constants/validation.constants';
 
 export function ValidatePhoneNumber(control: AbstractControl) {
     if (!(/^[0-9]{10}$/.test(control.value))) {
@@ -78,7 +86,7 @@ export function ValidateEmail(control: AbstractControl) {
 }
 
 export function ValidateMatch(controlName: string, matchingControlName: string) {
-    return (formGroup: FormGroup) => {
+    return (formGroup: UntypedFormGroup) => {
         const control = formGroup.controls[controlName];
         const matchingControl = formGroup.controls[matchingControlName];
 
@@ -94,53 +102,57 @@ export function ValidateMatch(controlName: string, matchingControlName: string) 
     }
 }
 
+/**
+ * NEW password validator: the global policy (same as ValidatePasswordPolicy; kept under this name for the
+ * forms that already use it). Sign-in fields must NOT use it (see validation.constants).
+ */
 export function ValidatePassword(control: AbstractControl) {
-    if (/(.)\1{2,}/i.test(control.value)) { // contiene más de dos números o letras repetidas
-        return { passwordRepeatLetters: true };
-    } else if (/ñ/i.test(control.value)) { // contiene la letra ñ
-        return { passwordContainsÑ: true };
-    }  else if (control.value.includes(' ')) { // contiene espacios en blanco 
-        return { passwordContainsBlanks: true };
-    } else if (!(/^[a-z0-9]*$/i.test(control.value))) { // contiene caracteres especiales
-        return { passwordSpecialCharacters: true };
-    } else if (/012|123|234|345|456|567|678|789/.test(control.value)) { // contiene más de numeros consecutivos ascendentes
-        return { passwordContainsRepeatAscNumbers: true };
-    } else if (/987|876|765|654|543|432|321|210/.test(control.value)) { // contiene más de dos numeros consecutivos descendentes
-        return { passwordContainsRepeatDesNumbers: true };
-    } else if (/bansef|banbi/i.test(control.value)) { // contiene dos numeros consecutivos descendentes
-        return { passwordContainsInstitutionName: true };
-    } else if (!(/^[a-z][a-z0-9]*/i.test(control.value))) { // debe iniciar con una letra
-        return { passwordStartLetter: true };
-    } else if (control.value) {
-         
-        const array = control.value.split('');
-        const len = array.length;
-        const limitLen = len-3;
+    return ValidatePasswordPolicy(control);
+}
 
-        for (const key in array) {
-            const char = array[key].toUpperCase();
-            
-            if (/[a-z]/i.test(char)) {
+/** Each rule of the server password policy, for live checklists. */
+export interface PasswordPolicyChecks {
+    length: boolean;
+    uppercase: boolean;
+    lowercase: boolean;
+    digit: boolean;
+    special: boolean;
+    noSpaces: boolean;
+    noRepeats: boolean;
+}
 
-                const keyCode = char.charCodeAt();
-                const index = parseInt(key);
-                
-                if (index <= limitLen && 
-                    (keyCode+1) === array[index+1].toUpperCase().charCodeAt() && 
-                    (keyCode+2) === array[index+2].toUpperCase().charCodeAt() 
-                ) {
-                    return { passwordContainsRepeatAscLetters: true };
-                }
+export function passwordPolicyChecks(value: string | null | undefined): PasswordPolicyChecks {
+    const text = String(value ?? '');
+    return {
+        length: text.length >= PASSWORD_POLICY_MIN_LENGTH && text.length <= PASSWORD_POLICY_MAX_LENGTH,
+        uppercase: /[A-Z]/.test(text),
+        lowercase: /[a-z]/.test(text),
+        digit: /\d/.test(text),
+        special: /[^A-Za-z0-9_]/.test(text.replace(/\s/g, '')),
+        noSpaces: !/\s/.test(text),
+        noRepeats: !/(.)\1/.test(text)
+    };
+}
 
-            }
-        }
-    } 
-    
-    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.{8})/.test(control.value)) { // debe contener al menos una mayuscula, una minuscula y un número
-        return { password: true };
-    }    
+/** Advisory level for the strength meter: 3 only when every policy rule is met, 2 when most are, 1 otherwise. */
+export function passwordStrength(checks: PasswordPolicyChecks, value: string | null | undefined): 0 | 1 | 2 | 3 {
+    if (!value) {
+        return 0;
+    }
+    const met = Object.values(checks).filter(Boolean).length;
+    const total = Object.keys(checks).length;
+    if (met === total) {
+        return 3;
+    }
+    return met >= total - 2 ? 2 : 1;
+}
 
-    return null;
+/** New-password validator with the server policy (PASSWORD_POLICY_REGEX). Error key: `passwordPolicy`. */
+export function ValidatePasswordPolicy(control: AbstractControl) {
+    if (!control.value) {
+        return { required: true };
+    }
+    return PASSWORD_POLICY_REGEX.test(control.value) ? null : { passwordPolicy: true };
 }
 
 export function ValidateInteger(control: AbstractControl) {
@@ -150,56 +162,12 @@ export function ValidateInteger(control: AbstractControl) {
     return null;
 }
 
-
 export function ValidateText(control: AbstractControl) {
     if (!(/^[A-Za-znÑäÄëËïÏöÖüÜáéíóúáéíóúÁÉÍÓÚÂÊÎÔÛâêîôûàèìòùÀÈÌÒÙ\s]*$/.test(control.value))) {
         return { text: true };
     }
     return null;
 }
-
-
-export function ValidateAccountNumberBeneficiaries(control: AbstractControl) {
-    if ((`${control.value}`).length === 11 || (`${control.value}`).length === 18) {
-        return null;
-    }
-    return { accountNumber: true };
-}
-// custom validator para evistar que de alta como beneficiario una cuenta ya existente
-export function ValidateAccountNumberBeneficiaryExist(controlName: string, beneficiaries: Beneficiarie[]) {
-    return (formGroup: FormGroup) => {
-        const control = formGroup.controls[controlName];
-        if (!control.value) { return null }
-        for (var i = 0; i < (beneficiaries || []).length; i++) {
-            if (beneficiaries[i].accountNumber == control.value) {
-                control.setErrors({ beneficiaryAccountAlreadyRegistered: true });
-            }
-        }
-        return null;
-    }
-}
-// custom validator para evistar que de alta como beneficiario una cuenta propia
-export function ValidateOwnAccountNumberExist(controlName: string, beneficiaries: Beneficiarie[]) {
-    return (formGroup: FormGroup) => {
-        const control = formGroup.controls[controlName];
-        if (!control.value) { return null; }
-
-        let value = control.value;
-        // 166 es Banco del Bienestar
-        if (value.length == 18 && value.substring(0, 3) == "166") { 
-            value = value.substring(6).substring(0, value.substring(6).length - 1);
-        }
-
-        for (let i = 0; i < (beneficiaries || []).length; i++) {
-            if (beneficiaries[i].accountNumber == value) {
-                control.setErrors({ ownAccountAlreadyRegistered: true });
-            }
-        }
-        return null;
-    };
-}
-
-
 
 export function ValidateBeneficiarieName(control: AbstractControl) {
     // TODO borrar el de parametro 9 porque las cuentas del banco siempre van a ser de 11, se dejo asi para las pruebas en un comienzo
@@ -209,25 +177,12 @@ export function ValidateBeneficiarieName(control: AbstractControl) {
     return { accountNumber: true };
 }
 
-export function ValidateNameBeneficiary(controlName: string, beneficiaries: Beneficiarie[], id: number) {
-    return (formGroup: FormGroup) => {
-        const control = formGroup.controls[controlName];
-        if (!control.value) { return null }
-        for (var i = 0; i < (beneficiaries || []).length; i++) {
-            if (beneficiaries[i].name.toLowerCase() == control.value.toLowerCase() && id !== beneficiaries[i].id) {
-                control.setErrors({ beneficiaryAlreadyRegistered: true });
-            }
-        }
-        return null;
-    }
-}
-
 export function ValidateTransferAmountLimit(controlName: string, transferLimit: number) {
-    return (formGroup: FormGroup) => {
+    return (formGroup: UntypedFormGroup) => {
         const control = formGroup.controls[controlName];
         if (!control.value) { return null }
         if (parseFloat(control.value.replace(/,/g, '')) > transferLimit)
-            control.setErrors({ transferAmountLimit: { transferAmountLimit: '$'+transferLimit.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",") } });
+            {control.setErrors({ transferAmountLimit: { transferAmountLimit: `$${transferLimit.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")}` } });}
         return null;
     }
 }

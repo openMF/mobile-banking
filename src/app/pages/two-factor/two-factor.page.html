@@ -1,0 +1,45 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<app-header [svg]="true" [bottomTitle]="'Two-Factor Authentication' | translate"></app-header>
+
+<ion-content class="ion-padding">
+  <div class="two-factor-container">
+    <div class="icon-wrapper">
+      <ion-icon name="shield-checkmark-outline" size="large" color="primary"></ion-icon>
+    </div>
+    
+    <h2>{{ 'Two-Factor Authentication' | translate }}</h2>
+    
+    <p class="description">{{ 'Enter the 6-digit code from your authenticator app to continue.' | translate }}</p>
+    
+    <form [formGroup]="totpForm" (ngSubmit)="submitCode()">
+      <ion-item>
+        <ion-icon name="key-outline" slot="start"></ion-icon>
+        <ion-input 
+          formControlName="code" 
+          type="tel" 
+          inputmode="numeric" 
+          maxlength="6"
+          autocomplete="one-time-code"
+          clearInput
+          [placeholder]="'Enter 6-digit code' | translate">
+        </ion-input>
+      </ion-item>
+      
+      <app-input-error [control]="totpForm.controls.code"></app-input-error>
+      
+      <ion-button type="submit" expand="block" color="primary" class="ion-margin-top" [disabled]="totpForm.invalid || loading">
+        <ion-spinner *ngIf="loading" slot="start"></ion-spinner>
+        {{ loading ? ('Verifying...' | translate) : ('Verify' | translate) }}
+      </ion-button>
+    </form>
+  </div>
+</ion-content>
+
+<app-footer></app-footer>

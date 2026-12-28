@@ -1,9 +1,17 @@
 <!DOCTYPE html>
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
 <html lang="en">
 
 <head>
   <meta charset="utf-8"/>
-  <title></title>
+  <title>Banca Móvil</title>
 
   <base href="/"/>
 
@@ -11,36 +19,19 @@
   <meta name="format-detection" content="telephone=no"/>
   <meta name="msapplication-tap-highlight" content="no"/>
 
-  <link rel="icon" type="image/png" href="assets/icon/favicon.png"/>
+  <link rel="icon" type="image/png" href="assets/brand/icons/favicon.png"/>
   <link rel="stylesheet" href="assets/css/leaflet.css">
 
   <!-- add to homescreen for ios -->
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="black"/>
   <!-- <link rel="manifest" href="manifest.webmanifest"> -->
-  <meta name="theme-color" content="#1976d2">
 </head>
 
 <body>
   <app-root></app-root>
   <noscript>Please enable JavaScript to continue using this application.</noscript>
-  <script src="assets/js/face-api.min.js"></script>
-  <script src="assets/js/dom-to-image.min.js"></script>
-
-  <!-- extremely lightweight shim for hex conversion -->
-  <script src="assets/js/token/unibabel/index.js"></script>
-  <script src="assets/js/token/unibabel/unibabel.hex.js"></script>
-
-  <!-- base32 conversion (and binary string for forge) (works standalone from the above) -->
-  <script src="assets/js/token/unibabel/unibabel.base32.js"></script>
-
-
-  <!-- botp.totp -->
-  <script src="assets/js/token/botp/sha1-hmac.js"></script>
-  <script src="assets/js/token/botp/index.js"></script>
-
-  <!-- Authenticator -->
-  <script src="assets/js/token/authenticator.js"></script>
+  <!-- face-api (vendor) and dom-to-image.min.js are loaded on demand (globals/utils/script-loader.ts). -->
 </body>
 
 </html>

@@ -1,47 +1,108 @@
-<app-header [svg]="true" [bottomTitle]="textTitle"></app-header>
+<!--
+  Copyright since 2026 Mifos Initiative
 
-<ion-content>
-  <div  *ngIf="showImage" class="container-image" style="width: 60%;margin:auto; margin-bottom: -1rem;">
-    <ion-img src="/assets/logo-banbi-green.png" alt="Logo"></ion-img>
-  </div>
-  <ion-grid>
-    <div class="container">
-      <form [formGroup]="loginForm" (ngSubmit)="signIn()">
-        <ion-item>
-          <ion-icon name="person-outline" slot="start"></ion-icon>
-          <ion-input [disabled]="disabledButtons" (input)="toOnlyRegex('username', '[^0-9]')" maxlength="10" type="tel" formControlName="username" placeholder="{{ 'Username' | translate }}" clearInput></ion-input>
-        </ion-item>
-        <app-input-error [control]="loginForm.controls.username"></app-input-error>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
 
-        <ion-item>
-          <ion-icon name="lock-closed-outline" slot="start"></ion-icon>
-          <ion-input [disabled]="disabledButtons" (input)="toOnlyRegex('password', '[^A-Za-z0-9]', false)" maxlength="8" formControlName="password" [type]="type" placeholder="{{ 'Password' | translate }}"
-            clearInput></ion-input>
-          <ion-icon *ngIf="icon; else elseTemplate" (click)="viewPassword()" name="eye-off-outline" slot="end">
-          </ion-icon>
-          <ng-template #elseTemplate>
-            <ion-icon (click)="viewPassword()" name="eye-outline" slot="end"></ion-icon>
-          </ng-template>
-        </ion-item>
-        <app-input-error [control]="loginForm.controls.password"></app-input-error>
-        <ion-row>
-          <ion-col align-self-center class="text-center">
-            <ion-button type="submit" [disabled]="loginForm.invalid || disabledButtons" expand="block" color="primary">{{ 'Sign in' | translate }}</ion-button>
-            <ion-button (click)="Route('/registration')" expand="block" style="margin-top: 1rem;" color="medium">
-              {{ 'Register ' | translate }}
-            </ion-button>
-            <a style="text-decoration: none; font-size: 12px;" [routerLink]="['/forgot-password']"
-            class="small-text">{{ 'Did you forget your password?' | translate }}</a>
-          </ion-col>
-        </ion-row>
+<ion-content class="login" [fullscreen]="true">
+  <div class="login__page">
+
+    <!-- Brand hero -->
+    <section class="hero" aria-labelledby="login-tagline">
+      <div class="hero__ambient" aria-hidden="true">
+        <!-- Optional brand photo (brand.backgrounds.login), toned to the brand colours by the CSS -->
+        <span *ngIf="brand.backgrounds?.login as photo" class="hero__photo" [style.--hero-photo]="'url(' + photo + ')'"></span>
+        <span class="hero__pattern"></span>
+        <span class="glow glow--gold"></span>
+        <span class="glow glow--green"></span>
+      </div>
+
+      <div class="hero__content">
+        <img *ngIf="showImage" class="hero__logo reveal" style="--i: 0"
+             [src]="brand.logos.onDark" [alt]="brand.name" />
+        <span class="hero__badge reveal" style="--i: 1">
+          <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+          {{ 'Secure connection' | translate }}
+        </span>
+        <p id="login-tagline" class="hero__tagline reveal" style="--i: 2">{{ 'Your financial wellbeing, in your hands.' | translate }}</p>
+      </div>
+    </section>
+
+    <!-- Sign-in sheet -->
+    <main class="sheet reveal-sheet">
+      <header class="sheet__intro reveal" style="--i: 3">
+        <h1 class="sheet__title">{{ 'Welcome' | translate }}</h1>
+        <p class="sheet__subtitle">{{ 'Enter your username and password' | translate }}</p>
+      </header>
+
+      <form class="form" novalidate [formGroup]="loginForm" (ngSubmit)="signIn()">
+
+        <div class="field reveal" style="--i: 4" [class.is-shaking]="shake">
+          <ion-input mode="md" fill="outline" labelPlacement="floating"
+                     formControlName="username"
+                     inputmode="numeric" maxlength="16" autocomplete="username"
+                     enterkeyhint="next" [label]="'Username' | translate" [type]="usernameVisible ? 'text' : 'password'">
+            <!-- Masked like the password; the number keypad stays (inputmode="numeric"). -->
+            <ion-icon slot="start" name="person-outline" aria-hidden="true"></ion-icon>
+            <button type="button" slot="end" class="eye" [attr.aria-pressed]="usernameVisible"
+                    [attr.aria-label]="(usernameVisible ? 'Hide username' : 'Show username') | translate"
+                    (pointerdown)="$event.preventDefault()"
+                    (click)="usernameVisible = !usernameVisible">
+              <ion-icon aria-hidden="true" [name]="usernameVisible ? 'eye-off' : 'eye'"></ion-icon>
+            </button>
+          </ion-input>
+          <app-input-error [control]="loginForm.controls.username"></app-input-error>
+        </div>
+
+        <div class="field reveal" style="--i: 5" [class.is-shaking]="shake">
+          <ion-input #passwordInput mode="md" fill="outline"
+                     labelPlacement="floating"
+                     formControlName="password" autocomplete="current-password" [maxlength]="PASSWORD_MAX_LENGTH"
+                     enterkeyhint="go" [label]="'Password' | translate"
+                     [class.has-auth-error]="authError === 'credentials'" [type]="passwordVisible ? 'text' : 'password'">
+            <ion-icon slot="start" name="lock-closed-outline" aria-hidden="true"></ion-icon>
+            <button type="button" slot="end" class="eye" [attr.aria-pressed]="passwordVisible"
+                    [attr.aria-label]="(passwordVisible ? 'Hide password' : 'Show password') | translate"
+                    (pointerdown)="$event.preventDefault()"
+                    (click)="passwordVisible = !passwordVisible">
+              <ion-icon aria-hidden="true" [name]="passwordVisible ? 'eye-off' : 'eye'"></ion-icon>
+            </button>
+          </ion-input>
+          <app-input-error [control]="loginForm.controls.password"></app-input-error>
+        </div>
+
+        <div class="form__forgot reveal" style="--i: 6">
+          <a class="link" [routerLink]="['/forgot-password']">{{ 'Did you forget your password?' | translate }}</a>
+        </div>
+
+        <!-- Inline sign-in error (replaces the "Acceso Incorrecto" dialog) -->
+        <app-auth-alert *ngIf="authError" class="auth-alert-slot" context="login" [kind]="authError"
+                        (dismiss)="clearAuthError()"></app-auth-alert>
+
+        <button type="submit" class="cta ion-activatable reveal" style="--i: 7"
+                [disabled]="loginForm.invalid || disabledButtons || isSubmitting"
+                [attr.aria-busy]="isSubmitting">
+          <span class="cta__shine" aria-hidden="true"></span>
+          <span class="cta__label">{{ 'Sign in' | translate }}</span>
+          <ion-icon class="cta__arrow" name="arrow-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
       </form>
-        <br>
-        <!-- <div class="soft-token">
-          <ion-icon name="lock-closed-outline"></ion-icon>
-          <ion-button [routerLink]="['/soft-token']" type="button" expand="block" color="primary">{{ 'Soft Token' | translate }}</ion-button>
-      </div> -->
-    </div>
-  </ion-grid>
-</ion-content>
 
-<app-footer></app-footer>
+      <p class="register reveal" style="--i: 8">
+        <span>{{ "Don't have an account yet?" | translate }}</span>
+        <button type="button" class="link link--button" [disabled]="isSubmitting" (click)="Route('/registration')">
+          {{ 'Sign up now' | translate }}
+        </button>
+      </p>
+
+      <footer class="trust reveal" style="--i: 9">
+        <ion-icon name="lock-closed" aria-hidden="true"></ion-icon>
+        <span>{{ 'Your information travels encrypted and protected.' | translate }}</span>
+      </footer>
+    </main>
+
+  </div>
+</ion-content>

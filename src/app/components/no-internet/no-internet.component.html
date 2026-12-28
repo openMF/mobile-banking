@@ -1,0 +1,68 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<div class="ni" [class.is-restored]="restored" role="alertdialog" aria-modal="true"
+     aria-labelledby="ni-title" aria-describedby="ni-text">
+
+  <!-- Illustration: brand badge with pulsing rings -->
+  <div class="ni__art" aria-hidden="true">
+    <span class="ni__ring ni__ring--1"></span>
+    <span class="ni__ring ni__ring--2"></span>
+    <span class="ni__badge" [class.is-shaking]="stillOffline">
+      <svg *ngIf="!restored" class="ni__icon" viewBox="0 0 48 48">
+        <path class="arc arc--3" d="M6 19.5a26 26 0 0 1 36 0"></path>
+        <path class="arc arc--2" d="M12.5 26a17 17 0 0 1 23 0"></path>
+        <path class="arc arc--1" d="M19 32.5a8 8 0 0 1 10 0"></path>
+        <circle cx="24" cy="38" r="2.6"></circle>
+        <path class="slash" d="M9 9l30 30"></path>
+      </svg>
+      <svg *ngIf="restored" class="ni__icon ni__icon--ok" viewBox="0 0 48 48">
+        <path d="M13 25l7.5 7.5L35 17"></path>
+      </svg>
+    </span>
+  </div>
+
+  <h2 id="ni-title" class="ni__title">
+    {{ (restored ? 'Connection restored' : 'No internet connection') | translate }}
+  </h2>
+  <p id="ni-text" class="ni__text">
+    {{ (restored ? "You're back online. You can continue." : "Check your Wi-Fi or mobile data. Your information is safe and we'll let you know as soon as the connection is back.") | translate }}
+  </p>
+
+  <ng-container *ngIf="!restored">
+    <!-- Live status -->
+    <p class="ni__status" [class.is-warn]="stillOffline" role="status" aria-live="polite">
+      <span class="ni__dot" aria-hidden="true"></span>
+      <ng-container *ngIf="checking">{{ 'Checking connection…' | translate }}</ng-container>
+      <ng-container *ngIf="!checking && stillOffline">{{ 'Still offline' | translate }}</ng-container>
+      <ng-container *ngIf="!checking && !stillOffline">{{ 'Waiting for connection' | translate }}<span class="ni__ellipsis" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></ng-container>
+    </p>
+
+    <!-- Quick checks -->
+    <ul class="ni__tips">
+      <li>
+        <span class="ni__tip-icon" aria-hidden="true"><ion-icon name="cellular-outline"></ion-icon></span>
+        {{ 'Turn on your mobile data or Wi-Fi' | translate }}
+      </li>
+      <li>
+        <span class="ni__tip-icon" aria-hidden="true"><ion-icon name="airplane-outline"></ion-icon></span>
+        {{ 'Turn off airplane mode' | translate }}
+      </li>
+    </ul>
+
+    <div class="ni__actions">
+      <button type="button" class="ni__primary ion-activatable" (click)="retry()" [disabled]="checking" [attr.aria-busy]="checking">
+        <span *ngIf="checking" class="ni__spinner" aria-hidden="true"></span>
+        <ion-icon *ngIf="!checking" name="refresh" aria-hidden="true"></ion-icon>
+        {{ 'Try again' | translate }}
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+      <button type="button" class="ni__secondary" (click)="close()">{{ 'Close' | translate }}</button>
+    </div>
+  </ng-container>
+</div>

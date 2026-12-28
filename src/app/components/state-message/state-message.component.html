@@ -1,0 +1,25 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<div class="sm" aria-live="polite" [class.sm--inline]="layout === 'inline'" [class.sm--warning]="tone === 'warning'" [class.sm--info]="tone === 'info'"
+     [attr.role]="tone === 'error' ? 'alert' : 'status'">
+  <span class="sm__badge" aria-hidden="true"><ion-icon [name]="icon"></ion-icon></span>
+  <div class="sm__body">
+    <p *ngIf="title" class="sm__title">{{ title | translate }}</p>
+    <p *ngIf="message" class="sm__text">{{ message | translate }}</p>
+    <div *ngIf="primaryLabel || secondaryLabel" class="sm__actions">
+      <button *ngIf="primaryLabel" type="button" class="sm__primary ion-activatable" [disabled]="busy" [attr.aria-busy]="busy" (click)="primary.emit()">
+        <span *ngIf="busy" class="sm__spinner" aria-hidden="true"></span>
+        <ion-icon *ngIf="!busy" name="refresh" aria-hidden="true"></ion-icon>
+        {{ primaryLabel | translate }}
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+      <button *ngIf="secondaryLabel" type="button" class="sm__secondary" (click)="secondary.emit()">{{ secondaryLabel | translate }}</button>
+    </div>
+  </div>
+</div>

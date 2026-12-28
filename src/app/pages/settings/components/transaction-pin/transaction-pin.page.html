@@ -1,0 +1,131 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<ion-content class="tpin" [fullscreen]="true">
+  <div class="tpin__page">
+
+    <section class="hero" aria-labelledby="tpin-title">
+      <div class="hero__ambient" aria-hidden="true">
+        <span class="hero__pattern"></span>
+        <span class="glow glow--gold"></span>
+        <span class="glow glow--green"></span>
+      </div>
+      <div class="hero__content">
+        <div class="hero__top">
+          <ion-buttons class="hero__back">
+            <ion-back-button defaultHref="/settings" text="" icon="arrow-back" [attr.aria-label]="'Back' | translate"></ion-back-button>
+          </ion-buttons>
+          <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+        </div>
+        <span class="hero__badge">
+          <ion-icon name="keypad-outline" aria-hidden="true"></ion-icon>
+          {{ 'Security' | translate }}
+        </span>
+        <h1 id="tpin-title" class="hero__title">{{ 'Transaction PIN' | translate }}</h1>
+        <p class="hero__lead">{{ 'Your 6-digit PIN authorizes your transfers and changes to your beneficiaries. It is different from your password and only you know it.' | translate }}</p>
+      </div>
+    </section>
+
+    <main class="sheet">
+
+      <!-- Cargando / error -->
+      <div *ngIf="loading" class="state" aria-live="polite">
+        <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+        <span>{{ 'Loading...' | translate }}</span>
+      </div>
+
+      <div *ngIf="!loading && loadError" class="state state--error">
+        <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
+        <p>{{ 'We could not load your PIN status.' | translate }}</p>
+        <button type="button" class="btn btn--ghost ion-activatable" (click)="loadStatus()">
+          {{ 'Retry' | translate }}<ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </div>
+
+      <!-- Vista general -->
+      <ng-container *ngIf="!loading && !loadError && !mode">
+        <div *ngIf="!available" class="state">
+          <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+          <p>{{ 'The transaction PIN is not available for your account yet.' | translate }}</p>
+        </div>
+
+        <ng-container *ngIf="available">
+          <div class="status" [ngClass]="'status--' + statusTone">
+            <span class="status__icon" aria-hidden="true">
+              <ion-icon [name]="statusTone === 'ok' ? 'shield-checkmark' : statusTone === 'warn' ? 'alert-circle' : 'shield-outline'"></ion-icon>
+            </span>
+            <span class="status__text">
+              <span class="status__label">{{ statusLabel | translate }}</span>
+              <span *ngIf="status.status === 'ACTIVE'" class="status__hint">{{ 'You use it to authorize your operations.' | translate }}</span>
+              <span *ngIf="status.status === 'NOT_ENROLLED'" class="status__hint">{{ 'Create it to keep sending transfers.' | translate }}</span>
+              <span *ngIf="status.status === 'TEMPORARILY_LOCKED'" class="status__hint">{{ 'PIN locked hint' | translate: { minutes: lockedMinutes } }}</span>
+              <span *ngIf="status.status === 'RESET_REQUIRED'" class="status__hint">{{ 'Reset it to use it again.' | translate }}</span>
+              <span *ngIf="status.status === 'DISABLED'" class="status__hint">{{ 'Contact your institution to enable it.' | translate }}</span>
+            </span>
+          </div>
+
+          <div class="actions">
+            <button *ngIf="canEnroll" type="button" class="btn btn--primary ion-activatable" (click)="start('enroll')">
+              <ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon>{{ 'Create PIN' | translate }}<ion-ripple-effect></ion-ripple-effect>
+            </button>
+            <button *ngIf="canChange" type="button" class="btn btn--primary ion-activatable" (click)="startChange()">
+              <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>{{ 'Change PIN' | translate }}<ion-ripple-effect></ion-ripple-effect>
+            </button>
+            <button *ngIf="canReset" type="button" class="btn btn--ghost ion-activatable" (click)="start('reset')">
+              {{ 'Forgot your PIN?' | translate }}<ion-ripple-effect></ion-ripple-effect>
+            </button>
+          </div>
+
+          <ul class="tips">
+            <li><ion-icon name="eye-off-outline" aria-hidden="true"></ion-icon>{{ 'Never share it: we will never ask for it by phone, email or message.' | translate }}</li>
+            <li><ion-icon name="key-outline" aria-hidden="true"></ion-icon>{{ 'Use one different from your password and from your card PIN.' | translate }}</li>
+            <li><ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>{{ 'Avoid birthdays, repeated digits and sequences like 123456.' | translate }}</li>
+          </ul>
+        </ng-container>
+      </ng-container>
+
+      <!-- Captura -->
+      <section *ngIf="!loading && mode" class="flow" aria-labelledby="flow-title">
+        <p class="flow__step">{{ 'PIN step indicator' | translate: { n: stepNumber, total: stepCount } }}</p>
+        <h2 id="flow-title" class="flow__title">{{ stepTitle | translate }}</h2>
+        <p class="flow__hint">{{ stepHint | translate }}</p>
+
+        <form *ngIf="step === 'password'; else pinPad" class="flow__form" novalidate (ngSubmit)="submitPassword()">
+          <ion-input mode="md" fill="outline" labelPlacement="floating" type="password"
+                     name="account-password" autocomplete="current-password" enterkeyhint="go"
+                     [label]="'Current password' | translate" [value]="password" [disabled]="submitting"
+                     [attr.aria-invalid]="!!error" (ionInput)="onPasswordInput($event)">
+            <ion-icon slot="start" name="lock-closed-outline" aria-hidden="true"></ion-icon>
+            <ion-input-password-toggle slot="end" color="medium"></ion-input-password-toggle>
+          </ion-input>
+          <p class="flow__error" role="alert">{{ (error || '') && (error | translate) }}</p>
+          <button type="submit" class="btn btn--primary ion-activatable" [disabled]="submitting || !password">
+            {{ 'Continue' | translate }}<ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </form>
+
+        <ng-template #pinPad><app-pin-pad
+          [length]="6"
+          [error]="error"
+          [disabled]="submitting"
+          (completed)="onPinCompleted($event)"
+          (lengthChange)="onPadChange()">
+        </app-pin-pad></ng-template>
+
+        <p class="flow__status" aria-live="polite">
+          <ion-spinner *ngIf="submitting" name="crescent" aria-hidden="true"></ion-spinner>
+          <span *ngIf="submitting">{{ 'Verifying...' | translate }}</span>
+        </p>
+
+        <button type="button" class="btn btn--ghost ion-activatable" [disabled]="submitting" (click)="cancel()">
+          {{ 'Cancel' | translate }}<ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </section>
+    </main>
+  </div>
+</ion-content>

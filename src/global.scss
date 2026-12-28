@@ -1,3 +1,12 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+@use 'brand' as brand;
 /*
  * App Global CSS
  * ----------------------------------------------------------------------------
@@ -10,23 +19,38 @@
  */
 
 /* Core CSS required for Ionic components to work properly */
-@import "~@ionic/angular/css/core.css";
+@import "@ionic/angular/css/core.css";
 
 /* Basic CSS for apps built with Ionic */
-@import "~@ionic/angular/css/normalize.css";
-@import "~@ionic/angular/css/structure.css";
-@import "~@ionic/angular/css/typography.css";
-@import "~@ionic/angular/css/display.css";
+@import "@ionic/angular/css/normalize.css";
+@import "@ionic/angular/css/structure.css";
+@import "@ionic/angular/css/typography.css";
+@import "@ionic/angular/css/display.css";
 
 /* Optional CSS utils that can be commented out */
-@import "~@ionic/angular/css/padding.css";
-@import "~@ionic/angular/css/float-elements.css";
-@import "~@ionic/angular/css/text-alignment.css";
-@import "~@ionic/angular/css/text-transformation.css";
-@import "~@ionic/angular/css/flex-utils.css";
+@import "@ionic/angular/css/padding.css";
+@import "@ionic/angular/css/float-elements.css";
+@import "@ionic/angular/css/text-alignment.css";
+@import "@ionic/angular/css/text-transformation.css";
+@import "@ionic/angular/css/flex-utils.css";
 
-/*Add Font Montserrat*/
-@import url("https://fonts.googleapis.com/css?family=Montserrat&display=swap");
+/* Brand web font: $font-url in brands/<id>/_brand.scss */
+@if brand.$font-url {
+  @import url('#{brand.$font-url}');
+}
+
+// Horizontal logo of the brand: every one is drawn at the same height, whatever its width, and touches the margin
+// of its side (left by default; centred over the code; right when the menu button is on the left, and on the cards of Transferir).
+img[src*='logo-horizontal-on-dark'] {
+    aspect-ratio: 720 / 128;
+    object-fit: contain;
+    object-position: left center;
+
+    .hero__bar > &,
+    .dcard & { object-position: right center; }
+
+    &.token__logo { object-position: center; }
+}
 
 app-footer {
     height: 38px;
@@ -66,34 +90,13 @@ ion-input {
 }
 
 ion-icon {
-    margin: 0px 15px 0 0px;
     font-size: 16px;
 }
 
-.alert-wrapper {
-    background: linear-gradient(180deg, rgba(254, 254, 254, 1) 0%, rgba(220, 202, 160, 1) 100%) !important;
-}
-
-.alert-title {
-    color: #285d4d !important;
-    text-align: center;
-}
-
-.alert-button-inner,
-.alert-input,
-.alert-title {
-    font-weight: 600 !important;
-}
-.alert-input {
-    border-bottom: 1px solid #c6c6c6 !important;
-}
-
-.swiper-container-horizontal > .swiper-pagination-bullets,
-.swiper-pagination-custom,
-.swiper-pagination-fraction {
-    position: relative;
-    bottom: 0px;
-    padding-bottom: 3px;
+// Only icons that sit in an Ionic slot or straight in an ion-item need this space; everywhere else the
+// layout sets it with `gap`, and an extra margin pushes the icon off-center. `:where` adds no specificity.
+ion-icon:where([slot]:not([slot='icon-only']), ion-item > ion-icon) {
+    margin: 0 15px 0 0;
 }
 
 .custom-error-message {
@@ -113,10 +116,19 @@ ion-searchbar {
     }
 }
 
+// While the field is empty its hint uses the room kept for the clear button; without it the hint is cut on phones.
+ion-searchbar.md .searchbar-input-container input:placeholder-shown {
+    padding-inline: 44px 8px;
+}
+
+ion-searchbar.md .searchbar-input-container input::placeholder {
+    font-size: min(14px, calc(4vw / var(--text-zoom, 1)));
+}
+
 .soft-token{
     ion-icon{
         color: white;
-        background: #285d4d;
+        background: brand.$ion-primary;
         padding: 10px;
         border-radius: 50%;
         display: inline-block; 
@@ -151,16 +163,10 @@ ion-searchbar {
     app-footer {
         height: 34px;
     }
-    .swiper-container-horizontal > .swiper-pagination-bullets,
-    .swiper-pagination-custom,
-    .swiper-pagination-fraction {
-        bottom: 5px;
-    }
-    
 }
 
 ion-spinner.main-spinner {
-    --color: #285d4d;
+    --color: #{brand.$ion-primary};
     transform: scale(2);
     position: absolute; 
     top: 37%; 
@@ -198,4 +204,418 @@ ion-skeleton-text[animated] {
   100% {
     transform: translate3d(100%, 0, 0);
   }
+}
+// Settings → Language bottom sheet: height follows its content, rounded top, brand handle.
+ion-modal.language-sheet-modal {
+  --height: auto;
+  --border-radius: 28px;
+  --backdrop-opacity: 0.45;
+  --box-shadow: 0 -18px 50px -20px #{rgba(brand.$ink, 0.45)};
+
+  &::part(handle) {
+    width: 42px;
+    height: 5px;
+    background: brand.$outline;
+  }
+}
+
+// "Sin conexión a internet" dialog: centered card, blurred backdrop, height follows content.
+ion-modal.no-internet-modal {
+  --width: min(360px, calc(100% - 36px));
+  --height: auto;
+  --max-height: calc(100% - 48px);
+  --border-radius: 28px;
+  --backdrop-opacity: 0.5;
+  --box-shadow: 0 30px 70px -30px #{rgba(brand.$ink, 0.7)};
+
+  &::part(backdrop) {
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  .ion-page {
+    position: relative;
+    contain: content;
+  }
+}
+
+// Transfer review bottom sheet: height follows its content.
+ion-modal.transfer-review-modal {
+  --height: auto;
+  --border-radius: 28px;
+  --backdrop-opacity: 0.45;
+
+  &::part(handle) {
+    width: 42px;
+    height: 5px;
+    background: brand.$outline;
+  }
+}
+
+// Loading indicator ("Realizando transferencia…", "Por favor espera…"): brand card.
+ion-loading {
+  --background: #ffffff;
+  --spinner-color: #{brand.$primary};
+  --backdrop-opacity: 0.4;
+  color: brand.$primary-ink;
+
+  .loading-wrapper {
+    min-width: 220px;
+    padding: 20px 22px;
+    border-radius: 20px;
+    box-shadow: 0 24px 50px -24px rgba(brand.$ink, 0.6);
+    font-weight: 600;
+  }
+
+  .loading-content {
+    font-size: 0.9375rem;
+  }
+}
+
+// Alerta de la app con el diseño actual (tarjeta blanca, verde de marca, botón sólido).
+// Vale para TODAS las alertas: una sin cssClass también sale con este diseño (el segundo selector solo iguala la
+// especificidad). Aun así, usa HelpersService o cssClass 'fb-alert' para elegir los botones (npm run check:dialogs).
+ion-alert.fb-alert,
+ion-alert:not(.fb-alert) {
+    --backdrop-opacity: 0.45;
+    --max-width: 340px;
+
+    .alert-wrapper {
+        background: radial-gradient(120% 70% at 50% -10%, rgba(brand.$accent-soft, 0.35) 0%, rgba(brand.$accent-soft, 0) 60%), #ffffff !important;
+        border-radius: 24px;
+        box-shadow: 0 24px 48px -24px rgba(brand.$ink, 0.55);
+        padding: 8px 4px 4px;
+    }
+    .alert-head {
+        padding: 20px 22px 4px;
+        text-align: center;
+    }
+    .alert-title {
+        color: brand.$ink !important;
+        font-size: 18px;
+        font-weight: 600 !important;
+        line-height: 1.3;
+    }
+    .alert-message {
+        padding: 6px 22px 18px;
+        color: brand.$text-muted-strong;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+    // Botones siempre a lo ancho, uno debajo de otro: la acción principal arriba.
+    .alert-button-group {
+        flex-flow: column nowrap;
+        gap: 10px;
+        padding: 0 18px 18px;
+        justify-content: stretch;
+
+        .alert-button.alert-button {
+            box-sizing: border-box;
+            flex: 0 0 auto;
+            width: 100%;
+            max-width: none;
+            min-height: 50px;
+            margin: 0;
+            padding-block: 0;
+        }
+    }
+    .alert-button.fb-alert__primary {
+        flex: 1 1 auto;
+        min-height: 48px;
+        margin: 0;
+        border-radius: 14px;
+        color: #ffffff;
+        background: linear-gradient(135deg, brand.$primary-light 0%, brand.$primary 55%, brand.$primary-deep 100%);
+        text-transform: none;
+        font-size: 15px;
+
+        .alert-button-inner {
+            justify-content: center;
+        }
+    }
+    .alert-wrapper {
+        border: 0;
+        outline: none;
+    }
+    .alert-message {
+        text-align: center;
+    }
+
+    // Subtítulo («¡Revisa tu correo!») y botones secundarios, para alertas con más de una acción.
+    .alert-sub-title {
+        margin-top: 4px;
+        margin-bottom: 6px;
+        color: brand.$primary;
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .alert-button {
+        text-transform: none;
+        letter-spacing: 0;
+        font-weight: 600;
+    }
+    .alert-button-group-vertical {
+        flex-direction: column;
+        gap: 10px;
+
+        .alert-button {
+            width: 100%;
+            margin: 0;
+        }
+    }
+    .alert-button.fb-alert__secondary {
+        min-height: 48px;
+        margin: 0;
+        border: 1px solid brand.$hairline;
+        border-radius: 14px;
+        color: brand.$primary;
+        background: linear-gradient(160deg, #ffffff 0%, brand.$surface-alt 100%);
+        font-size: 15px;
+
+        .alert-button-inner {
+            justify-content: center;
+        }
+    }
+    .alert-button.fb-alert__ghost {
+        min-height: 40px;
+        margin: 0;
+        color: brand.$text-muted;
+        background: transparent;
+        font-size: 14px;
+
+        .alert-button-inner {
+            justify-content: center;
+        }
+    }
+    .alert-button.fb-alert__danger {
+        min-height: 48px;
+        margin: 0;
+        border-radius: 14px;
+        color: #ffffff;
+        background: linear-gradient(135deg, brand.$danger 0%, brand.$danger-dark 100%);
+        font-size: 15px;
+
+        .alert-button-inner {
+            justify-content: center;
+        }
+    }
+    .alert-button:not([class*='fb-alert__']) {
+        color: brand.$primary;
+    }
+
+    // Campos (contraseña, código, correo a soporte)
+    .alert-input-group {
+        padding: 0 18px 18px;
+    }
+    .alert-input {
+        box-sizing: border-box;
+        min-height: 50px;
+        margin: 0 0 10px;
+        padding: 12px 14px;
+        border: 1px solid brand.$outline;
+        border-radius: 14px;
+        background: brand.$surface-alt;
+        color: brand.$ink;
+        font-size: 16px;
+
+        &:focus {
+            border-color: brand.$primary;
+            box-shadow: 0 0 0 3px rgba(brand.$primary, 0.14);
+        }
+    }
+    textarea.alert-input {
+        min-height: 132px;
+        resize: none;
+    }
+}
+
+// El valor no se aceptó: el mensaje explica el error.
+ion-alert.fb-alert--invalid {
+    .alert-message.alert-message,
+    .alert-sub-title.alert-sub-title.alert-sub-title {
+        color: brand.$danger;
+        font-weight: 600;
+    }
+    .alert-input.alert-input.alert-input {
+        border-color: brand.$danger;
+    }
+}
+
+// Variante con ícono de palomita (operación completada, p. ej. contraseña actualizada).
+ion-alert.fb-alert--success .alert-head::before {
+    content: '';
+    display: block;
+    width: 56px;
+    height: 56px;
+    margin: 4px auto 14px;
+    border-radius: 50%;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 26px no-repeat,
+        linear-gradient(135deg, brand.$success-light 0%, brand.$success 55%, brand.$success-darker 100%);
+    box-shadow: 0 12px 24px -14px rgba(brand.$success-darker, 0.9);
+}
+
+// Variante con ícono de correo sobre el título (código de verificación enviado).
+// Va FUERA del bloque ion-alert.fb-alert: anidada, el selector compilado nunca coincide.
+ion-alert.fb-alert--mail .alert-head::before {
+    content: '';
+    display: block;
+    width: 56px;
+    height: 56px;
+    margin: 4px auto 14px;
+    border-radius: 18px;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='3'/%3E%3Cpath d='M4 7.5l8 5.5 8-5.5'/%3E%3C/svg%3E") center / 26px no-repeat,
+        linear-gradient(135deg, brand.$primary-light 0%, brand.$primary 55%, brand.$primary-deep 100%);
+    box-shadow: 0 12px 24px -14px rgba(brand.$primary-darker, 0.9);
+}
+
+// Variantes con candado (acceso o clave bloqueados, pedir contraseña) y con bote de basura (eliminar).
+ion-alert.fb-alert--lock .alert-head::before {
+    content: '';
+    display: block;
+    width: 56px;
+    height: 56px;
+    margin: 4px auto 14px;
+    border-radius: 50%;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2.5'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / 26px no-repeat,
+        linear-gradient(135deg, brand.$primary-light 0%, brand.$primary 55%, brand.$primary-deep 100%);
+}
+
+ion-alert.fb-alert--danger .alert-head::before {
+    content: '';
+    display: block;
+    width: 56px;
+    height: 56px;
+    margin: 4px auto 14px;
+    border-radius: 50%;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12'/%3E%3C/svg%3E") center / 26px no-repeat,
+        linear-gradient(135deg, brand.$danger 0%, brand.$danger-dark 100%);
+}
+
+// «¿Sigues ahí?» (aviso de inactividad): tarjeta centrada, por encima de cualquier hoja abierta.
+ion-modal.session-warning-modal {
+  --width: min(350px, calc(100% - 36px));
+  --height: auto;
+  --max-height: calc(100% - 48px);
+  --border-radius: 28px;
+  --backdrop-opacity: 0.5;
+  --box-shadow: 0 30px 70px -30px #{rgba(brand.$ink, 0.7)};
+
+  &::part(backdrop) {
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  .ion-page {
+    position: relative;
+    contain: content;
+  }
+}
+
+// «Confirma la operación»: la altura sigue al contenido.
+ion-modal.confirm-sheet-modal {
+  --height: auto;
+  --border-radius: 28px;
+  --backdrop-opacity: 0.45;
+
+  &::part(handle) {
+    width: 42px;
+    height: 5px;
+    background: brand.$outline;
+  }
+
+  .ion-page {
+    position: relative;
+    contain: content;
+  }
+}
+
+// Avisos breves (toast): tarjeta oscura de marca, separada de los bordes.
+ion-toast {
+  --background: #{brand.$ink};
+  --color: #ffffff;
+  --button-color: #{brand.$accent-soft};
+  --border-radius: 16px;
+  --box-shadow: 0 18px 40px -18px #{rgba(brand.$ink, 0.8)};
+  --start: 16px;
+  --end: 16px;
+  --max-width: 420px;
+  font-size: 0.9375rem;
+
+  &::part(message) {
+    line-height: 1.45;
+  }
+}
+
+// Listas de opciones (ion-select con interface="action-sheet"): hoja inferior con la opción elegida marcada.
+ion-action-sheet {
+  --background: #ffffff;
+  --backdrop-opacity: 0.45;
+  --color: #{brand.$ink};
+  --button-color: #{brand.$ink};
+  --button-color-selected: #{brand.$primary};
+  --button-background-selected: #{brand.$tint};
+  --button-background-selected-opacity: 1;
+
+  .action-sheet-wrapper .action-sheet-group:first-child {
+    border-radius: 24px 24px 0 0;
+    padding-top: 10px;
+  }
+  .action-sheet-wrapper .action-sheet-title {
+    color: brand.$primary-ink;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  .action-sheet-group .action-sheet-button {
+    min-height: 52px;
+    font-size: 0.9375rem;
+    text-transform: none;
+  }
+  .action-sheet-group .action-sheet-selected {
+    font-weight: 700;
+  }
+  .action-sheet-group .action-sheet-cancel {
+    color: brand.$text-muted;
+    font-weight: 600;
+  }
+}
+
+// Android 15+ draws the app under the status bar and ignores its colour: this strip keeps the clock and
+// the icons readable while the page scrolls. Elsewhere the inset is 0 and nothing shows.
+.status-bar-strip { display: none; }
+
+.plt-android .status-bar-strip {
+  display: block;
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 100000; // also over modals and their backdrop
+  pointer-events: none;
+}
+
+// The same at the bottom: Android 15+ draws the app under the back / home / recents buttons too. The strip keeps
+// text and buttons from showing through them; every page already ends with this inset as padding.
+.nav-bar-strip { display: none; }
+
+.plt-android .nav-bar-strip,
+// A whole page shown as a modal needs its own. The cameras are dark, but some phones always draw dark buttons.
+.plt-android .enrollment-activation-modal::after,
+.plt-android .document-camera-modal::after,
+.plt-android .liveness-modal::after {
+  content: '';
+  display: block;
+  position: fixed;
+  inset: auto 0 0;
+  height: env(safe-area-inset-bottom, 0px);
+  z-index: 100; // over the pages and the bottom bar, under modals
+  background: #ffffff;
+  pointer-events: none;
+}
+
+// Narrow screens (small phones, or a large «display size»): the longest labels fit inside the empty field.
+@media (max-width: 340px) {
+  ion-input .label-text { font-size: 0.875em; }
 }

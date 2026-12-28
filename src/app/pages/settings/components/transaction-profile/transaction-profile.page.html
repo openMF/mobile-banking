@@ -1,0 +1,332 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<ion-content class="tpin" [fullscreen]="true">
+  <div class="tpin__page">
+
+    <section class="hero" aria-labelledby="tprofile-title">
+      <div class="hero__ambient" aria-hidden="true">
+        <span class="hero__pattern"></span>
+        <span class="glow glow--gold"></span>
+        <span class="glow glow--green"></span>
+      </div>
+      <div class="hero__content">
+        <div class="hero__top">
+          <button type="button" class="hero__step-back ion-activatable" [disabled]="sending" [attr.aria-label]="'Back' | translate" (click)="back()">
+            <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>
+            <ion-ripple-effect></ion-ripple-effect>
+          </button>
+          <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+        </div>
+        <span class="hero__badge">
+          <ion-icon name="stats-chart-outline" aria-hidden="true"></ion-icon>
+          {{ 'Profile' | translate }}
+        </span>
+        <h1 id="tprofile-title" class="hero__title">
+          {{ (step === 'history' ? 'Changes to your profile' : step === 'confirm' ? 'Review and confirm' : step === 'activity' ? 'Economic activity' : 'Update transaction profile') | translate }}
+        </h1>
+        <p *ngIf="step === 'view' || step === 'loading'" class="hero__lead">{{ 'The operations you expect to do with your account.' | translate }}</p>
+        <p *ngIf="step === 'edit'" class="hero__lead">{{ 'Tell us what a normal month looks like. Approximate figures are fine.' | translate }}</p>
+        <p *ngIf="step === 'activity'" class="hero__lead">{{ 'Search by activity or by sector.' | translate }}</p>
+        <p *ngIf="step === 'confirm'" class="hero__lead">{{ 'Check that everything is right before you authorize it.' | translate }}</p>
+        <p *ngIf="step === 'history'" class="hero__lead">{{ 'What you declared, when and where.' | translate }}</p>
+      </div>
+    </section>
+
+    <main class="sheet">
+
+      <div *ngIf="step === 'loading'" class="state" aria-live="polite">
+        <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+        <span>{{ 'Loading...' | translate }}</span>
+      </div>
+
+      <app-state-message *ngIf="step === 'error'"
+                         tone="error"
+                         title="We could not open this section"
+                         message="Your session is still active. Check your connection and try again in a moment."
+                         primaryLabel="Try again"
+                         (primary)="load()"></app-state-message>
+
+      <app-state-message *ngIf="step === 'unavailable'"
+                         tone="info"
+                         title="You cannot update your profile from the app yet"
+                         message="You can call us or visit a branch."
+                         secondaryLabel="Back to Settings"
+                         (secondary)="finish()"></app-state-message>
+
+      <!-- 1. Profile in force -->
+      <section *ngIf="step === 'view' && state" aria-label="{{ 'Your current profile' | translate }}">
+        <p class="notice">
+          <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+          <span>{{ 'If your income, economic activity or financial needs have changed, you can update the information about the operations you expect to carry out with your account.' | translate }}</span>
+        </p>
+
+        <div *ngIf="state.pending as pending" class="pending" role="status">
+          <span class="pending__icon" aria-hidden="true"><ion-icon name="hourglass-outline"></ion-icon></span>
+          <span class="pending__text">
+            <strong>{{ 'Your update is in review' | translate }}</strong>
+            <span>{{ 'Until we finish, your previous profile stays in force.' | translate }}</span>
+            <span class="pending__folio">{{ 'Folio' | translate }} {{ pending.folio }}</span>
+          </span>
+        </div>
+
+        <ng-container *ngIf="state.profile as profile; else nothingYet">
+          <p *ngIf="incomplete && canEdit" class="notice notice--new">
+            <ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon>
+            <span>{{ 'There are new questions. Answer them when you update your information.' | translate }}</span>
+          </p>
+          <p *ngIf="state.updatedAt" class="updated">{{ 'Last update' | translate }}: {{ state.updatedAt | ldate: 'd MMM y' }}</p>
+          <div *ngFor="let group of groups" class="block">
+            <h2 class="block__title"><ion-icon [name]="group.icon" aria-hidden="true"></ion-icon>{{ group.title | translate }}</h2>
+            <dl class="facts">
+              <div *ngFor="let field of group.fields; trackBy: trackByKey" class="fact">
+                <dt>{{ field.label | translate }}</dt>
+                <dd>{{ display(field, profile[field.key], state.names[field.key]) }}</dd>
+              </div>
+            </dl>
+          </div>
+        </ng-container>
+
+        <ng-template #nothingYet>
+          <div *ngIf="!state.pending" class="empty">
+            <span class="empty__icon" aria-hidden="true"><ion-icon name="document-text-outline"></ion-icon></span>
+            <h2 class="flow__title">{{ 'You have not declared your profile yet' | translate }}</h2>
+            <p class="flow__hint">{{ 'It takes about two minutes.' | translate }}</p>
+          </div>
+        </ng-template>
+
+        <p *ngIf="!state.authentication" class="flow__error" role="status">
+          {{ 'You cannot update your profile from the app right now. Call us or visit a branch.' | translate }}
+        </p>
+
+        <div class="actions">
+          <button *ngIf="canEdit" type="button" class="btn btn--primary ion-activatable" (click)="edit()">
+            {{ (state.profile ? 'Update my information' : 'Declare my profile') | translate }}<ion-ripple-effect></ion-ripple-effect>
+          </button>
+          <button *ngIf="state.profile || state.pending" type="button" class="btn btn--ghost ion-activatable" (click)="openHistory()">
+            <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+            {{ 'See changes' | translate }}<ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Form -->
+      <form *ngIf="step === 'edit' && state" class="flow__form form" novalidate (ngSubmit)="review()">
+        <fieldset *ngFor="let group of groups; let first = first" class="block" [class.block--first]="first">
+          <legend class="block__title"><ion-icon [name]="group.icon" aria-hidden="true"></ion-icon>{{ group.title | translate }}</legend>
+
+          <ng-container *ngFor="let field of group.fields; trackBy: trackByKey">
+          <div *ngIf="field.kind !== 'sector'" class="field" [class.field--error]="errorOf(field)" [class.field--activity]="field.kind === 'activity'">
+            <ng-container [ngSwitch]="field.kind">
+              <ion-select *ngSwitchCase="'choice'" mode="md" fill="outline" labelPlacement="floating" interface="action-sheet"
+                          [label]="field.label | translate" [name]="field.key" [cancelText]="'Cancel' | translate"
+                          [interfaceOptions]="{ header: field.label | translate }"
+                          [ngModel]="draft[field.key]" (ngModelChange)="choose(field, $event)">
+                <ion-select-option *ngFor="let option of options(field); trackBy: trackByKey" [value]="option.key">{{ option.name }}</ion-select-option>
+              </ion-select>
+
+              <div *ngSwitchCase="'choices'" class="multi" role="group" [attr.aria-label]="field.label | translate">
+                <span class="multi__label" aria-hidden="true">{{ field.label | translate }}</span>
+                <span *ngIf="field.hint" class="multi__hint">{{ field.hint | translate }}</span>
+                <span class="multi__options">
+                  <button *ngFor="let option of options(field); trackBy: trackByKey" type="button" class="multi__option" role="checkbox"
+                          [attr.aria-checked]="isChosen(field, option.key)" [class.is-on]="isChosen(field, option.key)"
+                          (click)="toggle(field, option.key)">
+                    <ion-icon [name]="isChosen(field, option.key) ? 'checkbox' : 'square-outline'" aria-hidden="true"></ion-icon>
+                    {{ option.name }}
+                  </button>
+                </span>
+              </div>
+
+              <button *ngSwitchCase="'activity'" type="button" class="pick ion-activatable" (click)="openActivities()">
+                <span class="pick__text">
+                  <span class="pick__label">{{ field.label | translate }}</span>
+                  <span *ngIf="draft.economicActivity !== null" class="pick__value">{{ display(field, draft.economicActivity, namesOf(field)) }}</span>
+                  <span *ngIf="draft.activitySector !== null" class="pick__sector">{{ sectorName }}</span>
+                </span>
+                <span class="pick__action">
+                  <ion-icon name="search-outline" aria-hidden="true"></ion-icon>{{ (draft.economicActivity === null ? 'Look up' : 'Change') | translate }}
+                </span>
+                <ion-ripple-effect></ion-ripple-effect>
+              </button>
+
+              <div *ngSwitchCase="'flag'" class="choice" role="radiogroup" [attr.aria-label]="field.label | translate">
+                <span class="choice__label" aria-hidden="true">{{ field.label | translate }}</span>
+                <span class="choice__options">
+                  <button type="button" class="choice__option" role="radio" [attr.aria-checked]="draft[field.key] === true"
+                          [class.is-on]="draft[field.key] === true" (click)="choose(field, true)">{{ 'Yes' | translate }}</button>
+                  <button type="button" class="choice__option" role="radio" [attr.aria-checked]="draft[field.key] === false"
+                          [class.is-on]="draft[field.key] === false" (click)="choose(field, false)">{{ 'No' | translate }}</button>
+                </span>
+              </div>
+
+              <ion-input *ngSwitchDefault mode="md" fill="outline" labelPlacement="floating" type="text" autocomplete="off"
+                         enterkeyhint="next" maxlength="18" inputmode="decimal"
+                         [label]="field.label | translate" [name]="field.key"
+                         [ngModel]="typed[field.key]" (ngModelChange)="type(field, $event)" (ionBlur)="tidy(field)">
+                <span slot="start" class="field__sign" aria-hidden="true">$</span>
+                <span slot="end" class="field__currency">{{ state.currency }}</span>
+              </ion-input>
+            </ng-container>
+            <p *ngIf="errorOf(field) as message" class="field__error">{{ message | translate }}</p>
+          </div>
+          </ng-container>
+        </fieldset>
+
+        <p class="flow__error" role="alert">{{ (error || '') && (error | translate) }}</p>
+
+        <button type="submit" class="btn btn--primary ion-activatable">
+          {{ 'Continue' | translate }}<ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </form>
+
+      <!-- 2b. Economic activity -->
+      <section *ngIf="step === 'activity'" aria-label="{{ 'Economic activity' | translate }}">
+        <div class="find">
+          <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+          <input class="find__input" type="search" autocomplete="off" autocapitalize="none" maxlength="100" name="activity-query"
+                 [attr.aria-label]="'Search by activity or by sector.' | translate" [placeholder]="'E.g. grocery store' | translate"
+                 [ngModel]="query" (ngModelChange)="searchActivities($event)" />
+        </div>
+
+        <div *ngIf="searchStatus === 'loading'" class="state" aria-live="polite">
+          <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+          <span>{{ 'Loading...' | translate }}</span>
+        </div>
+        <app-state-message *ngIf="searchStatus === 'error'"
+                           tone="error"
+                           title="We could not load the activities"
+                           message="Your session is still active. Check your connection and try again in a moment."
+                           primaryLabel="Try again"
+                           (primary)="loadActivities()"></app-state-message>
+        <p *ngIf="searchStatus === 'ready' && !activities.length" class="find__none" role="status">
+          {{ 'We did not find that activity. Try another word.' | translate }}
+        </p>
+        <ul *ngIf="searchStatus === 'ready' && activities.length" class="found">
+          <li *ngFor="let activity of activities; trackBy: trackByKey">
+            <button type="button" class="found__item ion-activatable" [class.is-on]="activity.key === draft.economicActivity"
+                    [attr.aria-pressed]="activity.key === draft.economicActivity" (click)="pickActivity(activity)">
+              <span class="found__text">
+                <span class="found__name">{{ activity.name }}</span>
+                <span class="found__sector">{{ activity.sectorName }}</span>
+              </span>
+              <ion-icon *ngIf="activity.key === draft.economicActivity" name="checkmark-circle" aria-hidden="true"></ion-icon>
+              <ion-ripple-effect></ion-ripple-effect>
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 3. Before and after, declaration -->
+      <section *ngIf="step === 'confirm' && state" aria-labelledby="confirm-title">
+        <h2 id="confirm-title" class="block__title block__title--plain">
+          {{ (state.profile ? 'What changes' : 'What you declare') | translate }}
+        </h2>
+        <ng-container *ngTemplateOutlet="changeList; context: { $implicit: changes, first: !state.profile }"></ng-container>
+
+        <div class="consent" [class.is-checked]="accepted">
+          <ion-checkbox mode="md" labelPlacement="end" justify="start" [disabled]="sending" [(ngModel)]="accepted">
+            <span class="consent__text">{{ state.declaration.text }}</span>
+          </ion-checkbox>
+        </div>
+
+        <p class="flow__error" role="alert">{{ (error || '') && (error | translate) }}</p>
+
+        <button type="button" class="btn btn--primary ion-activatable" [disabled]="!accepted || sending" [attr.aria-busy]="sending" (click)="confirm()">
+          <ion-spinner *ngIf="sending" class="btn__spinner" name="crescent" aria-hidden="true"></ion-spinner>
+          <ion-icon *ngIf="!sending" name="lock-closed-outline" aria-hidden="true"></ion-icon>
+          {{ (sending ? 'Authorizing…' : 'Confirm and authorize') | translate }}<ion-ripple-effect></ion-ripple-effect>
+        </button>
+        <button type="button" class="btn btn--ghost ion-activatable" [disabled]="sending" (click)="back()">
+          {{ 'Correct something' | translate }}<ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </section>
+
+      <!-- 4. Result -->
+      <section *ngIf="step === 'done' && result" class="flow" aria-labelledby="done-title" role="status">
+        <span class="done__icon" [class.done__icon--wait]="result.status !== 'APPLIED'" aria-hidden="true">
+          <ion-icon [name]="result.status === 'APPLIED' ? 'checkmark' : 'hourglass-outline'"></ion-icon>
+        </span>
+        <h2 id="done-title" class="flow__title done__title">
+          {{ (result.status === 'APPLIED' ? 'Your transaction profile has been updated successfully.' : 'Your update is in review') | translate }}
+        </h2>
+        <p *ngIf="result.status !== 'APPLIED'" class="flow__hint">
+          {{ 'We need to validate it. Until we finish, your previous profile stays in force. You will see the result in Activity.' | translate }}
+        </p>
+
+        <div class="folio">
+          <span class="folio__label">{{ 'Tracking folio' | translate }}</span>
+          <span class="folio__value">{{ result.folio }}</span>
+        </div>
+
+        <div class="actions done__actions">
+          <button type="button" class="btn btn--primary ion-activatable" (click)="finish()">
+            {{ 'Done' | translate }}<ion-ripple-effect></ion-ripple-effect>
+          </button>
+          <button type="button" class="btn btn--ghost ion-activatable" (click)="seeProfile()">
+            {{ 'See my profile' | translate }}<ion-ripple-effect></ion-ripple-effect>
+          </button>
+          <button type="button" class="btn btn--ghost ion-activatable" (click)="openActivity()">
+            {{ 'See in Activity' | translate }}<ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </div>
+      </section>
+
+      <!-- 5. History -->
+      <section *ngIf="step === 'history'" aria-label="{{ 'Changes to your profile' | translate }}">
+        <ol class="history">
+          <li *ngFor="let change of history; trackBy: trackByFolio" class="entry">
+            <div class="entry__head">
+              <span class="entry__date">{{ change.date ? (change.date | ldate: 'd MMM y, HH:mm') : '—' }}</span>
+              <span class="chip" [class.chip--wait]="change.status === 'PENDING_REVIEW'" [class.chip--no]="change.status === 'REJECTED'">{{ statusLabel(change) | translate }}</span>
+            </div>
+            <p class="entry__meta">{{ change.channel | translate }} · {{ change.folio }}</p>
+            <details class="entry__more">
+              <summary>
+                {{ change.first ? ('First declaration' | translate) : change.changes.length === 1 ? ('1 change' | translate) : ('{{count}} changes' | translate: { count: change.changes.length }) }}
+                <ion-icon name="chevron-down" aria-hidden="true"></ion-icon>
+              </summary>
+              <ng-container *ngTemplateOutlet="changeList; context: { $implicit: change.changes, first: change.first }"></ng-container>
+            </details>
+          </li>
+        </ol>
+
+        <div *ngIf="historyStatus === 'loading'" class="state" aria-live="polite">
+          <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+          <span>{{ 'Loading...' | translate }}</span>
+        </div>
+        <app-state-message *ngIf="historyStatus === 'error'"
+                           tone="error"
+                           title="We could not load the changes"
+                           message="Your session is still active. Check your connection and try again in a moment."
+                           primaryLabel="Try again"
+                           (primary)="loadHistory()"></app-state-message>
+        <button *ngIf="historyStatus === 'ready' && hasMore" type="button" class="btn btn--ghost ion-activatable" (click)="loadHistory()">
+          {{ 'See earlier changes' | translate }}<ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </section>
+    </main>
+  </div>
+</ion-content>
+
+<ng-template #changeList let-items let-first="first">
+  <ul class="changes">
+    <li *ngFor="let change of items" class="change">
+      <span class="change__label">{{ change.field.label | translate }}</span>
+      <span class="change__values">
+        <ng-container *ngIf="!first && change.previous !== null">
+          <span class="visually-hidden">{{ 'Before' | translate }}:</span>
+          <span class="change__before">{{ display(change.field, change.previous, change.previousNames) }}</span>
+          <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+          <span class="visually-hidden">{{ 'Now' | translate }}:</span>
+        </ng-container>
+        <span class="change__after">{{ display(change.field, change.current, change.currentNames) }}</span>
+      </span>
+    </li>
+  </ul>
+</ng-template>

@@ -1,16 +1,248 @@
-<!-- <ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button color="secondary"></ion-back-button>
-    </ion-buttons>
-    <ion-title color="secondary" translate>Offices</ion-title>
-  </ion-toolbar>
-</ion-header> -->
+<!--
+  Copyright since 2026 Mifos Initiative
 
-<app-header [svg]="true" [backButton]="true" [title]="'Offices'" [defaultHref]="'help'"></app-header>
-   
-<ion-content>
-  <div class="map-container">
-    <div id="map" style="width: 100%; height: 100%"></div>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<ion-content class="branches" [fullscreen]="true" [scrollY]="false" [class.has-bar]="fromMenu"
+             [style.--panel-h.px]="layout?.panelHeight">
+
+  <!-- Map (full screen) -->
+  <div class="map" id="branches-map" role="application" [attr.aria-label]="'Map of nearby branches' | translate"></div>
+
+  <!-- Top bar (glass) -->
+  <!-- Brand hero: same as Inicio / Transferir (pattern, glows, glass button, logo), compact over the map -->
+  <header #hero class="hero" aria-labelledby="branches-title">
+    <div class="hero__ambient" aria-hidden="true">
+      <span class="hero__pattern"></span>
+      <span class="glow glow--gold"></span>
+      <span class="glow glow--green"></span>
+    </div>
+
+    <!-- One slim row: button · title + count · logo (leaves the map as much room as possible) -->
+    <div class="hero__bar">
+      <ion-menu-button *ngIf="fromMenu" class="glass-button" autoHide="false" [attr.aria-label]="'Main menu' | translate"></ion-menu-button>
+      <ion-back-button *ngIf="!fromMenu" class="glass-button" defaultHref="/help" text="" icon="arrow-back" [attr.aria-label]="'Back' | translate"></ion-back-button>
+
+      <div class="hero__text">
+        <h1 id="branches-title" class="hero__title">{{ 'Offices' | translate }}</h1>
+        <ng-container *ngIf="state === 'ready' && progress.complete">
+          <p *ngIf="areaMode" class="hero__lead">{{ branches.length }} {{ (branches.length === 1 ? 'branch in this area' : 'branches in this area') | translate }}</p>
+          <p *ngIf="!areaMode && !withoutLocation" class="hero__lead">{{ branches.length }} {{ (branches.length === 1 ? 'branch near you' : 'branches near you') | translate }}</p>
+          <p *ngIf="!areaMode && withoutLocation" class="hero__lead">{{ branches.length }} {{ (branches.length === 1 ? 'branch' : 'branches') | translate }}</p>
+        </ng-container>
+        <p *ngIf="(state === 'ready' || state === 'loading') && !progress.complete" class="hero__lead" aria-live="polite">
+          {{ 'Finding branches…' | translate }} {{ progressPercent }}%
+        </p>
+      </div>
+
+      <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+    </div>
+
+    <!-- Progress while the rest of the offices answer (results are already usable) -->
+    <div *ngIf="(state === 'ready' || state === 'loading') && !progress.complete" class="hero__progress"
+         role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progressPercent">
+      <span [style.width.%]="progressPercent"></span>
+    </div>
+  </header>
+
+  <!-- Offline banner -->
+  <div *ngIf="offline" class="banner" role="status">
+    <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
+    {{ 'No connection: the map may not load.' | translate }}
   </div>
+
+  <!-- «Buscar en esta zona»: after the person moves the map away from the last search -->
+  <button *ngIf="showAreaSearch && state === 'ready' && !offline" type="button" class="area-search ion-activatable"
+          [disabled]="areaSearching" [attr.aria-busy]="areaSearching" (click)="searchThisArea()">
+    <ion-spinner *ngIf="areaSearching" name="crescent" aria-hidden="true"></ion-spinner>
+    <ion-icon *ngIf="!areaSearching" name="search" aria-hidden="true"></ion-icon>
+    {{ 'Search this area' | translate }}
+    <ion-ripple-effect></ion-ripple-effect>
+  </button>
+
+  <!-- Map rail: zoom pill · locate, centred on the same axis as the bar's floating Transfers button below them.
+       Items that do not fit above the panel are dropped (pinch-zoom always works): see mapLayout(). -->
+  <div *ngIf="state === 'ready' && (layout?.showLocate ?? true)" class="controls"
+       [style.bottom.px]="layout?.controlsBottom">
+    <div *ngIf="layout?.showZoom ?? true" class="ctl-group" role="group" [attr.aria-label]="'Zoom' | translate">
+      <button type="button" class="ctl ctl--grouped" [attr.aria-label]="'Zoom in' | translate" (click)="zoom(1)"><ion-icon name="add" aria-hidden="true"></ion-icon></button>
+      <span class="ctl-group__divider" aria-hidden="true"></span>
+      <button type="button" class="ctl ctl--grouped" [attr.aria-label]="'Zoom out' | translate" (click)="zoom(-1)"><ion-icon name="remove" aria-hidden="true"></ion-icon></button>
+    </div>
+    <button *ngIf="!withoutLocation" type="button" class="ctl ctl--locate" [attr.aria-label]="'My location' | translate" (click)="recenter()"><ion-icon name="locate" aria-hidden="true"></ion-icon></button>
+    <button *ngIf="withoutLocation" type="button" class="ctl ctl--locate" [attr.aria-label]="'Use my location' | translate" (click)="startInit()"><ion-icon name="navigate" aria-hidden="true"></ion-icon></button>
+  </div>
+
+  <!-- Bottom panel -->
+  <section #panel class="panel" [class.panel--with-bar]="fromMenu" [class.is-collapsed]="panelCollapsed"
+           [attr.aria-label]="'Nearby branches' | translate">
+    <!-- Grip: tap or swipe to collapse the panel to one row and give the map the screen -->
+    <button *ngIf="canCollapse; else staticHandle" type="button" class="panel__grip"
+            [attr.aria-expanded]="!panelCollapsed"
+            [attr.aria-label]="(panelCollapsed ? 'Show branch list' : 'Show more map') | translate"
+            (click)="togglePanel()" (touchstart)="onGripStart($event)" (touchend)="onGripEnd($event)">
+      <span class="panel__handle" aria-hidden="true"></span>
+    </button>
+    <ng-template #staticHandle><span class="panel__handle panel__handle--static" aria-hidden="true"></span></ng-template>
+
+    <!-- Locating -->
+    <div *ngIf="state === 'locating'" class="state">
+      <span class="state__icon state__icon--pulse" aria-hidden="true"><ion-icon name="navigate"></ion-icon></span>
+      <p class="state__title" role="status">{{ 'Finding your location…' | translate }}</p>
+      <p class="state__text">{{ "We'll show you the branches closest to you." | translate }}</p>
+    </div>
+
+    <!-- Location found, waiting for the first branches -->
+    <div *ngIf="state === 'loading'" class="state">
+      <span class="state__icon state__icon--pulse" aria-hidden="true"><ion-icon name="business"></ion-icon></span>
+      <p class="state__title" role="status">{{ 'Finding branches near you…' | translate }}</p>
+      <p class="state__text">{{ 'The nearest ones will appear in a moment.' | translate }}</p>
+    </div>
+
+    <!-- Location unavailable -->
+    <div *ngIf="state === 'no-location'" class="state">
+      <span class="state__icon state__icon--warn" aria-hidden="true"><ion-icon name="location-outline"></ion-icon></span>
+      <p class="state__title">{{ 'Turn on your location' | translate }}</p>
+      <p class="state__text">{{ 'We need it to show the branches near you. Check that location is on and that the app has permission.' | translate }}</p>
+      <button type="button" class="state__cta ion-activatable" (click)="startInit()">
+        <ion-icon name="refresh" aria-hidden="true"></ion-icon>{{ 'Try again' | translate }}
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+      <button type="button" class="state__link" (click)="showAllBranches()">
+        {{ 'See all branches' | translate }}
+      </button>
+    </div>
+
+    <!-- Branches could not be loaded -->
+    <div *ngIf="state === 'error'" class="state">
+      <span class="state__icon state__icon--warn" aria-hidden="true"><ion-icon name="cloud-offline-outline"></ion-icon></span>
+      <p class="state__title">{{ 'We could not load the branches' | translate }}</p>
+      <p class="state__text">{{ 'Check your connection and try again.' | translate }}</p>
+      <button type="button" class="state__cta ion-activatable" (click)="loadBranches(true)">
+        <ion-icon name="refresh" aria-hidden="true"></ion-icon>{{ 'Try again' | translate }}
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+    </div>
+
+    <!-- No branches -->
+    <div *ngIf="state === 'ready' && branches.length === 0" class="state">
+      <span class="state__icon" aria-hidden="true"><ion-icon name="business-outline"></ion-icon></span>
+      <p class="state__title">{{ 'No branches found nearby' | translate }}</p>
+      <p class="state__text">{{ 'Try again later or contact us from Help.' | translate }}</p>
+    </div>
+
+    <!-- Branch cards -->
+    <ng-container *ngIf="state === 'ready' && branches.length > 0">
+      <p *ngIf="!panelCollapsed" class="panel__title">{{ (areaMode ? 'Branches in this area' : withoutLocation ? 'Our branches' : 'Visit us at the office closest to you.') | translate }}</p>
+
+      <!-- Collapsed: one row with the selected (or nearest) branch; tap to open the list again -->
+      <button *ngIf="panelCollapsed && peekBranch as p" type="button" class="peek ion-activatable" (click)="togglePanel(false)">
+        <span class="card__badge" aria-hidden="true"><ion-icon name="business"></ion-icon></span>
+        <span class="peek__text">
+          <span class="peek__name">{{ cardTitle(p) }}</span>
+          <span *ngIf="info[p.id] as d" class="peek__status" [ngClass]="'is-' + d.tone">
+            <span class="card__dot" aria-hidden="true"></span>{{ d.statusLabel }}<ng-container *ngIf="p.distanceKm !== null"> · {{ formatDistance(p.distanceKm) }}</ng-container>
+          </span>
+        </span>
+        <ion-icon class="peek__chevron" name="chevron-up" aria-hidden="true"></ion-icon>
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+
+      <div class="panel__body" [attr.aria-hidden]="panelCollapsed" [attr.inert]="panelCollapsed ? '' : null">
+      <div class="panel__body-inner">
+      <div #cards class="cards" role="list" (scroll)="onCardsScroll()">
+        <article *ngFor="let b of visibleBranches; let i = index; trackBy: trackById" class="card" role="listitem"
+                 tabindex="0" [id]="'branch-' + b.id" [class.is-selected]="b.id === selectedId" [style.--i]="i"
+                 [attr.aria-current]="b.id === selectedId ? 'true' : null"
+                 (click)="select(b, true)" (keydown.enter)="select(b, true)">
+
+          <!-- Header in ONE row: icon · name + «Sucursal 9030 · Ciudad de México» · distance -->
+          <div class="card__top">
+            <span class="card__badge" aria-hidden="true"><ion-icon name="business"></ion-icon></span>
+            <div class="card__heading">
+              <h2 class="card__name">{{ cardTitle(b) }}</h2>
+              <p class="card__sub">
+                <span *ngIf="cardCode(b)">{{ codeLabelKey | translate: { code: cardCode(b) } }}</span>
+                <span *ngIf="cardCode(b) && b.region" aria-hidden="true"> · </span>
+                <span *ngIf="b.region">{{ b.region }}</span>
+              </p>
+            </div>
+            <span *ngIf="b.distanceKm !== null" class="card__distance">
+              <ion-icon name="walk-outline" aria-hidden="true"></ion-icon>{{ formatDistance(b.distanceKm) }}
+            </span>
+          </div>
+
+          <ng-container *ngIf="info[b.id] as d; else skeleton">
+            <ng-container *ngIf="!d.loading; else skeleton">
+
+              <!-- Open / closed (Mexico City time) -->
+              <p class="card__status" [ngClass]="'is-' + d.tone" role="status">
+                <span class="card__dot" aria-hidden="true"></span>
+                <strong>{{ d.statusLabel }}</strong>
+                <span *ngIf="d.statusDetail" class="card__status-detail">· {{ d.statusDetail }}</span>
+              </p>
+
+              <!-- Schedule -->
+              <p *ngIf="d.hoursSummary" class="card__line card__line--hours">
+                <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                <span>
+                  <span class="sr-only">{{ d.hoursLabel | translate }}: </span>
+                  <ng-container *ngFor="let g of d.hoursGroups; let last = last">
+                    <span class="card__hours-group">{{ g }}</span><span *ngIf="!last" aria-hidden="true"> · </span>
+                  </ng-container>
+                </span>
+              </p>
+
+              <!-- Address -->
+              <p class="card__line card__line--address">
+                <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                <span>
+                  {{ d.address || ('Address not available' | translate) }}
+                  <span *ngIf="d.reference" class="card__reference">{{ d.reference }}</span>
+                </span>
+              </p>
+
+              <!-- Branch type and services -->
+              <div *ngIf="d.kind || d.services.length || (i === 0 && !withoutLocation && !areaMode)" class="card__chips"
+                   [attr.aria-label]="'Services' | translate">
+                <span *ngIf="i === 0 && !withoutLocation && !areaMode" class="chip chip--nearest">{{ 'Nearest' | translate }}</span>
+                <span *ngIf="d.kind" class="chip chip--kind">{{ d.kind }}</span>
+                <span *ngFor="let s of d.services | slice: 0 : maxServiceChips" class="chip">{{ s }}</span>
+                <span *ngIf="d.services.length > maxServiceChips" class="chip chip--more">+{{ d.services.length - maxServiceChips }}</span>
+              </div>
+
+              <p *ngIf="d.failed" class="card__failed">
+                <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>{{ 'We could not load the details' | translate }}
+              </p>
+            </ng-container>
+          </ng-container>
+
+          <!-- Placeholder while /services and /address load -->
+          <ng-template #skeleton>
+            <div class="card__skeleton" aria-hidden="true">
+              <span style="width: 46%"></span>
+              <span style="width: 88%"></span>
+              <span style="width: 72%"></span>
+            </div>
+          </ng-template>
+
+          <span class="card__spacer" aria-hidden="true"></span>
+          <button type="button" class="card__go ion-activatable" (click)="directions(b); $event.stopPropagation()">
+            <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>{{ 'Get directions' | translate }}
+            <ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </article>
+      </div>
+      </div>
+      </div>
+    </ng-container>
+  </section>
 </ion-content>
+
+<!-- Same bottom bar as Home, only on /branches (side menu or the bar itself); /help/offices keeps its back button.
+     Its floating Transfers button is lifted to rest above the panel, at the foot of the map rail (mapLayout). -->
+<app-bottom-bar *ngIf="fromMenu" active="branches" [scrolling]="barScrolling"
+                [style.--bottom-bar-fab-lift.px]="layout?.fabLift ?? 0"></app-bottom-bar>

@@ -1,0 +1,90 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<section class="owners" aria-labelledby="owners-title">
+  <h2 id="owners-title" class="owners__title">{{ 'Shareholders with 25% or more' | translate }}</h2>
+  <p class="owners__hint">{{ 'We must identify the people who own 25% or more of the company. When you activate the account, we will email each one so they can verify their identity in online banking.' | translate }}</p>
+
+  <ul *ngIf="ownership.list.length" class="owners__list">
+    <li *ngFor="let person of ownership.list; let i = index; trackBy: trackByEmail" class="owner"
+        [class.is-editing]="ownership.draft?.index === i">
+      <span class="owner__share">{{ person.percentage }} %</span>
+      <span class="owner__text">
+        <strong>{{ person.fullName }}</strong>
+        <span>{{ person.email }}</span>
+        <span>{{ person.phone }}</span>
+      </span>
+      <span *ngIf="!editing" class="owner__actions">
+        <button type="button" class="owner__icon" [attr.aria-label]="('Edit' | translate) + ' ' + person.fullName" (click)="edit(i)">
+          <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+        </button>
+        <button type="button" class="owner__icon" [attr.aria-label]="('Remove' | translate) + ' ' + person.fullName" (click)="remove(i)">
+          <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+        </button>
+      </span>
+    </li>
+  </ul>
+
+  <form *ngIf="editing" class="owner-form" novalidate [formGroup]="form" (ngSubmit)="save()">
+    <h3 class="owner-form__title">{{ (isNew ? 'New shareholder' : 'Edit shareholder') | translate }}</h3>
+    <div class="field">
+      <ion-input mode="md" fill="outline" labelPlacement="floating" formControlName="fullName" type="text" maxlength="150"
+                 autocapitalize="characters" autocomplete="off" enterkeyhint="next"
+                 [label]="'Full name' | translate">
+        <ion-icon slot="start" name="person-outline" aria-hidden="true"></ion-icon>
+      </ion-input>
+      <app-input-error [control]="$any(form.controls['fullName'])"></app-input-error>
+    </div>
+    <div class="field">
+      <ion-input mode="md" fill="outline" labelPlacement="floating" formControlName="percentage" type="text" maxlength="6"
+                 inputmode="decimal" autocomplete="off" enterkeyhint="next"
+                 [label]="'Share (%)' | translate"
+                 [helperText]="'From 25 to {{left}}' | translate: { left: left }">
+        <ion-icon slot="start" name="pie-chart-outline" aria-hidden="true"></ion-icon>
+      </ion-input>
+      <app-input-error [control]="$any(form.controls['percentage'])"></app-input-error>
+    </div>
+    <div class="field">
+      <ion-input mode="md" fill="outline" labelPlacement="floating" formControlName="phone" type="tel" maxlength="18"
+                 inputmode="numeric" autocomplete="off" enterkeyhint="next"
+                 [label]="'Phone' | translate"
+                 [helperText]="'10 digits. They will use the last 4 to open their link.' | translate">
+        <ion-icon slot="start" name="call-outline" aria-hidden="true"></ion-icon>
+      </ion-input>
+      <app-input-error [control]="$any(form.controls['phone'])"></app-input-error>
+    </div>
+    <div class="field">
+      <ion-input mode="md" fill="outline" labelPlacement="floating" formControlName="email" type="email" maxlength="150"
+                 inputmode="email" autocapitalize="off" autocomplete="off" enterkeyhint="done"
+                 [label]="'Email' | translate"
+                 [helperText]="'The verification link goes to this address' | translate">
+        <ion-icon slot="start" name="mail-outline" aria-hidden="true"></ion-icon>
+      </ion-input>
+      <app-input-error [control]="$any(form.controls['email'])"></app-input-error>
+    </div>
+    <p *ngIf="conflict" class="owner-form__error" role="alert">
+      <ng-container *ngIf="conflict === 'share'; else repeated">{{ 'The shares cannot add up to more than 100%. {{left}}% is left.' | translate: { left: left } }}</ng-container>
+      <ng-template #repeated>{{ 'Another shareholder already has this email. Each one needs their own.' | translate }}</ng-template>
+    </p>
+    <div class="owner-form__actions">
+      <button type="button" class="owner-form__cancel" (click)="cancel()">{{ 'Cancel' | translate }}</button>
+      <button type="submit" class="owner-form__save">{{ 'Save shareholder' | translate }}</button>
+    </div>
+  </form>
+
+  <button *ngIf="canAdd" type="button" class="owners__add" (click)="add()">
+    <ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon>
+    {{ (ownership.list.length ? 'Add another shareholder' : 'Add shareholder') | translate }}
+  </button>
+  <p *ngIf="isFull && !reachedMax" class="owners__note">{{ 'Nobody else can have 25% or more: {{left}}% is left.' | translate: { left: left } }}</p>
+
+  <ion-checkbox *ngIf="!ownership.list.length && !editing" class="owners__none" mode="md" labelPlacement="end" justify="start"
+                [checked]="ownership.none" (ionChange)="setNone($event.detail.checked)">
+    <span class="owners__none-text">{{ 'I declare that nobody owns 25% or more of the company' | translate }}</span>
+  </ion-checkbox>
+</section>

@@ -1,53 +1,80 @@
-<app-header [svg]="true" [img]="'assets/header-icons/pass.png'" [title]="'Security Code'"></app-header>
+<!--
+  Copyright since 2026 Mifos Initiative
 
-<ion-content>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
 
-  <div class="container-small" style="text-align: center;">
-    <span translate class="ion-text-center"
-      style="font-size: 18px; font-weight: 700; color: #545454">{{ 'Tu clave dinámica para realizar tu operación es:' | translate}}
-    </span>
-
-    <div style="border-radius: 10px;border: 2px solid #14322c; width: 200px; margin: auto; padding: 0.9rem 1rem 1.4rem 1rem; margin-top: 1.6rem;">
-      <ion-grid style="text-align: center;">
-        <ion-row>
-          <ion-col>
-            <div [ngClass]="'point-password'"></div>
-          </ion-col>
-          <ion-col>
-            <div [ngClass]="'point-password'"></div>
-          </ion-col>
-          <ion-col>
-            <div [ngClass]="'point-password'"></div>
-          </ion-col>
-          <ion-col>
-            <div [ngClass]="'point-password'"></div>
-          </ion-col>
-          <ion-col>
-            <div [ngClass]="'point-password'"></div>
-          </ion-col>
-          <ion-col>
-            <div [ngClass]="'point-password'"></div>
-          </ion-col>
-        </ion-row>
-    </ion-grid>
+<ion-content class="token" [fullscreen]="true">
+  <div class="token__page">
+    <div class="token__ambient" aria-hidden="true">
+      <span class="token__pattern"></span>
+      <span class="glow glow--gold"></span>
+      <span class="glow glow--green"></span>
     </div>
-    
+
+    <img class="token__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+
+    <main class="card" role="dialog" aria-labelledby="token-title" aria-describedby="token-text">
+      <span class="card__badge" aria-hidden="true">
+        <ion-icon name="shield-checkmark"></ion-icon>
+      </span>
+
+      <h1 id="token-title" class="card__title">{{ 'Verify your identity' | translate }}</h1>
+      <p id="token-text" class="card__text">{{ (recovery ? 'Type one of the recovery codes you saved. Each one works once.' : intro || 'Enter the verification code sent to your registered contact method.') | translate }}</p>
+
+      <div *ngIf="maskedDestination" class="token__destination">
+        <span>{{ maskedDestination }}</span>
+      </div>
+
+      <div class="code" [class.code--recovery]="recovery" [class.has-error]="!!error">
+        <ion-input class="code__input"
+          autocomplete="one-time-code"
+          autocorrect="off"
+          autocapitalize="characters"
+          [inputmode]="recovery ? 'text' : 'numeric'"
+          enterkeyhint="done"
+          [attr.aria-label]="(recovery ? 'Recovery code' : 'Verification code') | translate"
+          [type]="otpInputType"
+          [maxlength]="maxLength"
+          [placeholder]="otpPlaceholder"
+          [value]="otp"
+          [disabled]="verifying"
+          (input)="onOtpInput($event)"
+          (keyup.enter)="onAccept()"
+        ></ion-input>
+        <button *ngIf="!recovery" type="button" class="code__eye" [attr.aria-pressed]="showOtp"
+                [attr.aria-label]="(showOtp ? 'Hide code' : 'Show code') | translate" (click)="onToggleOtp()">
+          <ion-icon [name]="showOtp ? 'eye-off-outline' : 'eye-outline'" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+
+      <p class="token__error" role="alert">{{ error }}</p>
+
+      <p *ngIf="attemptsText" class="token__meta">{{ attemptsText }}</p>
+
+      <div *ngIf="resendCooldownSeconds !== null" class="token__resend">
+        <span *ngIf="resendSecondsLeft > 0">{{ 'Resend code in {{seconds}} s' | translate: { seconds: resendSecondsLeft } }}</span>
+        <button *ngIf="canResend" type="button" class="token__link" (click)="onResend()">{{ 'Resend code' | translate }}</button>
+      </div>
+
+      <div *ngIf="allowRecoveryCode" class="token__resend">
+        <button type="button" class="token__link" [disabled]="verifying" (click)="toggleRecovery()">{{ (recovery ? 'Use the dynamic key' : 'Use a recovery code') | translate }}</button>
+      </div>
+
+      <div class="card__actions">
+        <button type="button" class="card__cta ion-activatable" [disabled]="verifying || !complete" (click)="onAccept()">
+          {{ 'Verify' | translate }}
+          <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+        <button type="button" class="card__cancel ion-activatable" (click)="onCancel()">
+          {{ 'Cancel' | translate }}
+        </button>
+      </div>
+    </main>
+
+    <p class="token__trust"><ion-icon name="lock-closed" aria-hidden="true"></ion-icon>{{ 'Your information travels encrypted and protected.' | translate }}</p>
   </div>
 </ion-content>
-
-<div style="width: 100%; margin: auto; margin-bottom: 0.6rem;">
-  <div class="ion-text-center"
-      style="margin: auto; font-size: 16px; font-weight: 700; color: #545454; 
-        width: 80%">{{ 'Presiona aceptar para continuar la operación' | translate}}
-    </div>
-  <div style="width: 60%; margin: auto; margin-top: 0.7rem;">
-    <ion-button (click)="onAccept()" expand="block" style="text-transform: uppercase;" color="primary">
-      {{ 'Accept' | translate }}
-    </ion-button>
-    <ion-button (click)="onCancel()" expand="block" style="text-transform: uppercase; margin-top: 0.7rem;" color="medium">
-      {{ 'Cancel' | translate }}
-    </ion-button>
-  </div>
-</div>
-
-<app-footer></app-footer>

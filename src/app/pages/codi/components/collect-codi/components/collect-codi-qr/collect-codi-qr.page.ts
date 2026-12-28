@@ -1,10 +1,21 @@
-import { Component, OnInit } from '@angular/core';
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import QRCode from 'qrcode';
 
 @Component({
-  selector: 'app-collect-codi-qr',
-  templateUrl: './collect-codi-qr.page.html',
-  styleUrls: ['./collect-codi-qr.page.scss'],
+    selector: 'app-collect-codi-qr',
+    templateUrl: './collect-codi-qr.page.html',
+    styleUrls: ['./collect-codi-qr.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class CollectCodiQrPage implements OnInit {
 
@@ -14,6 +25,11 @@ export class CollectCodiQrPage implements OnInit {
 
   public reference: string;
 
+  public qrDataUrl = '';
+
+  // Made-up sample: the real content comes from the server, when there is an endpoint for QR payments.
+  public qrData = '{"ic": {"IDC": "0000000000", "SER": 1, "ENC": "EXAMPLE"}, "CRY": "EXAMPLE", "TYP": 19, "v": {"DEV": "5500000000/0"}}';
+
   constructor(protected activatedRoute: ActivatedRoute) { }
 
   ngOnInit() {
@@ -21,8 +37,22 @@ export class CollectCodiQrPage implements OnInit {
     this.amount = amount;
     this.concept = concept;
     this.reference = reference;
+    this.generateQrCode();
   }
 
-  public qrData = '{"ic": {"IDC": "287F2C0A78","SER":1,"ENC": "WV+fOaxzdv/Zeni2otIw6gzhI2ozN/CFW6yCjfqSfyNXQU4nCzovPGj6PHWCDcWYuqGd1s7gjttGFlJCnoystSqpaA4/zPM+iiYavYaoR21urJzYztaUd8ub7uGVsA/BfTFnRm1/P/4CRqIdaTuWw3Y6qpon9GEpLbL1Cs8WHKfMel5TTtYA9SoZRvSMkqjUf8G/smlenpHWUHERd/+TzlXSrguPtGp1Q74/S34sduzaJ7fev7u8TDYzQDC1wqRLtAnykVLT88o7VTJopYl0854KDCxWpMiAcCogaCAZ9fk="},"CRY": "+xzNFgnq5w5ypgfydP7p11vLhE9UH49PZnoybLlqn/I=","TYP": 19,"v": {"DEV": "5560129747/2"}}';
+  async generateQrCode() {
+    try {
+      this.qrDataUrl = await QRCode.toDataURL(this.qrData, {
+        width: 300,
+        margin: 2,
+        color: {
+          dark: '#000000',
+          light: '#00000000'
+        }
+      });
+    } catch (err) {
+      console.error('QR code generation error:', err);
+    }
+  }
 
 }

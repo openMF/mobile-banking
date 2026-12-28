@@ -1,158 +1,106 @@
-<app-header [svg]="true" [title]="headerTitle()" [backButton]="showBackButton()"></app-header>
-<ion-content>
-    <ion-refresher slot="fixed" (ionRefresh)="checkSoftTokenBlocked($event)" >
-        <ion-refresher-content></ion-refresher-content>
-      </ion-refresher>
+<!--
+  Copyright since 2026 Mifos Initiative
 
-      <div class="container-image" style="width: 50%;margin:auto; margin-bottom: -1rem;">
-        <ion-img src="/assets/logo-banbi-green.png" alt="Logo"></ion-img>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<ion-content class="relogin" [fullscreen]="true">
+
+  <div class="relogin__page">
+
+    <!-- Brand hero: who is signing in -->
+    <section class="hero" aria-labelledby="relogin-title">
+      <div class="hero__ambient" aria-hidden="true">
+        <span class="hero__pattern"></span>
+        <span class="glow glow--gold"></span>
+        <span class="glow glow--green"></span>
       </div>
 
-    <ion-grid>
-      <div style="width: 80%; margin: 0 auto; margin-top: 0.8rem;">
-    <div style="text-align: center; font-size: 1.1rem; font-weight: 450; color: #4b4b4b; margin-top: 2rem;">
-                {{ (showSignInButton() ? 'Hello' : 'Welcome') | translate | titlecase }} {{ lastClientLogin | titlecase }}
-            </div>
-
-                <br>
-                <br>
-           
-                <form [formGroup]="loginForm" (ngSubmit)="signIn()">
-                  
-                  <ion-item>
-                    <ion-icon name="lock-closed-outline" slot="start"></ion-icon>
-                    <ion-input (input)="toOnlyRegex('password', '[^A-Za-z0-9]', false)" maxlength="8" formControlName="password" [type]="inputType" placeholder="{{ 'Password' | translate }}"
-                      clearInput></ion-input>
-                    <ion-icon *ngIf="icon; else elseTemplate" (click)="viewPassword()" name="eye-off-outline" slot="end">
-                    </ion-icon>
-                    <ng-template #elseTemplate>
-                      <ion-icon (click)="viewPassword()" name="eye-outline" slot="end"></ion-icon>
-                    </ng-template>
-                  </ion-item>
-                  <app-input-error [control]="loginForm.controls.password"></app-input-error>
-                </form>
-
-            <!--
-            <ion-grid style="text-align: center; width: 70%; margin-bottom: -1rem;margin-top: 0.5rem;">
-                <ion-row>
-                    <ion-col>
-                        <div *ngIf="show; else elseTemplateOne" style="margin-top: 5px;">{{ seletedNumbers[0] }}</div>
-                        <ng-template #elseTemplateOne>
-                            <div [ngClass]="lenSelectedNumbers >= 1 ? 'point-password' : 'point-password-outline'">
-                            </div>
-                        </ng-template>
-                    </ion-col>
-                    <ion-col>
-                        <div *ngIf="show; else elseTemplateTwo" style="margin-top: 5px;">{{ seletedNumbers[1] }}</div>
-                        <ng-template #elseTemplateTwo>
-                            <div [ngClass]="lenSelectedNumbers >= 2 ? 'point-password' : 'point-password-outline'">
-                            </div>
-                        </ng-template>
-                    </ion-col>
-                    <ion-col>
-                        <div *ngIf="show; else elseTemplateThree" style="margin-top: 5px;">{{ seletedNumbers[2] }}</div>
-                        <ng-template #elseTemplateThree>
-                            <div [ngClass]="lenSelectedNumbers >= 3 ? 'point-password' : 'point-password-outline'">
-                            </div>
-                        </ng-template>
-                    </ion-col>
-                    <ion-col>
-                        <div *ngIf="show; else elseTemplateFour" style="margin-top: 5px;">{{ seletedNumbers[3] }}</div>
-                        <ng-template #elseTemplateFour>
-                            <div [ngClass]="lenSelectedNumbers >= 4 ? 'point-password' : 'point-password-outline'">
-                            </div>
-                        </ng-template>
-                    </ion-col>
-                    <ion-col>
-                        <ion-icon (click)="show = !show" *ngIf="show; else elseTemplate"
-                            style="font-size: 30px; color: grey;" name="eye"></ion-icon>
-                        <ng-template #elseTemplate>
-                            <ion-icon (click)="show = !show" style="font-size: 30px; color: grey;" name="eye-off">
-                            </ion-icon>
-                        </ng-template>
-                    </ion-col>
-                </ion-row>
-            </ion-grid>
-            <ion-grid style="text-align: center;">
-                <ion-row>
-                    <ion-col size="4">
-                        <ion-fab-button (click)="add(1)">1</ion-fab-button>
-                    </ion-col>
-                    <ion-col size="4">
-                        <ion-fab-button (click)="add(2)">2</ion-fab-button>
-                    </ion-col>
-                    <ion-col size="4">
-                        <ion-fab-button (click)="add(3)">3</ion-fab-button>
-                    </ion-col>
-                </ion-row>
-                <ion-row>
-                    <ion-col size="4">
-                        <ion-fab-button (click)="add(4)">4</ion-fab-button>
-                    </ion-col>
-                    <ion-col size="4">
-                        <ion-fab-button (click)="add(5)">5</ion-fab-button>
-                    </ion-col>
-                    <ion-col size="4">
-                        <ion-fab-button (click)="add(6)">6</ion-fab-button>
-                    </ion-col>
-                </ion-row>
-                <ion-row>
-                    <ion-col size="4">
-                        <ion-fab-button (click)="add(7)">7</ion-fab-button>
-                    </ion-col>
-                    <ion-col size="4">
-                        <ion-fab-button (click)="add(8)">8</ion-fab-button>
-                    </ion-col>
-                    <ion-col size="4">
-                        <ion-fab-button (click)="add(9)">9</ion-fab-button>
-                    </ion-col>
-                </ion-row>
-                <ion-row>
-                    <ion-col size="4">
-
-                    </ion-col>
-                    <ion-col size="4">
-                        <ion-fab-button (click)="add(0)">0</ion-fab-button>
-                    </ion-col>
-                    <ion-col size="4">
-                        <ion-img (click)="delete()"
-                            style="width: 45px; height: 45px;margin-top: 7px; margin-left: 10px;"
-                            src="./assets/delete-filled.svg"></ion-img>
-                    </ion-col>
-                </ion-row>
-
-            </ion-grid>
-            <div *ngIf="incorrectPin" class="custom-error-message">{{'Incorrect PIN' | translate}}</div>
-            -->
+      <div class="hero__content">
+        <div class="hero__top reveal" style="--i: 0">
+          <ion-buttons *ngIf="showBackButton" class="hero__back">
+            <ion-back-button defaultHref="/login" text="" icon="arrow-back"></ion-back-button>
+          </ion-buttons>
+          <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
         </div>
-    </ion-grid>
+
+        <span *ngIf="showSignInButton" class="hero__badge reveal" style="--i: 1">
+          <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+          {{ 'Secure connection' | translate }}
+        </span>
+
+        <h1 id="relogin-title" class="hero__title reveal" style="--i: 2">
+          <ng-container *ngIf="showSignInButton; else pinTitle">
+            {{ 'Welcome back' | translate }}<ng-container *ngIf="displayName">,<br />{{ displayName }}</ng-container>
+          </ng-container>
+          <ng-template #pinTitle>{{ headerTitle | translate }}</ng-template>
+        </h1>
+
+        <span *ngIf="maskedUsername && showSignInButton" class="hero__chip reveal" style="--i: 3">
+          <ion-icon name="phone-portrait-outline" aria-hidden="true"></ion-icon>
+          {{ maskedUsername }}
+        </span>
+      </div>
+    </section>
+
+    <!-- Sign-in sheet -->
+    <main class="sheet reveal-sheet">
+      <p *ngIf="showSignInButton" class="sheet__subtitle reveal" style="--i: 4">{{ 'Enter your password to continue' | translate }}</p>
+
+      <form class="form" novalidate [formGroup]="loginForm" (ngSubmit)="goToRoute()">
+        <div class="field reveal" style="--i: 5" [class.is-shaking]="shake">
+          <ion-input #passwordInput mode="md" fill="outline"
+                     labelPlacement="floating"
+                     formControlName="password" type="password"
+                     autocomplete="current-password" enterkeyhint="go"
+                     [label]="'Password' | translate"
+                     [class.has-auth-error]="authError === 'credentials'" [maxlength]="PASSWORD_MAX_LENGTH">
+            <ion-icon slot="start" name="lock-closed-outline" aria-hidden="true"></ion-icon>
+            <ion-input-password-toggle slot="end" color="medium"></ion-input-password-toggle>
+          </ion-input>
+          <app-input-error [control]="loginForm.controls.password"></app-input-error>
+        </div>
+
+        <div *ngIf="showSignInButton" class="form__forgot reveal" style="--i: 6">
+          <a class="link" [routerLink]="['/forgot-password']">{{ 'Did you forget your password?' | translate }}</a>
+        </div>
+
+        <!-- Inline sign-in error (replaces the "Acceso Incorrecto" dialog) -->
+        <app-auth-alert *ngIf="authError" class="auth-alert-slot" context="relogin" [kind]="authError"
+                        [attemptsLeft]="attemptsLeft" (dismiss)="clearAuthError()"></app-auth-alert>
+
+        <button type="submit" class="cta ion-activatable reveal" style="--i: 7"
+                [disabled]="loginForm.invalid || isSubmitting" [attr.aria-busy]="isSubmitting">
+          <span class="cta__shine" aria-hidden="true"></span>
+          <span class="cta__label">{{ buttonText | translate }}</span>
+          <ion-icon class="cta__arrow" name="arrow-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </form>
+
+      <ng-container *ngIf="showSignInButton">
+        <!-- Soft token -->
+        <button type="button" class="ghost ion-activatable reveal" style="--i: 8"
+                [routerLink]="['/soft-token']" [disabled]="isSubmitting">
+          <ion-icon name="key-outline" aria-hidden="true"></ion-icon>
+          <span>{{ 'Dynamic key' | translate }}</span>
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+
+        <!-- Switch user -->
+        <p class="switch reveal" style="--i: 9">
+          <span>{{ 'Not you?' | translate }}</span>
+          <button type="button" class="link link--button" (click)="goLogin()">{{ 'Sign in with another account' | translate }}</button>
+        </p>
+
+        <footer class="trust reveal" style="--i: 10">
+          <ion-icon name="lock-closed" aria-hidden="true"></ion-icon>
+          <span>{{ 'Your information travels encrypted and protected.' | translate }}</span>
+        </footer>
+      </ng-container>
+    </main>
+
+  </div>
 </ion-content>
-
-<div style="margin-bottom: 4px; text-align: center;">
-<!-- <ion-button *ngIf="showRegisterButton()" [routerLink]="['/registration']" class="btn-second" expand="block"
-    color="medium">{{ 'Register ' | translate }}</ion-button> -->
-
-<ion-button (click)="goToRoute()" [disabled]="loginForm.invalid" class="btn-second" expand="block" color="primary"
-    [translate]="buttonText"></ion-button>
-
-    <ng-container *ngIf="showSignInButton()">
-        <div  class="soft-token">
-            <ng-container *ngIf="softTokenBlocked; else elseSoftToken">
-                <ion-icon class="btn-color" name="lock-closed-outline"></ion-icon>
-                <ion-button (click)="openUnlock()" type="button" expand="block" color="danger">{{ 'Unlock Soft Token' | translate }}</ion-button>
-            </ng-container>
-            <ng-template #elseSoftToken>
-                <ion-icon name="lock-closed-outline"></ion-icon>
-                <ion-button [routerLink]="['/soft-token']" type="button" expand="block" color="primary">{{ 'Soft Token' | translate }}</ion-button>
-            </ng-template>
-        </div>
-        <a style="text-decoration: none; font-size: 12px; margin: 0.7rem auto; display: block;" (click)="goLogin()"
-            class="small-text">{{ 'Login with username and password' | translate }}</a>
-    </ng-container>
-    <!-- <div class="soft-token">
-        <ion-icon name="lock-closed-outline"></ion-icon>
-        <ion-button [routerLink]="['/soft-token']" type="button" expand="block" color="primary">{{ 'Soft Token' | translate }}</ion-button>
-    </div> -->
-</div>
-
-<app-footer></app-footer>

@@ -1,30 +1,97 @@
-<app-header [svg]="true" [backButton]="true" [title]="'Change Phone'" [defaultHref]="'settings'"
-  [img]="'/assets/header-icons/ajustes.png'"></app-header>
+<!--
+  Copyright since 2026 Mifos Initiative
 
-<ion-content>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
 
-  <ion-card class="container-small">
+<ion-content class="secure" [fullscreen]="true">
+  <div class="secure__page">
 
-    <ion-card-content>
+    <!-- Brand hero -->
+    <section class="hero" aria-labelledby="chph-title">
+      <div class="hero__ambient" aria-hidden="true">
+        <span class="hero__pattern"></span>
+        <span class="glow glow--gold"></span>
+        <span class="glow glow--green"></span>
+      </div>
 
-      <form [formGroup]="form" (ngSubmit)="changePhone()">
+      <div class="hero__content">
+        <div class="hero__top reveal" style="--i: 0">
+          <ion-buttons class="hero__back">
+            <ion-back-button defaultHref="/settings" text="" icon="arrow-back" [attr.aria-label]="'Back' | translate"></ion-back-button>
+          </ion-buttons>
+          <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+        </div>
 
-        <ion-item style="margin-top: 15px;">
-          <ion-icon style="margin: 0px 15px 0 0px;" name="call-outline"></ion-icon>
-          <ion-input (input)="toOnlyRegex('phone', '[^0-9]')" maxlength="10" formControlName="phone" placeholder="{{ 'New Phone' | translate }}" clearInput></ion-input>
-        </ion-item>
-        <app-input-error [control]="form.controls.phone"></app-input-error>
-        <br>
-        
-        <ion-button type="submit" [disabled]="!form.valid" expand="block" color="primary" translate="Change">
-        </ion-button>
-        <ion-button [routerLink]="['/settings']" routerDirection="backward" expand="block" fill="clear">
-          {{ 'Cancel' | translate }}</ion-button>
+        <span class="hero__badge reveal" style="--i: 1">
+          <ion-icon name="call-outline" aria-hidden="true"></ion-icon>
+          {{ 'Contact details' | translate }}
+        </span>
+
+        <h1 id="chph-title" class="hero__title reveal" style="--i: 2">{{ 'Change your mobile number' | translate }}</h1>
+        <p class="hero__lead reveal" style="--i: 3">{{ "You'll confirm the change with your Soft Token." | translate }}</p>
+      </div>
+    </section>
+
+    <!-- Sheet -->
+    <main class="sheet reveal-sheet">
+
+      <!-- Current number -->
+      <div *ngIf="maskedCurrent" class="current reveal" style="--i: 4">
+        <span class="current__icon" aria-hidden="true"><ion-icon name="phone-portrait-outline"></ion-icon></span>
+        <span class="current__text">
+          <span class="current__label">{{ 'Current number' | translate }}</span>
+          <span class="current__value">{{ maskedCurrent }}</span>
+        </span>
+      </div>
+
+      <form class="form" novalidate [formGroup]="form" (ngSubmit)="changePhone()">
+        <fieldset class="group reveal" style="--i: 5">
+          <legend class="group__title">{{ 'New number' | translate }}</legend>
+
+          <div class="field">
+            <ion-input mode="md" fill="outline" labelPlacement="floating"
+                       formControlName="phone" type="tel"
+                       inputmode="numeric" maxlength="16" autocomplete="tel-national" enterkeyhint="go" [label]="'New Phone' | translate">
+              <ion-icon slot="start" name="call-outline" aria-hidden="true"></ion-icon>
+              <span slot="end" class="counter" aria-hidden="true" [class.is-full]="digits === 10">{{ digits }}/10</span>
+            </ion-input>
+          </div>
+
+          <ul class="checks" aria-live="polite">
+            <li class="check" [class.is-ok]="tenDigits">
+              <span class="check__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+              {{ '10 digits' | translate }}
+              <span class="sr-only">{{ (tenDigits ? 'Met' : 'Not met') | translate }}</span>
+            </li>
+            <li class="check" [class.is-ok]="differentFromCurrent">
+              <span class="check__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+              {{ 'Different from the current number' | translate }}
+              <span class="sr-only">{{ (differentFromCurrent ? 'Met' : 'Not met') | translate }}</span>
+            </li>
+          </ul>
+        </fieldset>
+
+        <button type="submit" class="cta ion-activatable reveal" style="--i: 6"
+                [disabled]="!canSubmit" [attr.aria-busy]="isSubmitting">
+          <span class="cta__shine" aria-hidden="true"></span>
+          <span class="cta__label">{{ 'Change number' | translate }}</span>
+          <ion-icon class="cta__arrow" name="arrow-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
       </form>
-    </ion-card-content>
 
-  </ion-card>
+      <p class="cancel reveal" style="--i: 7">
+        <a class="link" routerDirection="back" [routerLink]="['/settings']">{{ 'Cancel' | translate }}</a>
+      </p>
 
+      <footer class="trust reveal" style="--i: 8">
+        <ion-icon name="lock-closed" aria-hidden="true"></ion-icon>
+        <span>{{ 'Your information travels encrypted and protected.' | translate }}</span>
+      </footer>
+    </main>
+
+  </div>
 </ion-content>
-
-<app-footer></app-footer>

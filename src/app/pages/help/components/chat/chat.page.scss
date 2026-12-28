@@ -1,0 +1,421 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Chat — who is attending, messages and composer. Colours come only from the brand tokens.
+@use 'brand' as brand;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+// global.scss gives every icon a right margin.
+ion-icon { margin: 0; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// ---------- Header ----------
+.bar {
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 14px 6px;
+  border-radius: 0 0 24px 24px;
+  background: linear-gradient(150deg, brand.$primary-dark 0%, brand.$primary-darker 50%, brand.$primary-deep 100%);
+  box-shadow: 0 14px 28px -20px rgba(brand.$primary-deep, 0.9);
+  color: #ffffff;
+}
+
+.bar__pattern {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  @include brand.texture($fade: null);
+}
+
+.bar__glow {
+  position: absolute;
+  z-index: -1;
+  top: -90px;
+  right: -50px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(brand.$hero-glow, 0.34) 0%, rgba(brand.$hero-glow, 0) 70%);
+  pointer-events: none;
+}
+
+.bar__back ion-back-button { --color: #ffffff; --icon-font-size: 22px; min-width: 44px; min-height: 44px; }
+
+.bar__avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 21px;
+  transition: border-radius 300ms $ease-out;
+}
+
+.bar__avatar--agent { border-radius: 50%; background: #ffffff; color: brand.$primary; }
+
+.bar__text { position: relative; flex: 1; min-width: 0; }
+
+.bar__title {
+  overflow: hidden;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.bar__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: brand.$success-light; }
+.bar__dot--wait { background: brand.$accent-soft; animation: pulse 1.4s ease-in-out infinite; }
+.bar__dot--off { background: rgba(255, 255, 255, 0.5); }
+
+.bar__end {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  --ripple-color: #ffffff;
+}
+
+// ---------- Messages ----------
+.chat { --background: #{brand.$surface-alt}; }
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 48px 20px;
+  color: brand.$text-muted-strong;
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  max-width: 640px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 18px 16px 16px;
+}
+
+.intro {
+  padding: 8px 12px 14px;
+  color: brand.$text-muted-strong;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+
+  p { max-width: 38ch; margin: 6px auto 0; }
+}
+
+.intro__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, brand.$primary-light, brand.$primary-darker);
+  box-shadow: 0 14px 26px -14px rgba(brand.$primary-darker, 0.9);
+  color: #ffffff;
+  font-size: 26px;
+}
+
+.intro__title { margin: 12px 0 0; color: brand.$primary-ink; font-size: 1.125rem; font-weight: 700; }
+
+.intro__safe { font-weight: 600; ion-icon { margin-right: 4px; color: brand.$primary; font-size: 16px; vertical-align: -3px; } }
+
+.intro__folio strong { color: brand.$primary-ink; white-space: nowrap; user-select: text; }
+
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
+.chips--left { justify-content: flex-start; margin-top: 8px; }
+
+.chip {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 1px solid brand.$outline;
+  border-radius: 999px;
+  background: #ffffff;
+  color: brand.$primary;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  --ripple-color: #{brand.$primary};
+
+  &:focus-visible { outline: 2px solid brand.$primary; outline-offset: 2px; }
+}
+
+.chip--older { align-self: center; }
+
+.messages { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 4px;
+  animation: message-in 260ms $ease-out both;
+}
+
+.message--first { margin-top: 14px; }
+.message--me { align-items: flex-end; }
+
+.day {
+  align-self: center;
+  margin: 6px 0 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: brand.$tint;
+  color: brand.$text-muted-strong;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.message__from {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 5px 4px;
+  color: brand.$text-muted-strong;
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  ion-icon { color: brand.$primary; font-size: 13px; }
+}
+
+.bubble {
+  max-width: 84%;
+  padding: 10px 14px 8px;
+  border: 1px solid brand.$hairline;
+  border-radius: 20px;
+  background: #ffffff;
+  color: brand.$ink;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+
+  .message--first & { border-top-left-radius: 6px; }
+
+  .message--me & {
+    border-color: transparent;
+    border-radius: 20px;
+    background: linear-gradient(135deg, brand.$primary 0%, brand.$primary-darker 100%);
+    color: #ffffff;
+  }
+
+  .message--me.message--first & { border-top-right-radius: 6px; }
+  .message--failed & { opacity: 0.6; }
+}
+
+.bubble--agent { border-color: rgba(brand.$primary, 0.35); }
+
+.bubble__text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+  white-space: pre-line;
+
+  a { color: brand.$primary; font-weight: 600; text-decoration: underline; }
+}
+
+.bubble__file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  color: brand.$primary;
+  font-weight: 600;
+}
+
+.bubble__time {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-top: 2px;
+  font-size: 0.6875rem;
+  opacity: 0.72;
+}
+
+.message__retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 4px;
+  background: none;
+  color: brand.$danger;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  ion-icon { font-size: 16px; }
+}
+
+.typing {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 5px;
+  margin-top: 12px;
+  padding: 15px 16px;
+  border: 1px solid brand.$hairline;
+  border-radius: 6px 20px 20px 20px;
+  background: #ffffff;
+
+  i { width: 7px; height: 7px; border-radius: 50%; background: brand.$primary; animation: dots 1.2s ease-in-out infinite; }
+  i:nth-of-type(2) { animation-delay: 150ms; }
+  i:nth-of-type(3) { animation-delay: 300ms; }
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: brand.$tint;
+  color: brand.$text-muted-strong;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+
+  ion-icon { flex: none; color: brand.$primary; font-size: 19px; }
+}
+
+.unseen {
+  bottom: 12px;
+  left: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: brand.$primary;
+  box-shadow: 0 10px 24px -10px rgba(brand.$primary-deep, 0.8);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+// ---------- Composer ----------
+.composer {
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid brand.$hairline;
+  background: #ffffff;
+}
+
+.composer__person { margin-bottom: 10px; }
+
+.composer__row { display: flex; align-items: flex-end; gap: 10px; max-width: 640px; margin: 0 auto; }
+
+.composer__input {
+  --background: transparent;
+  --padding-top: 12px;
+  --padding-bottom: 12px;
+  --placeholder-color: #{brand.$text-muted-strong};
+  --placeholder-opacity: 1;
+  flex: 1;
+  min-width: 0;
+  max-height: 132px;
+  min-height: 48px;
+  overflow-y: auto;
+  padding: 0 16px;
+  border: 1px solid brand.$outline;
+  border-radius: 24px;
+  background: brand.$surface-alt;
+  color: brand.$ink;
+  font-size: 1rem;
+
+  &:focus-within { border-color: brand.$primary; }
+}
+
+.composer__send {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, brand.$primary-light 0%, brand.$primary 50%, brand.$primary-darker 100%);
+  color: #ffffff;
+  font-size: 20px;
+  transition: opacity 180ms ease, transform 180ms $ease-out;
+  --ripple-color: #ffffff;
+
+  &:disabled { opacity: 0.4; }
+  &:active:not(:disabled) { transform: scale(0.94); }
+}
+
+.composer__new {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 50px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, brand.$primary-light 0%, brand.$primary 45%, brand.$primary-darker 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+@keyframes message-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes dots { 0%, 60%, 100% { opacity: 0.35; transform: none; } 30% { opacity: 1; transform: translateY(-4px); } }
+@keyframes pulse { 50% { opacity: 0.4; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .message, .typing i, .bar__dot--wait { animation: none; }
+}

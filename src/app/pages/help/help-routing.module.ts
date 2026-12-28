@@ -1,3 +1,11 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
 import { NgModule } from '@angular/core';
 import { Routes, RouterModule } from '@angular/router';
 
@@ -9,8 +17,18 @@ const routes: Routes = [
     component: HelpPage
   },
   {
+    // Answers open inside Ayuda (accordion).
     path: 'answer',
-    loadChildren: () => import('./components/answer/answer.module').then( m => m.AnswerPageModule)
+    redirectTo: '',
+    pathMatch: 'full'
+  },
+  {
+    path: 'contact',
+    loadChildren: () => import('./components/contact/contact.module').then( m => m.ContactPageModule)
+  },
+  {
+    path: 'chat',
+    loadChildren: () => import('./components/chat/chat.module').then( m => m.ChatPageModule)
   },
   {
     path: 'offices',

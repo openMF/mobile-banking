@@ -1,7 +1,15 @@
-<app-header [svg]="true" [home]="true" [title]="'not-found'"></app-header>
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<app-header [svg]="true" [home]="true" [title]="'Page not found'"></app-header>
 
 <ion-content>
-  <ion-img style="margin-top: 20%;" src="/assets/enchufe.png" alt="Logo"></ion-img>
+  <app-state-message title="Service unavailable" message="Try again later or contact us from Help."></app-state-message>
 </ion-content>
 
 <app-footer></app-footer>

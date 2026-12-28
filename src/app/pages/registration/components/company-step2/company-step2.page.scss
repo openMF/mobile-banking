@@ -1,0 +1,120 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+@use 'brand' as brand;
+
+.group__hint {
+  margin: -4px 0 12px;
+  color: brand.$text-muted;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+// Company documents
+.docs {
+  margin: 8px 0 20px;
+}
+
+.docs__title {
+  margin: 0 0 10px;
+  color: brand.$text-muted;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.doc {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 14px;
+  border: 1.5px dashed brand.$outline;
+  border-radius: 16px;
+  background: #ffffff;
+  transition: border-color 160ms ease, background 160ms ease;
+
+  &.is-ok {
+    border-style: solid;
+    border-color: rgba(brand.$primary, 0.35);
+    background: brand.$tint;
+  }
+}
+
+.doc__icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: brand.$tint;
+  color: brand.$primary;
+
+  ion-icon { font-size: 22px; }
+}
+
+.doc__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong { color: brand.$primary-ink; font-size: 0.875rem; }
+}
+
+.doc__hint,
+.doc__file {
+  overflow: hidden;
+  color: brand.$text-muted;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc__error {
+  color: var(--ion-color-danger);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.doc__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.doc__pick {
+  padding: 8px 12px;
+  border: 1.5px solid brand.$primary;
+  border-radius: 12px;
+  color: brand.$primary;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.doc__remove {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: brand.$text-muted;
+
+  ion-icon { font-size: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doc { transition: none; }
+}

@@ -1,91 +1,135 @@
-<app-header [svg]="true" [menu]="false" [backButton]="true" [defaultHref]="'/registration/tab1'" [title]="'Register'">
-</app-header>
+<!--
+  Copyright since 2026 Mifos Initiative
 
-<ion-content>
-  <ion-card>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
 
-    <ion-card-content>
+<ion-content class="signup" [fullscreen]="true">
+  <div class="signup__page">
 
-      <div style="width: 45%; margin: 0 auto;">
-        <div style="position: relative;text-align: center; ">
-          <div style="width: 100px; height: 100px; margin: auto;">
-            <img style="border-radius: 50%;" id="img-user" [src]="imageUrl || '/assets/header-icons/registro.png'">
+    <!-- Brand hero (same system as step 1) -->
+    <section class="hero" aria-labelledby="tab2-title">
+      <div class="hero__ambient" aria-hidden="true">
+        <span class="hero__pattern"></span>
+        <span class="glow glow--gold"></span>
+        <span class="glow glow--green"></span>
+      </div>
+
+      <div class="hero__content">
+        <div class="hero__top reveal" style="--i: 0">
+          <ion-buttons class="hero__back">
+            <ion-back-button defaultHref="/registration/client/tab1" text="" icon="arrow-back" [attr.aria-label]="'Back' | translate"></ion-back-button>
+          </ion-buttons>
+          <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+        </div>
+
+        <span class="hero__badge reveal" style="--i: 1">
+          <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+          {{ 'Step 2 of 2' | translate }}
+        </span>
+
+        <h1 id="tab2-title" class="hero__title reveal" style="--i: 2">{{ 'Confirm your identity' | translate }}</h1>
+        <p class="hero__lead reveal" style="--i: 3">{{ 'Verify your identity and complete your details to finish your registration.' | translate }}</p>
+      </div>
+    </section>
+
+    <!-- Sheet -->
+    <main class="sheet reveal-sheet">
+
+      <ol class="steps reveal" style="--i: 4" [attr.aria-label]="'Registration' | translate">
+        <li class="steps__item is-done">
+          <span class="steps__dot"><ion-icon name="checkmark" aria-hidden="true"></ion-icon><span class="sr-only">{{ 'Completed' | translate }}</span></span>
+          <span class="steps__label">{{ 'Your details' | translate }}</span>
+        </li>
+        <li class="steps__line is-done" aria-hidden="true"></li>
+        <li class="steps__item is-current" aria-current="step">
+          <span class="steps__dot">2</span>
+          <span class="steps__label">{{ 'Verification' | translate }}</span>
+        </li>
+      </ol>
+
+      <!-- Remote identification (CNBV / SOFIPO): biometric consent → official ID → liveness check + face match.
+           Everything stays in memory and is stored in Fineract right after the user is created. -->
+      <div class="kyc reveal" style="--i: 5">
+        <app-kyc-consent></app-kyc-consent>
+        <app-id-document-capture></app-id-document-capture>
+        <app-liveness-card></app-liveness-card>
+      </div>
+
+      <form class="form" novalidate [formGroup]="registerForm">
+
+        <fieldset class="group reveal" style="--i: 6">
+          <legend class="group__title">{{ 'Your details' | translate }}</legend>
+          <div class="field">
+            <ion-input mode="md" fill="outline" labelPlacement="floating"
+                       formControlName="uniqueId" type="text" maxlength="18" autocapitalize="characters" autocomplete="off" enterkeyhint="next"
+                       [label]="'CURP' | translate"
+                       [helperText]="'18 characters' | translate" (input)="toOnlyRegex('uniqueId', '[^0-9a-zA-ZñÑ]')">
+              <ion-icon slot="start" name="id-card-outline" aria-hidden="true"></ion-icon>
+            </ion-input>
+            <app-input-error [control]="registerForm.controls.uniqueId"></app-input-error>
           </div>
-          <canvas id="overlay"></canvas>
-        </div>
-      </div>
-
-      <div [ngSwitch]="facesDetected">
-        <div *ngSwitchCase="-1">
-          <p style="text-align: center;" translate="Detecting face..."></p>
-        </div>
-        <div *ngSwitchCase="0">
-          <p style="text-align: center; color: #EB445A; max-width: 250px; margin: auto;" translate="No face was detected*"></p>
-        </div>
-        <div *ngSwitchCase="1">
-          <p style="text-align: center; color: #285D4D; max-width: 250px; margin: auto;" translate="A face was detected correctly*"></p>
-        </div>
-        <div *ngSwitchCase="null">
-          <p style="text-align: center; max-width: 250px; margin: auto;" translate="Take a selfie*"></p>
-        </div>
-        <div *ngSwitchDefault>
-          <p style="text-align: center; color: rgb(219, 164, 0); max-width: 250px; margin: auto;"
-            translate="Only one face should appear in the selfie*"></p>
-        </div>
-      </div>
-
-      <ion-fab horizontal="end" edge>
-        <ion-fab-button style="position: relative;top: -30px;" (click)="takePhoto()" color="primary" size="medium">
-          <ion-icon style="margin: 0; font-size: 26px;" src="./assets/icon/interface.svg"></ion-icon>
-          <ion-ripple-effect></ion-ripple-effect>
-        </ion-fab-button>
-      </ion-fab>
-
-      <form class="container-small" [formGroup]="registerForm">
-        <ion-list>
-
-          <ion-item>
-            <ion-icon name="call-outline"></ion-icon>
-            <ion-input (input)="toOnlyRegex('mobileNumber', '[^0-9]')" type="tel" maxlength="10" placeholder="{{ 'Phone Number' | translate }}" formControlName="mobileNumber"
-              clearInput></ion-input>
-          </ion-item>
-          <app-input-error [control]="registerForm.controls.mobileNumber"></app-input-error>
-
-          <ion-item>
-            <ion-icon name="person-circle-outline"></ion-icon>
-            <ion-input (input)="toOnlyRegex('uniqueId', '[^0-9a-zA-ZñÑ]')" type="text" maxlength="18" placeholder="{{ 'CURP' | translate }}" formControlName="uniqueId" clearInput></ion-input>
-          </ion-item>
-          <app-input-error [control]="registerForm.controls.uniqueId"></app-input-error>
-
-          <ion-item>
-            <ion-label position="stacked">{{ 'Birthdate' | translate }}
-            </ion-label>
-            <ion-input type="date" formControlName="dateOfBirth" clearInput></ion-input>
-          </ion-item>
-          <app-input-error [control]="registerForm.controls.dateOfBirth"></app-input-error>
-
-
-        </ion-list>
+          <div class="field field--date">
+            <app-birth-date-field formControlName="dateOfBirth" label="Birthdate" [expected]="curpDate"></app-birth-date-field>
+          </div>
+        </fieldset>
       </form>
 
-    </ion-card-content>
+      <!-- Terms: the checkbox unlocks only after reading the whole document -->
+      <div class="consent reveal" style="--i: 7" [class.is-checked]="acceptTermsConditions" [class.is-locked]="!termsRead">
+        <ion-checkbox mode="md" labelPlacement="end" justify="start" [disabled]="!termsRead" [(ngModel)]="acceptTermsConditions">
+          <span class="consent__text">{{ 'I accept the Terms and Conditions' | translate }}</span>
+        </ion-checkbox>
+        <div class="consent__foot">
+          <span *ngIf="!termsRead; else readTag" class="consent__hint">
+            <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+            {{ 'Read them to the end to be able to accept them.' | translate }}
+          </span>
+          <ng-template #readTag>
+            <span class="consent__read"><ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>{{ 'Terms read' | translate }}</span>
+          </ng-template>
+          <a class="consent__open" [routerLink]="['/information-text']" [queryParams]="{backUrl: '/registration/client/tab2'}">
+            <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
+            {{ (termsRead ? 'View terms' : 'Read terms') | translate }}
+          </a>
+        </div>
+      </div>
 
+      <section *ngIf="pending" class="pending reveal" style="--i: 8" role="status">
+        <span class="pending__icon" aria-hidden="true"><ion-icon name="mail-unread-outline"></ion-icon></span>
+        <span class="pending__text">
+          <strong>{{ 'Your account is waiting for activation' | translate }}</strong>
+          <span>{{ 'Enter the 6-digit code we sent to' | translate }} {{ pending.maskedEmail }}.</span>
+        </span>
+        <button type="button" class="pending__cta" [disabled]="waiting" (click)="activate()">{{ 'Enter code' | translate }}</button>
+      </section>
 
-  </ion-card>
+      <button *ngIf="!pending" type="button" class="cta ion-activatable reveal" style="--i: 8"
+              [disabled]="registerForm.invalid || waiting || !acceptTermsConditions || !kyc.complete" (click)="register()">
+        <span class="cta__shine" aria-hidden="true"></span>
+        <ion-spinner *ngIf="waiting" class="cta__spinner" name="crescent" aria-hidden="true"></ion-spinner>
+        <span class="cta__label">{{ 'To Register' | translate }}</span>
+        <ion-icon *ngIf="!waiting" class="cta__arrow" name="arrow-forward" aria-hidden="true"></ion-icon>
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+      <p *ngIf="!pending && !waiting && (registerForm.invalid || !acceptTermsConditions || !kyc.complete)" class="cta__hint reveal" style="--i: 8">
+        {{ (kyc.dataMismatches.length ? 'Your CURP or date of birth does not match your ID. Correct it to continue.' : 'Complete your identity check and your details, and accept the terms to continue.') | translate }}
+      </p>
 
-  <br>
+      <p class="cancel reveal" style="--i: 9">
+        <button type="button" class="link link--edit" (click)="editDetails()">
+          <ion-icon name="create-outline" aria-hidden="true"></ion-icon>{{ 'Edit my details' | translate }}
+        </button>
+        <a class="link" routerDirection="back" [routerLink]="['/login']">{{ 'Cancel' | translate }}</a>
+      </p>
 
-  <div class="ion-padding">
-    <div style="text-align: center;margin: 0.9rem auto;font-size: small;">
-      <span>Aceptar </span> <a style="text-decoration: none; margin-right: 0.5rem;" [routerLink]="['/information-text']" [queryParams]="{backUrl: '/registration/client/tab2'}">Términos y Condiciones</a>  
-      <ion-checkbox style="vertical-align: bottom;" [(ngModel)]="acceptTermsConditions" color="tertiary" slot="end"></ion-checkbox>
-    </div>
-    <ion-button type="button" style="margin-top: 0.6rem;" (click)="register()" [disabled]="registerForm.invalid || waiting || !acceptTermsConditions"
-      expand="block" color="primary">{{ 'To Register' | translate }}</ion-button>
-    <ion-button [routerLink]="['/login']" style="margin-top: 0.6rem;" routerDirection="backward" expand="block" color="medium">
-      {{ 'Cancel' | translate }}</ion-button>
+      <footer class="trust reveal" style="--i: 10">
+        <ion-icon name="lock-closed" aria-hidden="true"></ion-icon>
+        <span>{{ 'Your information travels encrypted and protected.' | translate }}</span>
+      </footer>
+    </main>
+
   </div>
-
 </ion-content>
-
-<app-footer></app-footer>

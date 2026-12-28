@@ -1,0 +1,161 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<header class="bar">
+  <span class="bar__pattern" aria-hidden="true"></span>
+  <span class="bar__glow" aria-hidden="true"></span>
+  <ion-buttons class="bar__back">
+    <ion-back-button defaultHref="/help" text="" icon="arrow-back" [attr.aria-label]="'Back' | translate"></ion-back-button>
+  </ion-buttons>
+  <span class="bar__avatar" [class.bar__avatar--agent]="phase === 'agent'" aria-hidden="true">
+    <ion-icon [name]="view !== 'chat' ? 'chatbubbles' : phase === 'agent' ? 'person' : phase === 'waiting' ? 'people' : phase === 'ended' ? 'checkmark' : 'sparkles'"></ion-icon>
+  </span>
+  <div class="bar__text">
+    <h1 class="bar__title">
+      <ng-container [ngSwitch]="view === 'chat' ? phase : 'ended'">
+        <ng-container *ngSwitchCase="'agent'">{{ agent || ('Our team' | translate) }}</ng-container>
+        <ng-container *ngSwitchCase="'waiting'">{{ 'Our team' | translate }}</ng-container>
+        <ng-container *ngSwitchCase="'ended'">{{ 'Chat' | translate }}</ng-container>
+        <ng-container *ngSwitchDefault>{{ 'Virtual assistant' | translate }}</ng-container>
+      </ng-container>
+    </h1>
+    <p *ngIf="view === 'chat'" class="bar__status" aria-live="polite">
+      <span class="bar__dot" [class.bar__dot--off]="offline || phase === 'ended'" [class.bar__dot--wait]="phase === 'waiting' && !offline" aria-hidden="true"></span>
+      <ng-container *ngIf="offline; else online">{{ 'Reconnecting…' | translate }}</ng-container>
+      <ng-template #online>
+        {{ (phase === 'agent' ? 'A person is helping you' : phase === 'waiting' ? 'Waiting for a person' : phase === 'ended' ? 'Conversation ended' : 'Artificial intelligence') | translate }}
+      </ng-template>
+    </p>
+  </div>
+  <button *ngIf="view === 'chat' && conversation && phase !== 'ended'" type="button" class="bar__end ion-activatable" (click)="end()">
+    {{ 'End chat' | translate }}<ion-ripple-effect></ion-ripple-effect>
+  </button>
+</header>
+
+<ion-content class="chat" [scrollEvents]="true" (ionScrollEnd)="onScroll()">
+  <div *ngIf="view === 'loading'" class="center" aria-live="polite">
+    <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+    <span>{{ 'Loading...' | translate }}</span>
+  </div>
+
+  <app-state-message *ngIf="view === 'error'" class="center"
+                     tone="error"
+                     title="We could not open the chat"
+                     message="Your session is still active. Check your connection and try again in a moment."
+                     primaryLabel="Try again" secondaryLabel="Write to us"
+                     (primary)="retryOpen()" (secondary)="writeToUs()"></app-state-message>
+
+  <app-state-message *ngIf="view === 'unavailable'" class="center"
+                     tone="info"
+                     title="The chat is not available yet"
+                     message="You can write to us, call us or visit a branch."
+                     secondaryLabel="Write to us"
+                     (secondary)="writeToUs()"></app-state-message>
+
+  <div *ngIf="view === 'chat'" class="thread">
+    <!-- Start of the conversation -->
+    <section *ngIf="!hasOlder" class="intro">
+      <span class="intro__icon" aria-hidden="true"><ion-icon name="sparkles"></ion-icon></span>
+      <h2 class="intro__title">{{ 'How can we help you?' | translate }}</h2>
+      <p>{{ 'A virtual assistant with artificial intelligence answers first and can make mistakes. You can ask to talk to a person at any time.' | translate }}</p>
+      <p class="intro__safe">
+        <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+        {{ 'Never write your password, your PIN or your dynamic key.' | translate }}
+      </p>
+      <p *ngIf="conversation" class="intro__folio">{{ 'Folio' | translate }} <strong>{{ conversation.folio }}</strong></p>
+      <div *ngIf="rows.length === 0 && !conversation" class="chips">
+        <button *ngFor="let s of starters" type="button" class="chip ion-activatable" (click)="sendText(s)">
+          {{ s | translate }}<ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </div>
+    </section>
+
+    <button *ngIf="hasOlder" type="button" class="chip chip--older ion-activatable" [disabled]="loadingOlder" (click)="loadOlder()">
+      {{ (loadingOlder ? 'Loading...' : 'See previous messages') | translate }}<ion-ripple-effect></ion-ripple-effect>
+    </button>
+
+    <ol class="messages" aria-live="polite">
+      <li *ngFor="let row of rows; trackBy: trackById" class="message" [class.message--me]="row.message.sender === 'me'"
+          [class.message--first]="row.first" [class.message--failed]="row.message.delivery === 'failed'">
+        <p *ngIf="row.newDay && row.message.date" class="day">
+          <ng-container *ngIf="dayLabel(row.message.date) as label; else fullDate">{{ label | translate }}</ng-container>
+          <ng-template #fullDate>{{ row.message.date | ldate: 'd MMM y' }}</ng-template>
+        </p>
+        <p *ngIf="row.first" class="message__from" [class.sr-only]="row.message.sender === 'me'">
+          <ng-container *ngIf="row.message.sender === 'agent'">
+            <ion-icon name="person" aria-hidden="true"></ion-icon>{{ row.message.name || ('Our team' | translate) }}
+          </ng-container>
+          <ng-container *ngIf="row.message.sender === 'bot'">
+            <ion-icon name="sparkles" aria-hidden="true"></ion-icon>{{ 'Virtual assistant' | translate }}
+          </ng-container>
+          <ng-container *ngIf="row.message.sender === 'me'">{{ 'You' | translate }}</ng-container>
+        </p>
+
+        <!-- Plain text in pieces: nothing of the server is rendered as HTML -->
+        <div class="bubble" [class.bubble--agent]="row.message.sender === 'agent'">
+          <p *ngIf="row.message.text" class="bubble__text"><ng-container *ngFor="let piece of row.message.pieces"><strong *ngIf="piece.bold">{{ piece.text }}</strong><a *ngIf="piece.href" target="_blank" rel="noopener noreferrer" [href]="piece.href">{{ piece.text }}</a><ng-container *ngIf="!piece.bold && !piece.href">{{ piece.text }}</ng-container></ng-container></p>
+          <a *ngFor="let file of row.message.files" class="bubble__file" target="_blank" rel="noopener noreferrer" [href]="file">
+            <ion-icon name="document-attach-outline" aria-hidden="true"></ion-icon>{{ 'Open file' | translate }}
+          </a>
+          <span class="bubble__time">
+            {{ row.message.date | ldate: 'HH:mm' }}
+            <ng-container *ngIf="row.message.sender === 'me' && row.message.delivery !== 'failed'">
+              <ion-icon [name]="row.message.delivery ? 'time-outline' : 'checkmark'" aria-hidden="true"></ion-icon>
+              <span class="sr-only">{{ (row.message.delivery ? 'Sending…' : 'Sent') | translate }}</span>
+            </ng-container>
+          </span>
+        </div>
+
+        <button *ngIf="row.message.delivery === 'failed'" type="button" class="message__retry" (click)="retry(row.message)">
+          <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>{{ 'Not sent. Tap to try again.' | translate }}
+        </button>
+        <div *ngIf="row.message.options.length && isLast(row) && phase !== 'ended'" class="chips chips--left">
+          <button *ngFor="let option of row.message.options" type="button" class="chip ion-activatable" (click)="sendText(option)">
+            {{ option }}<ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </div>
+      </li>
+    </ol>
+
+    <div *ngIf="typing" class="typing" role="status">
+      <span class="sr-only">{{ 'The assistant is preparing the answer' | translate }}</span>
+      <i></i><i></i><i></i>
+    </div>
+
+    <p *ngIf="phase === 'waiting' && rows.length" class="notice" role="status">
+      <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
+      {{ 'Your conversation is now with our team. You can leave and come back: the answer will be here.' | translate }}
+    </p>
+    <p *ngIf="phase === 'ended'" class="notice" role="status">
+      <ion-icon name="checkmark-done-outline" aria-hidden="true"></ion-icon>
+      {{ 'This conversation has ended. You will find it in Activity.' | translate }}
+    </p>
+  </div>
+
+  <button *ngIf="unseen" slot="fixed" type="button" class="unseen ion-activatable" (click)="scrollDown()">
+    <ion-icon name="arrow-down" aria-hidden="true"></ion-icon>{{ 'New messages' | translate }}<ion-ripple-effect></ion-ripple-effect>
+  </button>
+</ion-content>
+
+<ion-footer *ngIf="view === 'chat'" class="composer ion-no-border">
+  <button *ngIf="phase === 'ended'; else writing" type="button" class="composer__new ion-activatable" (click)="startNew()">
+    {{ 'New conversation' | translate }}<ion-ripple-effect></ion-ripple-effect>
+  </button>
+  <ng-template #writing>
+    <button *ngIf="phase === 'bot' && conversation" type="button" class="chip composer__person ion-activatable" (click)="askForPerson()">
+      <ion-icon name="person-outline" aria-hidden="true"></ion-icon>{{ 'Talk to a person' | translate }}<ion-ripple-effect></ion-ripple-effect>
+    </button>
+    <form class="composer__row" novalidate (ngSubmit)="sendDraft()">
+      <ion-textarea class="composer__input" name="draft" autocapitalize="sentences" [rows]="1" [autoGrow]="true" [maxlength]="maxLength"
+                    [placeholder]="'Write a message' | translate" [attr.aria-label]="'Write a message' | translate" [(ngModel)]="draft"></ion-textarea>
+      <button type="submit" class="composer__send ion-activatable" [disabled]="!canSend" [attr.aria-label]="'Send' | translate">
+        <ion-icon name="send" aria-hidden="true"></ion-icon><ion-ripple-effect></ion-ripple-effect>
+      </button>
+    </form>
+  </ng-template>
+</ion-footer>

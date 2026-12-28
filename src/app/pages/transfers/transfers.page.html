@@ -1,153 +1,259 @@
-<app-header [svg]="true" [menu]="true" [backButtonEnd]="true" [title]="'Transfer'"
-  [img]="'/assets/header-icons/transferir.png'"></app-header>
-<ion-content  id="content">
+<!--
+  Copyright since 2026 Mifos Initiative
 
-  <ng-template #elseTemplateSpinner>
-    <!-- Dots -->
-    <ion-spinner  class="main-spinner header" name="dots"></ion-spinner>
-  </ng-template>
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
 
-  <ng-container *ngIf="flag; else elseTemplateSpinner">
+<ion-content id="transfers-content" class="xfer" [fullscreen]="true" [scrollEvents]="true"
+             (ionScrollStart)="barScrolling = true" (ionScrollEnd)="barScrolling = false">
 
-    <div>
-      <div>
-  
-        <div style="text-align: center;"> <b style="color: #112b22; font-size: medium;">
-            {{ 'Origin Account' | translate }} </b></div>
-  
-        <app-card-account *ngIf="accounts.length > 0" [accounts]="accounts" [settings]="settings" [hideEditButton]="true" (initComponent)='onInitCardAccount($event)' (valueChange)='onChangeAccount($event)'>
-        </app-card-account>
-  
+  <!-- Brand hero -->
+  <section class="hero" aria-labelledby="xfer-title">
+    <div class="hero__ambient" aria-hidden="true">
+      <span class="hero__pattern"></span>
+      <span class="glow glow--gold"></span>
+      <span class="glow glow--green"></span>
+    </div>
+    <div class="hero__bar enter" style="--i: 0">
+      <ion-menu-button class="glass-button" [attr.aria-label]="'Main menu' | translate"></ion-menu-button>
+      <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+    </div>
+    <h1 id="xfer-title" class="hero__title enter" style="--i: 1">{{ 'Transfer' | translate }}</h1>
+    <p class="hero__lead enter" style="--i: 2">{{ 'Send money to your accounts or your saved beneficiaries, with no commission.' | translate }}</p>
+  </section>
+
+  <!-- Loading -->
+  <div *ngIf="!flag" class="skeleton" aria-hidden="true">
+    <span class="skeleton__card"></span>
+    <span class="skeleton__line"></span>
+    <span class="skeleton__row"></span>
+    <span class="skeleton__row"></span>
+  </div>
+
+  <!-- Error de carga: dentro de la pantalla, sin cerrar sesión -->
+  <app-state-message *ngIf="flag && loadError"
+                     tone="error"
+                     title="We could not load your transfers"
+                     message="Your session is still active. Check your connection and try again in a moment."
+                     primaryLabel="Try again"
+                     secondaryLabel="Back to home"
+                     [busy]="retrying"
+                     (primary)="retryLoad()"
+                     (secondary)="goHome()"></app-state-message>
+
+  <ng-container *ngIf="flag && !loadError">
+
+    <!-- 1. From -->
+    <section class="step from" aria-labelledby="xfer-from">
+      <h2 id="xfer-from" class="step__title enter" style="--i: 3"><span class="step__num" aria-hidden="true">1</span>{{ 'From' | translate }}</h2>
+      <div class="from__cards enter" style="--i: 3">
+        <app-card-account *ngIf="accounts.length > 0" [accounts]="accounts" [settings]="settings" [hideEditButton]="true"
+                          (initComponent)="onInitCardAccount($event)" (valueChange)="onChangeAccount($event)"></app-card-account>
       </div>
-  
-      <div>
-  
-        <ion-fab horizontal="end" edge>
-          <ion-fab-button (click)="onManageAccount()" size="medium">
-            <ion-icon name="add"></ion-icon>
-            <ion-ripple-effect></ion-ripple-effect>
-          </ion-fab-button>
-        </ion-fab>
-        <div style="text-align: center; margin-top: 1.6rem;"> <b style="color: #112b22; font-size: medium;">
-            {{ 'Destination Account' | translate }} </b></div>
-  
-        <div
-          style="color: #112b22; font-size: 0.7rem;font-weight: bold; margin-left: 1.3rem;margin-top: 1rem; margin-bottom: 0.4rem;">
-          {{ 'SAVED ACCOUNTS' | translate }}</div>
-  
-        <div *ngIf="savedAccounts.length > 0">
-          <ion-searchbar [(ngModel)]="beneficiarieSearch" style="width: 90%; margin: 0 auto;" (ionInput)="onChangeText($event.target.value)"
-            placeholder="{{ 'Search' | translate}}">
-          </ion-searchbar>
-          <div *ngIf="savedAccountsFiltered.length == 0" class="custom-error-message" style="margin-top: 15px;">
-            {{ 'No beneficiaries found' | translate}}</div>
-          <ion-list style="max-height: 10rem; overflow: auto; margin-top: 5px;">
-  
-            <ion-item-sliding *ngFor="let item of savedAccountsFiltered; index as index; trackBy: identify">
-  
-              <ion-item-options *ngIf="!item.isOwnAccount" side="start">
-                <ion-item-option (click)="onDelete(item.id, item.accountNumber, index)" color="danger">
-                  <ion-icon style="font-size: 1.5rem; margin: auto 10px;" name="trash-outline"></ion-icon>
-                </ion-item-option>
-              </ion-item-options>
-  
-              <ion-item (click)="selectAccount(index, item)" [color]="item.color">
-                <ion-label>
-                  <h3>{{ (item.alias || item.name) | uppercase }}</h3>
-                  <h4 style="color: grey; font-size: x-small; font-weight: bold;">{{ item.bankEntity ? (banks[item.bankEntity] && banks[item.bankEntity].description || '') : 'BANCO DEL BIENESTAR'  }}</h4>
-                  <h5 style="font-size: x-small; color: grey;">{{ item.accountNumber }}</h5>
-                </ion-label>
-              </ion-item>
-  
-              <ion-item-options *ngIf="!item.isOwnAccount" side="end">
-                <ion-item-option (click)="onManageAccount(index)" style="background-color: #3880ff;">
-                  <ion-icon style="font-size: 1.5rem; margin: auto 10px;" name="pencil"></ion-icon>
-                </ion-item-option>
-              </ion-item-options>
-            </ion-item-sliding>
-  
-          </ion-list>
+    </section>
+
+    <!-- 2. To -->
+    <section class="step" aria-labelledby="xfer-to">
+      <div class="step__head enter" style="--i: 4">
+        <h2 id="xfer-to" class="step__title"><span class="step__num" aria-hidden="true">2</span>{{ 'To' | translate }}</h2>
+        <button type="button" class="pill ion-activatable" (click)="onManageAccount()">
+          <ion-icon name="person-add-outline" aria-hidden="true"></ion-icon>{{ 'New beneficiary' | translate }}
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </div>
+
+      <app-state-message *ngIf="extUnavailable"
+                         layout="inline"
+                         tone="warning"
+                         title="Accounts at other banks are not available right now"
+                         message="You can still transfer between your accounts and to your institution beneficiaries."
+                         primaryLabel="Try again"
+                         [busy]="retrying"
+                         (primary)="retryLoad()"></app-state-message>
+
+      <ng-container *ngIf="savedAccounts.length > 0; else noBeneficiaries">
+        <div class="search enter" style="--i: 5">
+          <ion-icon name="search" aria-hidden="true"></ion-icon>
+          <input type="search" [placeholder]="'Search by name or account' | translate" [attr.aria-label]="'Search' | translate"
+                 [(ngModel)]="beneficiarieSearch" (input)="onChangeText(beneficiarieSearch)" autocomplete="off" />
         </div>
-        <div *ngIf="savedAccounts.length == 0" class="custom-error-message">
-          {{ 'Please enter a beneficiary to make a transfer' | translate}}</div>
+
+        <p *ngIf="savedAccountsFiltered.length === 0" class="empty">{{ 'No beneficiaries found' | translate }}</p>
+
+        <!-- Destination cards: same swipe carousel as «Desde»; a tap (or the button) chooses the card -->
+        <div *ngIf="savedAccountsFiltered.length > 0" class="dest enter" style="--i: 5">
+          <div #toTrack class="dest__track" role="region" aria-roledescription="carrusel"
+               [attr.aria-label]="'My recipients' | translate" (scroll)="onToScroll()">
+            <section *ngFor="let item of savedAccountsFiltered; index as index; trackBy: identify"
+                     class="dest__slide" role="group" aria-roledescription="tarjeta"
+                     [class.is-active]="index === toIndex"
+                     [attr.aria-label]="(index + 1) + ' / ' + savedAccountsFiltered.length"
+                     [attr.aria-hidden]="index !== toIndex">
+              <button type="button" class="dcard ion-activatable"
+                      [ngClass]="'dcard--' + destinationKind(item)"
+                      [class.is-selected]="item.selected"
+                      [attr.aria-pressed]="!!item.selected"
+                      [attr.tabindex]="index === toIndex ? 0 : -1"
+                      (click)="index === toIndex ? selectAccount(index, item) : goToDestination(index)">
+                <span class="dcard__pattern" aria-hidden="true"></span>
+                <span class="dcard__sheen" aria-hidden="true"></span>
+
+                <span class="dcard__top">
+                  <span class="dcard__badge">
+                    <ion-icon aria-hidden="true" [name]="destinationKind(item) === 'own' ? 'wallet-outline' : destinationKind(item) === 'tpt' ? 'people-outline' : 'business-outline'"></ion-icon>
+                    {{ (destinationKind(item) === 'own' ? 'Own account' : destinationKind(item) === 'tpt' ? 'Institution beneficiary' : 'Other bank') | translate }}
+                  </span>
+                  <img *ngIf="destinationKind(item) !== 'spei'" class="dcard__logo" alt="" aria-hidden="true"
+                       [src]="destinationKind(item) === 'tpt' ? brand.logos.onLight : brand.logos.onDark" />
+                  <span *ngIf="destinationKind(item) === 'spei'" class="dcard__spei">SPEI</span>
+                </span>
+
+                <span class="dcard__who">
+                  <span class="dcard__avatar" aria-hidden="true">
+                    <ion-icon *ngIf="destinationKind(item) === 'own'" [name]="item.accountType?.id === 1 ? 'cash-outline' : 'wallet-outline'"></ion-icon>
+                    <ng-container *ngIf="destinationKind(item) !== 'own'">{{ cardInitials(item) }}</ng-container>
+                  </span>
+                  <span class="dcard__names">
+                    <span class="dcard__title">{{ cardTitle(item) }}</span>
+                    <span class="dcard__bank">{{ cardSubtitle(item) }}</span>
+                  </span>
+                </span>
+
+                <span class="dcard__bottom">
+                  <span class="dcard__acct">
+                    <span class="dcard__kind">{{ accountKindLabel(item) }}</span>
+                    <span class="dcard__number">{{ mask(item.accountNumber) }}</span>
+                  </span>
+                  <span class="dcard__check" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+                  </span>
+                </span>
+                <ion-ripple-effect></ion-ripple-effect>
+              </button>
+            </section>
+          </div>
+
+          <!-- Position: dots like «Desde»; a counter when there are many -->
+          <div *ngIf="savedAccountsFiltered.length > 1" class="dest__pager">
+            <ng-container *ngIf="savedAccountsFiltered.length <= maxDots; else counter">
+              <button *ngFor="let item of savedAccountsFiltered; index as i; trackBy: identify" type="button"
+                      class="dest__dot" [class.is-active]="i === toIndex"
+                      [attr.aria-label]="cardTitle(item) + ' ' + mask(item.accountNumber)"
+                      [attr.aria-current]="i === toIndex ? 'true' : null"
+                      (click)="goToDestination(i)"></button>
+            </ng-container>
+            <ng-template #counter>
+              <button type="button" class="dest__arrow" [disabled]="toIndex === 0" [attr.aria-label]="'Previous' | translate" (click)="goToDestination(toIndex - 1)">
+                <ion-icon name="chevron-back" aria-hidden="true"></ion-icon>
+              </button>
+              <span class="dest__count" aria-live="polite">{{ toIndex + 1 }} / {{ savedAccountsFiltered.length }}</span>
+              <button type="button" class="dest__arrow" [disabled]="toIndex >= savedAccountsFiltered.length - 1" [attr.aria-label]="'Next' | translate" (click)="goToDestination(toIndex + 1)">
+                <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+              </button>
+            </ng-template>
+          </div>
+
+          <!-- Actions for the card in view -->
+          <div *ngIf="activeDestination as active" class="dest__actions">
+            <ng-container *ngIf="!active.isOwnAccount && active.id">
+              <button type="button" class="dest__icon-btn ion-activatable" [attr.aria-label]="'Edit' | translate" (click)="onManageAccount(toIndex)">
+                <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+                <ion-ripple-effect></ion-ripple-effect>
+              </button>
+              <button type="button" class="dest__icon-btn dest__icon-btn--danger ion-activatable" [attr.aria-label]="'Delete' | translate" (click)="onDelete(active.id, active.accountNumber, toIndex)">
+                <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                <ion-ripple-effect></ion-ripple-effect>
+              </button>
+            </ng-container>
+            <button type="button" class="dest__choose ion-activatable" [class.is-selected]="active.selected"
+                    [attr.aria-pressed]="!!active.selected" (click)="selectAccount(toIndex, active)">
+              <ion-icon aria-hidden="true" [name]="active.selected ? 'checkmark-circle' : 'arrow-down-circle-outline'"></ion-icon>
+              {{ (active.selected ? 'Selected' : 'Transfer here') | translate }}
+              <ion-ripple-effect></ion-ripple-effect>
+            </button>
+          </div>
+        </div>
+        <p *ngIf="savedAccountsFiltered.length > 1" class="hint"><ion-icon name="swap-horizontal-outline" aria-hidden="true"></ion-icon>{{ 'Swipe to see all your recipients.' | translate }}</p>
+      </ng-container>
+
+      <ng-template #noBeneficiaries>
+        <div class="empty-card">
+          <span class="empty-card__icon" aria-hidden="true"><ion-icon name="people-outline"></ion-icon></span>
+          <p class="empty-card__title">{{ 'You have no beneficiaries yet' | translate }}</p>
+          <p class="empty-card__text">{{ 'Please enter a beneficiary to make a transfer' | translate }}</p>
+          <button type="button" class="pill pill--solid ion-activatable" (click)="onManageAccount()">
+            <ion-icon name="person-add-outline" aria-hidden="true"></ion-icon>{{ 'New beneficiary' | translate }}
+            <ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </div>
+      </ng-template>
+    </section>
+
+    <!-- 3. Details -->
+    <section *ngIf="isBeneficiarieSelected && selectedBeneficiary" id="transfer-details" class="step details" aria-labelledby="xfer-details">
+      <h2 id="xfer-details" class="step__title"><span class="step__num" aria-hidden="true">3</span>{{ 'Details' | translate }}</h2>
+
+      <div class="to-chip">
+        <span class="person__avatar person__avatar--sm" [class.person__avatar--own]="selectedBeneficiary.isOwnAccount" aria-hidden="true">
+          <ion-icon *ngIf="selectedBeneficiary.isOwnAccount" name="wallet-outline"></ion-icon>
+          <ng-container *ngIf="!selectedBeneficiary.isOwnAccount">{{ initials(selectedBeneficiary) }}</ng-container>
+        </span>
+        <span>{{ 'To' | translate }} <strong>{{ displayName(selectedBeneficiary) }}</strong> · {{ mask(selectedBeneficiary.accountNumber) }}</span>
       </div>
-  
-    </div>
-  
-    <div *ngIf="isBeneficiarieSelected" style="width: 100%; height: 100%;">
-  
-      <div style="margin: auto;">
-        <br>
-  
-        <ion-card>
-  
-          <ion-card-header>
-            <div style="text-align: center;"> <b style="color: #AD915F; font-size: medium;"
-                translate="To Complete"></b><br>
-            </div>
-            <div style="text-align: center;">
-              <ion-item>
-                <ion-label style="text-align: center;">
-                  <ion-icon color="secondary" style="font-size: 2.1rem;" src="assets/icon/clipboardv2.svg"></ion-icon>
-                </ion-label>
-              </ion-item>
-            </div>
-          </ion-card-header>
-  
-  
-          <ion-card-content>
-            <form [formGroup]="transferForm" (ngSubmit)="onMakeTransfer()">
-              <ion-list>
-  
-                <ion-item>
-                  <ion-label position="stacked"> {{ 'Amount' | translate }} 
-                  </ion-label>
-                  <ion-input formControlName="transferAmount" maxlength="9" required inputmode="decimal" type="text"></ion-input>
-                </ion-item>
-                <app-input-error [control]="transferForm.controls.transferAmount"></app-input-error>
-  
-                <ion-item>
-                  <ion-label position="stacked"> {{ 'Reference' | translate }}
-                  </ion-label>
-                  <ion-input (input)="toOnlyRegex('transferDescription', '[^0-9]')" formControlName="transferDescription" type="tel" maxlength="7"></ion-input>
-                </ion-item>
-                <app-input-error [control]="transferForm.controls.transferDescription"></app-input-error>
-  
-                <ion-item>
-                  <ion-label position="stacked"> {{ 'Concept' | translate }}
-                  </ion-label>
-                  <ion-input (input)="toOnlyRegex('concept', '[^0-9A-Za-z ]')" formControlName="concept" maxlength="20" inputmode="text" type="text"></ion-input>
-                </ion-item>
-                <app-input-error [control]="transferForm.controls.concept"></app-input-error>
-  
-                <ion-item *ngIf="showRFC">
-                  <ion-label position="stacked"> {{ 'RFC of the beneficiary' | translate }} 
-                  </ion-label>
-                  <ion-input maxlength="13" formControlName="rfc" inputmode="text" type="text"></ion-input>
-                </ion-item>
-                <app-input-error [control]="transferForm.controls.rfc"></app-input-error>
-  
-              </ion-list>
-  
-              <br>
-  
-              <div class="ion-padding">
-                <ion-button [disabled]="transferForm.invalid" expand="block" type="submit" class="ion-no-margin">
-                  {{ 'Confirm' | translate }}
-                </ion-button>
-              </div>
-            </form>
-  
-            <br>
-          </ion-card-content>
-  
-        </ion-card>
-      </div>
-  
-    </div>
+
+      <form [formGroup]="transferForm" (ngSubmit)="onMakeTransfer()" novalidate>
+        <!-- Amount -->
+        <label class="amount" [class.has-error]="transferForm.controls.transferAmount.errors && transferForm.controls.transferAmount.touched">
+          <span class="amount__label">{{ 'Amount' | translate }}</span>
+          <span class="amount__field">
+            <span class="amount__currency" aria-hidden="true">$</span>
+            <input formControlName="transferAmount" type="text" inputmode="decimal" maxlength="12" placeholder="0.00"
+                   [attr.aria-label]="'Amount' | translate" autocomplete="off" />
+          </span>
+          <span class="amount__meta">
+            {{ 'Available balance' | translate }}: <strong>{{ availableBalance | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</strong>
+            <ng-container *ngIf="selectedBeneficiary.transferLimit"> · {{ 'Transfer limit' | translate }}: {{ selectedBeneficiary.transferLimit | currency: 'MXN' : 'symbol-narrow' : '1.0-0' : 'en-US' }}</ng-container>
+          </span>
+        </label>
+        <app-input-error [control]="transferForm.controls.transferAmount"></app-input-error>
+
+        <div class="field">
+          <ion-input mode="md" fill="outline" labelPlacement="floating" [label]="'Reference' | translate"
+                     formControlName="transferDescription" type="tel" inputmode="numeric" maxlength="7"
+                     [helperText]="'Up to 7 digits' | translate" [counter]="false">
+            <ion-icon slot="start" name="pricetag-outline" aria-hidden="true"></ion-icon>
+          </ion-input>
+          <app-input-error [control]="transferForm.controls.transferDescription"></app-input-error>
+        </div>
+
+        <div class="field">
+          <ion-input mode="md" fill="outline" labelPlacement="floating" [label]="('Concept of the payment' | translate) + ' (' + ('optional' | translate) + ')'"
+                     formControlName="concept" type="text" maxlength="40"
+                     [helperText]="conceptValid ? ((transferForm.value.concept?.length || 0) + '/40') : 'El concepto tiene un carácter no permitido'"
+                     [class.has-error]="!conceptValid && (transferForm.controls.concept.touched || transferForm.controls.concept.dirty)">
+            <ion-icon slot="start" name="chatbox-ellipses-outline" aria-hidden="true"></ion-icon>
+          </ion-input>
+          <app-input-error [control]="transferForm.controls.concept"></app-input-error>
+        </div>
+
+        <button type="submit" class="cta ion-activatable" [disabled]="transferForm.invalid || isSubmitting" [attr.aria-busy]="isSubmitting">
+          <span class="cta__shine" aria-hidden="true"></span>
+          {{ 'Continue' | translate }}
+          <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+          <ion-ripple-effect></ion-ripple-effect>
+        </button>
+        <p class="trust"><ion-icon name="lock-closed" aria-hidden="true"></ion-icon>{{ "You'll review the transfer before authorizing it." | translate }}</p>
+      </form>
+    </section>
 
   </ng-container>
-
 </ion-content>
 
-<app-footer *ngIf="flag"></app-footer>
+<!-- Same bottom bar as the rest of the app, with Transferir active. No floating Transfers button here (it would
+     point to this same page). Transferir again → back to the top. Hidden while the keyboard is open (amount,
+     reference, concept), so it never covers a field or «Continuar». Removing it needs the person's approval
+     (AGENTS.md; npm run check:bottom-bar). -->
+<app-bottom-bar active="transfers" [showFab]="false" [scrolling]="barScrolling"
+                (activeTabTap)="scrollToTop()"></app-bottom-bar>

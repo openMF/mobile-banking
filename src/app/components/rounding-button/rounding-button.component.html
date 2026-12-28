@@ -1,21 +1,29 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
 <div class="card-button"
   [ngClass]="{'beautiful-rounded-button': true}">
   <div [ngSwitch]="iconType">
     <div *ngSwitchCase="'check'">
-      <ion-icon [ngStyle]="{'opacity': disabled ? 0.5 : 1}" style="color: #fff;background:var(--ion-color-primary); font-size: 50px; border-radius: 10px;"
-        name="checkmark-outline">
+      <ion-icon style="color: #fff;background:var(--ion-color-primary); font-size: 50px; border-radius: 10px;" name="checkmark-outline"
+        [ngStyle]="{'opacity': disabled ? 0.5 : 1}">
       </ion-icon>
     </div>
     <div *ngSwitchCase="'add'">
-      <ion-icon [ngStyle]="{'opacity': disabled ? 0.5 : 1}" style="color: #fff; background: var(--ion-color-warning); font-size: 50px; border-radius: 10px;"
-        name="add"></ion-icon>
+      <ion-icon style="color: #fff; background: var(--ion-color-warning); font-size: 50px; border-radius: 10px;" name="add"
+        [ngStyle]="{'opacity': disabled ? 0.5 : 1}"></ion-icon>
     </div>
     <div *ngSwitchCase="'close'">
-      <ion-icon [ngStyle]="{'opacity': disabled ? 0.5 : 1}" style="color: #fff; background-color:var(--ion-color-danger); font-size: 50px; border-radius: 10px;"
-        name="close-outline"></ion-icon>
+      <ion-icon style="color: #fff; background-color:var(--ion-color-danger); font-size: 50px; border-radius: 10px;" name="close-outline"
+        [ngStyle]="{'opacity': disabled ? 0.5 : 1}"></ion-icon>
     </div>
   </div>
 </div>
-<div [ngStyle]="{'opacity': disabled ? 0.5 : 1}" style="text-align: center;margin-top: 0.4rem;" translate>
+<div style="text-align: center;margin-top: 0.4rem;" translate [ngStyle]="{'opacity': disabled ? 0.5 : 1}">
   {{ title }}
 </div>

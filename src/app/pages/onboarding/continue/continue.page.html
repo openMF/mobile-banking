@@ -1,0 +1,39 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<app-header [svg]="true" [bottomTitle]="'Continue Onboarding' | translate"></app-header>
+
+<ion-content class="ion-padding">
+  <div class="continue-container">
+    <div class="icon-wrapper">
+      <ion-icon name="information-circle-outline" size="large" color="primary"></ion-icon>
+    </div>
+    
+    <h2>{{ 'Onboarding in Progress' | translate }}</h2>
+    
+    <p class="description">{{ 'Your onboarding is not yet complete. Please continue from the main onboarding page.' | translate }}</p>
+    
+    <div *ngIf="totalSteps > 0" class="progress-info">
+      <div class="progress-row">
+        <span>{{ 'Progress' | translate }}:</span>
+        <strong>{{ progress }}%</strong>
+      </div>
+      <div class="progress-row">
+        <span>{{ 'Steps Completed' | translate }}:</span>
+        <strong>{{ completedSteps }} / {{ totalSteps }}</strong>
+      </div>
+    </div>
+    
+    <ion-button expand="block" color="primary" class="ion-margin-top" (click)="goBack()">
+      <ion-icon name="arrow-back-outline" slot="start"></ion-icon>
+      {{ 'Back to Onboarding' | translate }}
+    </ion-button>
+  </div>
+</ion-content>
+
+<app-footer></app-footer>

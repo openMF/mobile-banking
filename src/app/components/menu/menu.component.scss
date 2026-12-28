@@ -1,145 +1,484 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Side menu
+// Deep green canvas, soft gold accents, frosted-glass surfaces, restrained motion.
+@use 'brand' as brand;
+
+$ink: brand.$ink;
+$green-900: brand.$primary-deep;
+$green-800: brand.$primary-darker;
+$green-700: brand.$primary-dark;
+$gold: brand.$accent-light;
+$gold-soft: brand.$accent-soft;
+$glass: rgba(255, 255, 255, 0.07);
+$glass-strong: rgba(255, 255, 255, 0.12);
+$glass-border: rgba(255, 255, 255, 0.14);
+$text: #ffffff;
+$text-dim: rgba(255, 255, 255, 0.82);
+$text-faint: rgba(255, 255, 255, 0.74);
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+// Drawer width: comfortable on phones, capped on tablets.
+ion-menu {
+  --width: min(86vw, 340px);
+  --background: #{$green-900};
+}
+
 app-menu {
-    .md {
-        ion-content {
-            --padding-start: 8px;
-            --padding-end: 8px;
-            --padding-top: 20px;
-            --padding-bottom: 20px;
-        }
-
-        ion-note {
-            margin-bottom: 30px;
-        }
-
-        ion-list-header,
-        ion-note {
-            padding-left: 10px;
-        }
-
-        ion-list {
-            &#inbox-list {
-
-                ion-list-header {
-                    font-size: 22px;
-                    font-weight: 600;
-                    min-height: 20px;
-                }
-            }
-
-            &#labels-list ion-list-header {
-                font-size: 16px;
-                margin-bottom: 18px;
-                color: #757575;
-                min-height: 26px;
-            }
-        }
-
-        ion-item {
-            --padding-start: 10px;
-            --padding-end: 10px;
-            --background: #275a4e;
-            color: white;
-
-            ion-icon {
-                color: #ffffff;
-            }
-
-            ion-label {
-                font-weight: 500;
-            }
-        }
-    }
-
-    .ios {
-        ion-content {
-            --padding-bottom: 20px;
-        }
-
-
-        ion-note {
-            line-height: 24px;
-            margin-bottom: 20px;
-        }
-
-        ion-item {
-            --padding-start: 16px;
-            --padding-end: 16px;
-            --min-height: 44px;
-            --background: #275a4e;
-            color: white;
-
-            &.selected ion-icon {
-                color: white;
-            }
-
-            ion-icon {
-                font-size: 24px;
-                color: #ffffff;
-            }
-        }
-
-        ion-list#labels-list ion-list-header {
-            margin-bottom: 8px;
-        }
-
-        ion-list-header {
-            padding-left: 16px;
-            padding-right: 16px;
-        }
-
-        ion-note {
-            padding-left: 16px;
-            padding-right: 16px;
-            margin-bottom: 8px;
-        }
-    }
-
-    ion-note {
-        display: inline-block;
-        font-size: 16px;
-        color: var(--ion-color-medium-shade);
-    }
-
-    ion-item.selected {
-        --color: white;
-    }
-    ion-toolbar {
-        --background: #275a4e;
-        .menu-size{
-            margin-left: 1.5rem; 
-            margin-top: 3rem;
-            margin-bottom: 1.1rem;
-        }
-    }
-    ion-content {
-        --background: #275a4e;
-        height: 100vh;
-    }
-    ion-item {
-        --background: #275a4e;
-    }
-
-    .list-md {
-        padding-top: 0px;
-        padding-bottom: 0px;
-    }
-
-    .color-brown-primary,
-    .text-primary {
-        color: #ad915f;
-    }
+  display: block;
+  height: 100%;
 }
-@media (min-width: 350px) {
-    #inbox-list {
-        margin-top: 30px !important;
-    }
+
+app-menu .drawer {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background:
+    linear-gradient(165deg, $green-700 0%, $green-800 38%, $green-900 70%, brand.$hero-end 100%);
+  color: $text;
+  isolation: isolate;
 }
-@media (max-width: 350px) {
-    app-menu {
-            ion-toolbar {
-            .menu-size{
-                margin-top: 2rem;
-            }
-        }
+
+// ---------- Ambient glows ----------
+app-menu .drawer__ambient {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+app-menu .drawer__pattern {
+  position: absolute;
+  inset: 0;
+  @include brand.texture($solid: 20%, $fade: 70%);
+}
+
+app-menu .glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(48px);
+  opacity: 0.55;
+  will-change: transform;
+}
+
+app-menu .glow--gold {
+  top: -12%;
+  right: -30%;
+  width: 78%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow, 0.38) 0%, rgba(brand.$hero-glow, 0) 70%);
+  animation: drift-a 18s ease-in-out infinite alternate;
+}
+
+app-menu .glow--green {
+  bottom: -18%;
+  left: -32%;
+  width: 90%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow-alt, 0.35) 0%, rgba(brand.$hero-glow-alt, 0) 70%);
+  animation: drift-b 22s ease-in-out infinite alternate;
+}
+
+@keyframes drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(-14%, 10%, 0) scale(1.12); }
+}
+
+@keyframes drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to   { transform: translate3d(12%, -8%, 0) scale(0.95); }
+}
+
+// ---------- Content ----------
+app-menu .drawer__content {
+  --background: transparent;
+  // ion-content resets the text color; keep the drawer's light text.
+  --color: #{$text};
+  color: $text;
+  position: relative;
+  z-index: 1;
+}
+
+app-menu .drawer__inner {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding:
+    calc(18px + env(safe-area-inset-top, 0px))
+    20px
+    calc(20px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+
+// ---------- Staggered entrance ----------
+app-menu .reveal {
+  opacity: 0;
+  transform: translate3d(-14px, 0, 0);
+}
+
+app-menu .drawer--open .reveal {
+  animation: reveal 520ms $ease-out both;
+  animation-delay: calc(var(--i, 0) * 45ms + 60ms);
+}
+
+@keyframes reveal {
+  from { opacity: 0; transform: translate3d(-14px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+// ---------- Brand ----------
+app-menu .brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+app-menu .brand__logo {
+  display: block;
+  width: 72%;
+  max-width: 220px;
+  height: auto;
+}
+
+// global.scss gives every ion-icon `margin-right: 15px`, which pushes the glyphs to the left of their tiles.
+app-menu ion-icon {
+  margin: 0;
+}
+
+app-menu .icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border: 1px solid $glass-border;
+  border-radius: 12px;
+  background: $glass;
+  color: $text;
+  cursor: pointer;
+  transition: background-color 200ms ease, transform 200ms $ease-out;
+
+  ion-icon {
+    font-size: 22px;
+  }
+
+  &:active {
+    transform: scale(0.92);
+  }
+}
+
+// ---------- Profile (frosted glass) ----------
+app-menu .profile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  margin-bottom: 26px;
+  border: 1px solid $glass-border;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+app-menu .profile__avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: $gold-soft;
+  overflow: hidden;
+  // Thin gold ring
+  box-shadow: 0 0 0 2px rgba(brand.$accent-light, 0.6);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  ion-icon {
+    font-size: 26px;
+  }
+}
+
+app-menu .profile__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+
+app-menu .profile__greeting {
+  color: $text;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+app-menu .profile__meta {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+// ---------- Navigation ----------
+app-menu .nav__group + .nav__group {
+  margin-top: 18px;
+}
+
+app-menu .nav__title {
+  margin: 0 0 6px 12px;
+  color: $text-faint;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+app-menu .nav__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+app-menu .nav-item {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  margin: 2px 0;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  color: $text-dim;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    transform 220ms $ease-out;
+  --ripple-color: #{$gold-soft};
+
+  &::before {
+    // Gold active indicator
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 3px;
+    height: 0;
+    border-radius: 0 3px 3px 0;
+    background: $gold;
+    transform: translateY(-50%);
+    transition: height 260ms $ease-out;
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $gold-soft;
+    outline-offset: 2px;
+  }
+
+  &--active {
+    border-color: $glass-border;
+    background: $glass-strong;
+    color: $text;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+
+    &::before {
+      height: 22px;
     }
+
+    .nav-item__icon {
+      background: linear-gradient(135deg, $gold-soft, $gold);
+      color: $ink;
+    }
+  }
+}
+
+app-menu .nav-item__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: $glass;
+  color: $text;
+  transition: background 220ms ease, color 220ms ease, transform 260ms $ease-out;
+
+  ion-icon {
+    font-size: 19px;
+  }
+}
+
+app-menu .nav-item__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+app-menu .nav-item__chevron {
+  flex: 0 0 auto;
+  color: $text-faint;
+  font-size: 16px;
+  transition: transform 220ms $ease-out, color 220ms ease;
+}
+
+// Pointer devices (tablets with mouse/trackpad, desktop preview): hover states.
+@media (hover: hover) and (pointer: fine) {
+  app-menu .nav-item:hover {
+    background: $glass;
+    color: $text;
+
+    .nav-item__icon {
+      transform: translateY(-1px) scale(1.04);
+    }
+
+    .nav-item__chevron {
+      color: $gold-soft;
+      transform: translateX(3px);
+    }
+  }
+
+  app-menu .icon-button:hover {
+    background: $glass-strong;
+  }
+
+  app-menu .signout:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+}
+
+// ---------- Footer ----------
+app-menu .footer {
+  margin-top: auto;
+  padding-top: 28px;
+}
+
+app-menu .signout {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  border: 1px solid $glass-border;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  color: $text;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 220ms ease, border-color 220ms ease, transform 220ms $ease-out;
+  --ripple-color: #{$gold-soft};
+
+  ion-icon {
+    font-size: 20px;
+    color: $gold-soft;
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $gold-soft;
+    outline-offset: 2px;
+  }
+}
+
+app-menu .footer__brand {
+  margin: 18px 0 2px;
+  color: $text-dim;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+app-menu .footer__version {
+  margin: 0;
+  color: $text-faint;
+  font-size: 0.6875rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+// ---------- Short screens ----------
+@media (max-height: 640px) {
+  app-menu .profile {
+    margin-bottom: 18px;
+    padding: 12px;
+  }
+
+  app-menu .nav-item {
+    min-height: 46px;
+  }
+
+  app-menu .nav__group + .nav__group {
+    margin-top: 12px;
+  }
+}
+
+// ---------- Reduced motion ----------
+@media (prefers-reduced-motion: reduce) {
+  app-menu .glow {
+    animation: none;
+  }
+
+  app-menu .reveal,
+  app-menu .drawer--open .reveal {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+
+  app-menu .nav-item,
+  app-menu .nav-item__icon,
+  app-menu .nav-item__chevron,
+  app-menu .signout,
+  app-menu .icon-button {
+    transition: none;
+  }
 }

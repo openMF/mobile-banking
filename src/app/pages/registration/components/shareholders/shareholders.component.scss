@@ -1,0 +1,206 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+@use 'brand' as brand;
+
+:host {
+  display: block;
+  margin: 8px 0 20px;
+}
+
+.owners__title {
+  margin: 0 0 8px;
+  color: brand.$text-muted;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.owners__hint,
+.owners__note {
+  margin: 0 0 12px;
+  color: brand.$text-muted;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.owners__list {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.owner {
+  display: flex;
+  flex-wrap: wrap; // with a large font the buttons go below
+  align-content: center;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 14px;
+  border: 1.5px solid rgba(brand.$primary, 0.35);
+  border-radius: 16px;
+  background: brand.$tint;
+
+  &.is-editing { opacity: 0.55; }
+}
+
+.owner__share {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: brand.$primary;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.owner__text {
+  display: flex;
+  flex: 1 1 7rem;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: brand.$text-muted;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+
+  strong { color: brand.$primary-ink; font-size: 0.875rem; }
+}
+
+.owner__actions {
+  display: flex;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+
+.owner__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: brand.$primary;
+
+  ion-icon { font-size: 20px; }
+}
+
+.owner-form {
+  margin-bottom: 12px;
+  padding: 16px 14px 14px;
+  border: 1.5px solid brand.$outline;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.owner-form__title {
+  margin: 0 0 12px;
+  color: brand.$primary-ink;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.field {
+  margin-bottom: 14px;
+
+  ion-input {
+    --border-radius: 14px;
+    --border-color: #{brand.$outline};
+    --highlight-color-focused: #{brand.$primary};
+    --highlight-color-valid: #{brand.$primary};
+    --padding-start: 14px;
+    --padding-end: 14px;
+    min-height: 56px;
+
+    ion-icon { margin-inline-end: 10px; color: brand.$primary; font-size: 20px; }
+  }
+
+  app-input-error { display: block; padding: 4px 4px 0; }
+
+  ::ng-deep app-input-error .error-message {
+    padding-left: 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+}
+
+.owner-form__error {
+  margin: 0 0 12px;
+  color: var(--ion-color-danger);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.owner-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.owner-form__cancel,
+.owner-form__save,
+.owners__add {
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1.5px solid brand.$primary;
+  border-radius: 14px;
+  background: transparent;
+  color: brand.$primary;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.owner-form__cancel { flex: 1 1 7rem; }
+
+.owner-form__save {
+  flex: 2 1 10rem;
+  background: brand.$primary;
+  color: #ffffff;
+}
+
+.owners__add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 12px;
+  border-style: dashed;
+
+  ion-icon { flex: 0 0 auto; font-size: 20px; }
+}
+
+.owners__none {
+  width: 100%;
+  padding: 8px 0;
+  --size: 22px;
+  --border-radius: 7px;
+  --border-width: 1.5px;
+  --border-color: #{brand.$line-strong};
+  --checkbox-background-checked: #{brand.$primary};
+  --border-color-checked: #{brand.$primary};
+  --checkmark-color: #ffffff;
+
+  &::part(label) {
+    margin-inline-start: 12px;
+    white-space: normal;
+  }
+}
+
+.owners__none-text {
+  color: brand.$primary-ink;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}

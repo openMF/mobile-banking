@@ -1,8 +1,18 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
 <ion-app>
   <ion-split-pane contentId="main-content">
-    <ion-menu contentId="main-content" type="overlay" *ngIf="isAuthenticated()">
+    <ion-menu *ngIf="isAuth" contentId="main-content" type="overlay">
       <app-menu></app-menu>
     </ion-menu>
     <ion-router-outlet id="main-content"></ion-router-outlet>
   </ion-split-pane>
+  <div class="status-bar-strip" aria-hidden="true" [style.background]="statusBarColor"></div>
+  <div class="nav-bar-strip" aria-hidden="true"></div>
 </ion-app>

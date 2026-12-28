@@ -1,0 +1,73 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+.continue-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  text-align: center;
+  padding: 24px;
+  
+  .icon-wrapper {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    --background: var(--ion-color-primary-tint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+  
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+  
+  .description {
+    margin: 0 0 24px;
+    color: var(--ion-color-medium);
+    font-size: 1rem;
+    max-width: 300px;
+  }
+  
+  .progress-info {
+    background: var(--ion-color-light);
+    border-radius: 12px;
+    padding: 16px 24px;
+    margin-bottom: 24px;
+    min-width: 240px;
+    
+    .progress-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      
+      &:last-child {
+        margin-bottom: 0;
+      }
+      
+      span {
+        color: var(--ion-color-medium);
+      }
+      
+      strong {
+        color: var(--ion-color-dark);
+      }
+    }
+  }
+  
+  ion-button {
+    max-width: 280px;
+    --border-radius: 8px;
+    height: 48px;
+  }
+}

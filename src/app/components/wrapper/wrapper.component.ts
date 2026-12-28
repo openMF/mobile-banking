@@ -1,9 +1,19 @@
-import { Component, OnInit } from '@angular/core';
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
-  selector: 'app-wrapper',
-  templateUrl: './wrapper.component.html',
-  styleUrls: ['./wrapper.component.scss'],
+    selector: 'app-wrapper',
+    templateUrl: './wrapper.component.html',
+    styleUrls: ['./wrapper.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class WrapperComponent implements OnInit {
 
@@ -13,7 +23,7 @@ export class WrapperComponent implements OnInit {
 
   ngOnInit() {
       setTimeout(() => {
-        this.height = document.getElementById('main-container').offsetHeight+'px';
+        this.height = `${document.getElementById('main-container').offsetHeight}px`;
       }, 500);
   }
 

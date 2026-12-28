@@ -1,50 +1,99 @@
-import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { Storage } from '@ionic/storage';
-import { AuthenticationService } from '@services/user/authentication.service';
-import { NavController } from '@ionic/angular';
-import { UserService } from '@services/user/user.service';
-import { ModalController } from '@ionic/angular';
-import { HelpersService } from '@services/helpers/helpers.service';
-import { TotpService } from '@services/totp/totp.service';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
 
-const CryptoJS = require('crypto-js');
+import { Component, OnInit, OnDestroy, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
+import { SecureStoreService } from '@services/secure-store/secure-store.service';
+import { AuthenticationService } from '@services/user/authentication.service';
+import { NavController, IonInput } from '@ionic/angular/lazy';
+import { UserService } from '@services/user/user.service';
+import { ModalController } from '@ionic/angular/lazy';
+import { HelpersService } from '@services/helpers/helpers.service';
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH, USERNAME_MAX_LENGTH } from '@globals/constants/validation.constants';
+import { User } from '@globals/interfaces/user';
+
+import { CryptoService } from '@globals/utils/crypto.service';
+import { BRAND } from '@core/brand/brand';
 
 @Component({
-  selector: 'app-second-login',
-  templateUrl: './second-login.page.html',
-  styleUrls: ['./second-login.page.scss']
+    selector: 'app-second-login',
+    templateUrl: './second-login.page.html',
+    styleUrls: ['./second-login.page.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
-export class SecondLoginPage implements OnInit {
+export class SecondLoginPage implements OnInit, OnDestroy {
+  /** Active institution: names and logos (brands/<id>/brand.ts). */
+  public readonly brand = BRAND;
 
   public limitSelected = 4;
+
   public seletedNumbers: number[] = [];
+
   public show = false;
+
   public pin = '';
+
   public type: 'pin' | 'confirm-pin' | 'login' = 'pin';
+
   private errorNumberCount = 0;
+
   public incorrectPin = false;
+
   public lastClientLogin = '';
-  public softTokenBlocked = false;
-  public loginForm: FormGroup;
+
+  public loginForm: UntypedFormGroup;
+
   public icon = true;
+
   public inputType = 'password';
-  public attempts: number = 0;
-  
+
+  public attempts = 0;
+
+  /** Wrong passwords allowed before switching to username + password. */
+  private readonly maxAttempts = 3;
+
+  @ViewChild('passwordInput') passwordInput: IonInput;
+
+  /** Inline sign-in error ('credentials' | 'session' | 'unknown'), cleared when the user edits the field. */
+  public authError: 'credentials' | 'session' | 'unknown' | null = null;
+
+  public shake = false;
+
+  private formSub: Subscription;
+
+  get attemptsLeft(): number {
+    return Math.max(0, this.maxAttempts - this.attempts);
+  }
+
+  public isSubmitting = false;
+
+  /** Stored username (10-digit phone), shown masked: •••• 5678. */
+  private storedUsername = '';
+
+  // Expose constants to template
+  readonly PASSWORD_MAX_LENGTH = PASSWORD_MAX_LENGTH;
+
+  readonly USERNAME_MAX_LENGTH = USERNAME_MAX_LENGTH;
 
   constructor(
     private activatedRoute: ActivatedRoute,
     private navCtrl: NavController,
-    private storage: Storage,
+    private secureStore: SecureStoreService,
     private authenticationService: AuthenticationService,
     private userService: UserService,
     private helpersService: HelpersService,
     public modalCtrl: ModalController,
-    private totpService: TotpService,
-    public formBuilder: FormBuilder
-  ) { 
-  }
+    public formBuilder: UntypedFormBuilder,
+    private cdr: ChangeDetectorRef
+  ) { }
 
   ngOnInit() {
     const { type } = this.activatedRoute.snapshot.params;
@@ -55,7 +104,11 @@ export class SecondLoginPage implements OnInit {
       this.type = type;
     }
     this.pin = code || '';
-    this.storage.get('last-client').then( lastCient => this.lastClientLogin = lastCient );
+    this.secureStore.get<string>('last-client').then( lastCient => {
+      this.lastClientLogin = lastCient || '';
+      // Zoneless app: re-render once the stored name arrives.
+      this.cdr.markForCheck();
+    } );
 
     this.loginForm = this.formBuilder.group({
       username: ['', Validators.compose([
@@ -64,15 +117,31 @@ export class SecondLoginPage implements OnInit {
       ])],
       password: ['', Validators.compose([
         Validators.required,
-        Validators.minLength(8)
+        Validators.minLength(PASSWORD_MIN_LENGTH),
+        Validators.maxLength(PASSWORD_MAX_LENGTH)
       ])]
     });
+    this.formSub?.unsubscribe();
+    this.formSub = this.loginForm.valueChanges.subscribe(() => this.clearAuthError());
 
-    this.storage.get('username').then( username => {
+    this.secureStore.get<string>('username').then( username => {
       this.loginForm.get('username').setValue(username);
+      this.storedUsername = username || '';
+      this.cdr.markForCheck();
     } );
 
-    this.checkSoftTokenBlocked();
+  }
+
+  /** "MARIA ELENA EJEMPLO" → "Maria Elena" (first two words), for the greeting. */
+  get displayName(): string {
+    const words = (this.lastClientLogin || '').trim().toLowerCase().split(/\s+/).filter(Boolean).slice(0, 2);
+    return words.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  }
+
+  /** "5512345678" → "•••• 5678". */
+  get maskedUsername(): string {
+    const u = (this.storedUsername || '').toString();
+    return u.length >= 4 ? `•••• ${u.slice(-4)}` : '';
   }
 
   get lenSelectedNumbers(): number {
@@ -118,7 +187,7 @@ export class SecondLoginPage implements OnInit {
       return;
     }
     this.seletedNumbers.push(number);
-    console.log(this.seletedNumbers);
+    // PIN entry logged for debugging - disabled to prevent sensitive data exposure
   }
 
   public delete(): void {
@@ -127,7 +196,7 @@ export class SecondLoginPage implements OnInit {
       return;
     }
     this.seletedNumbers.pop();
-    console.log(this.seletedNumbers);
+    // PIN deletion logged for debugging - disabled to prevent sensitive data exposure
   }
 
   viewPassword() {
@@ -156,38 +225,35 @@ export class SecondLoginPage implements OnInit {
     }
   }
 
-  public headerTitle() {
+  get headerTitle(): string {
     if (this.type === 'login') { return ''; }
     if (this.type === 'pin') { return 'Set PIN'; }
     if (this.type === 'confirm-pin' && this.limitSelected === this.lenSelectedNumbers && this.buttonDisabled) {
       this.incorrectPin = true;
     }
     if (this.type === 'confirm-pin') { return 'Confirm PIN'; }
+    return '';
   }
 
-  public showBackButton() {
-    return this.type === 'pin' || this.type === 'confirm-pin' ? true : false;
+  get showBackButton(): boolean {
+    return this.type === 'pin' || this.type === 'confirm-pin';
   }
 
-  public showRegisterButton() {
-    return this.type === 'pin' || this.type === 'confirm-pin' ? false : true;
-  }
-
-  public showSignInButton() {
+  get showSignInButton(): boolean {
     return this.type === 'pin' || this.type === 'confirm-pin' ? false : true;
   }
 
   private async encryptPIN() {
     const PIN = this.seletedNumbers.join('');
-    const user = { 
-      username: this.userService.username, 
+    const user = {
+      username: this.userService.username,
       password: this.userService.password,
       curp: this.userService.curp,
-      email: this.userService.email 
+      email: this.userService.email
     };
     const userString = JSON.stringify(user);
-    const ciphertext = CryptoJS.AES.encrypt(userString, PIN).toString();
-    this.storage.set('user-hash', ciphertext);
+    const ciphertext = await CryptoService.aesEncrypt(userString, PIN);
+    await this.secureStore.set('user-hash', ciphertext);
   }
 
   public goLogin() {
@@ -197,86 +263,94 @@ export class SecondLoginPage implements OnInit {
   private async decryptUser() {
     const PIN = this.seletedNumbers.join('');
     this.incorrectPin = false;
-    this.storage.get('user-hash')
-      .then(encryptedUser => {
-        const bytes = CryptoJS.AES.decrypt(encryptedUser, PIN);
-        const usuario = JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
-        this.authenticationService.login({username: usuario.username, password: usuario.password}, false);
+    this.secureStore.get<string>('user-hash')
+      .then(async encryptedUser => {
+        const text = await CryptoService.aesDecrypt(encryptedUser, PIN);
+        const usuario = JSON.parse(text);
+        const credentials: User = { username: usuario.username, password: usuario.password };
+        this.authenticationService.login(credentials, false);
       })
       .catch(err => {
-        console.log(err);
-        // alert("El PIN ingresado es incorrecto");
+        // Error details are intentionally not logged to prevent information leakage.
         this.incorrectPin = true;
         this.seletedNumbers = [];
         this.errorNumberCount++;
         // si el usuario pone mal el pin 3 veces, lo mandamos al login y borramos el hash guardado
         if (this.errorNumberCount === 3) {
-          this.storage.remove('user-hash');
+          this.secureStore.remove('user-hash');
           this.navCtrl.navigateRoot(['/login']);
         }
       });
   }
 
   signIn() {
-    const form = { ...this.loginForm.value };
-    form.password = CryptoJS.SHA256(form.password).toString(CryptoJS.enc.Hex);
-    this.authenticationService.login(form, true).catch( async err => {
-      if (err.error && err.error.userMessageGlobalisationCode === 'error.msg.not.authenticated') {
+    if (this.loginForm.invalid || this.isSubmitting) {
+      return;
+    }
+    // login() expects ONE User object ({ username, password }). Passing two strings made
+    // user.username/user.password undefined, so the request body was sent as "{}".
+    const credentials: User = {
+      username: this.loginForm.get('username').value,
+      password: this.loginForm.get('password').value
+    };
+    this.isSubmitting = true;
+    this.cdr.markForCheck();
+    // Don't hash password - send as-is to the new API
+    this.clearAuthError();
+    this.authenticationService.login(credentials, false, { inlineErrors: true }).catch( async err => {
+      const kind = err?.authErrorKind;
+      if (kind === 'credentials') {
         this.attempts++;
-        if (this.attempts >= 3) {
-          this.goLogin();
+        if (this.attempts >= this.maxAttempts) {
+          // Same rule as before: after 3 wrong passwords, sign in with username + password.
           this.attempts = 0;
+          this.goLogin();
+          return;
         }
       }
+      if (kind === 'locked') {
+        this.helpersService.blockYourAccountMessage(credentials.username);
+      } else if (kind === 'credentials' || kind === 'session' || kind === 'unknown') {
+        this.showAuthError(kind);
+      }
+    }).finally(() => {
+      this.isSubmitting = false;
+      this.cdr.markForCheck();
     });
   }
 
-  async checkSoftTokenBlocked(event?: any) {
-
-    if (this.type !== 'login') return;
-    const username = await this.storage.get('username');
-    if (!username) return;
-
-    this.totpService.verify({code: '000000', username}).toPromise()
-      .then( resp => this.softTokenBlocked = resp === 'LOCKED')
-      .catch( () => this.softTokenBlocked = false )
-      .finally( () => event ? event.target.complete() : null );
+  ngOnDestroy() {
+    this.formSub?.unsubscribe();
   }
 
-  openUnlock() {
-    this.helpersService.unlockDinamicKeyMessage([
-      (params) => this.codeMail(params),
-    ]);
+  /** Inline error: shake the field, clear and focus it so the user can retype right away. */
+  private showAuthError(kind: 'credentials' | 'session' | 'unknown') {
+    this.authError = kind;
+    if (kind === 'credentials') {
+      const password = this.loginForm.get('password');
+      password.setValue('', { emitEvent: false });
+      // Fresh field: the alert explains what happened, so no "required" message under it.
+      password.markAsPristine();
+      password.markAsUntouched();
+      this.shake = false;
+      this.cdr.markForCheck();
+      requestAnimationFrame(() => {
+        this.shake = true;
+        this.cdr.markForCheck();
+        setTimeout(() => { this.shake = false; this.cdr.markForCheck(); }, 520);
+      });
+      setTimeout(() => this.passwordInput?.setFocus(), 80);
+    }
+    this.cdr.markForCheck();
   }
 
-  codeMail(params) {
-    this.helpersService.codeMailMessage([
-      () => {
-        this.unblockSuccessToken();
-        this.checkSoftTokenBlocked();
-      },
-      params
-    ]);
+  public clearAuthError() {
+    if (this.authError) {
+      this.authError = null;
+      this.cdr.markForCheck();
+    }
   }
 
-  unblockSuccessToken() {
-    this.helpersService.unblockSuccessTokenMessage([
-      () => {},
-    ]);
-  }
-
-  toOnlyRegex(key: string, regex: string, uppercase: boolean = true) {
-    const inputName = this.loginForm.get(key);
-    // tslint:disable-next-line: max-line-length
-    inputName.valueChanges.subscribe(value => inputName.setValue((uppercase ? value.toUpperCase() : value).replace(new RegExp(regex, 'g'), ''), { emitEvent: false }));
-  }
-
-  // async openUnlock() {
-    // const modal = await this.modalCtrl.create({
-        // component: UnlockDinamicKeyPage,
-        // cssClass: 'modal'
-      // });
-    // return await modal.present();
-  // }
+  // toOnlyRegex removed - no longer needed for password fields
 
 }

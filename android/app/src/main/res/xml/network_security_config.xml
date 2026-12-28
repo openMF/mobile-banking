@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<!--
+  Network Security Configuration
+
+  - No cleartext (HTTP) traffic anywhere.
+  - Release builds trust ONLY the system CA store: a CA a user (or malware) installs on the
+    device cannot be used to intercept the app's traffic.
+  - Debug builds also trust user-installed CAs, so testers can inspect traffic with
+    mitmproxy/Charles. <debug-overrides> is ignored in release builds.
+
+  Certificate pinning is intentionally NOT active yet: wrong or expired pins lock every user
+  out until an app update. Follow docs/certificate-pinning.md to compute the real
+  pins with scripts/security/compute-spki-pins.sh and enable the <domain-config> below.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!--
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">gateway.example.org</domain>
+        <pin-set expiration="YYYY-MM-DD">
+            <pin digest="SHA-256">PRIMARY_SPKI_PIN_BASE64=</pin>
+            <pin digest="SHA-256">BACKUP_SPKI_PIN_BASE64=</pin>
+        </pin-set>
+    </domain-config>
+    -->
+
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

@@ -1,0 +1,139 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Inline sign-in error — soft, clear, never alarming.
+@use 'brand' as brand;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+:host {
+  display: block;
+}
+
+.auth-alert {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 12px 14px 14px;
+  border: 1px solid rgba(brand.$danger-bright, 0.28);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(brand.$danger-bright, 0.09), rgba(brand.$danger-bright, 0.03));
+  box-shadow: 0 12px 26px -22px rgba(brand.$danger-shadow, 0.6);
+  animation: alert-in 420ms $ease-out both;
+
+  &--session {
+    border-color: rgba(brand.$accent, 0.45);
+    background: linear-gradient(135deg, rgba(brand.$accent-soft, 0.38), rgba(brand.$accent-soft, 0.12));
+    box-shadow: 0 12px 26px -22px rgba(brand.$accent-shadow, 0.6);
+
+    .auth-alert__icon {
+      background: linear-gradient(135deg, brand.$accent-pale, brand.$accent-light);
+      color: brand.$primary-ink;
+    }
+
+    .auth-alert__title {
+      color: brand.$primary-ink;
+    }
+  }
+}
+
+@keyframes alert-in {
+  from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+
+.auth-alert__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, brand.$danger-light, brand.$danger);
+  color: #ffffff;
+  box-shadow: 0 6px 14px -8px rgba(brand.$danger-shadow, 0.8);
+
+  ion-icon {
+    font-size: 20px;
+  }
+}
+
+.auth-alert__text {
+  flex: 1 1 auto;
+  min-width: 0;
+
+  p {
+    margin: 0;
+  }
+}
+
+.auth-alert__title {
+  color: brand.$danger-darker;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.auth-alert__msg {
+  margin-top: 3px !important;
+  color: brand.$text-secondary;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.auth-alert__meta {
+  margin-top: 8px !important;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.7);
+  color: brand.$text-secondary;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+
+  &.is-last {
+    color: brand.$danger-darker;
+  }
+}
+
+.auth-alert__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  margin: -4px -2px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: brand.$text-muted;
+  cursor: pointer;
+  transition: background-color 200ms ease;
+
+  ion-icon {
+    font-size: 18px;
+  }
+
+  &:active {
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  &:focus-visible {
+    outline: 2px solid brand.$primary;
+    outline-offset: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-alert {
+    animation: none;
+  }
+}

@@ -1,138 +1,445 @@
-b {
-    color: #16312c;
-    font-size: 40px;
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Transfer receipt — celebratory but calm; the #pageShare area doubles as the shared image.
+// Hero, palette, glass button and card follow Inicio (dashboard.page.scss) and Transferir (transfers.page.scss).
+@use 'brand' as brand;
+$ink: brand.$ink;
+$green-900: brand.$primary-deep;
+$green-800: brand.$primary-darker;
+$green-700: brand.$primary-dark;
+$green: brand.$primary;
+$green-ink: brand.$primary-ink;
+$gold: brand.$accent;
+$gold-light: brand.$accent-light;
+$gold-soft: brand.$accent-soft;
+$tint: brand.$tint;
+$muted: brand.$text-muted;
+$hairline: brand.$hairline;
+$ok: brand.$success;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+.done {
+  --background: #ffffff;
 }
 
-.container-big {
-    width: 80%;
-    margin: 0px auto;
+.done__close {
+  // Sits where Inicio's menu button sits: left of the hero bar (bar 52px tall, button 44px).
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  left: 24px;
+  z-index: 5;
 }
 
-h1 {
-    margin-top: 5px;
-    margin-bottom: 0px;
-}
-.item-native{
-    --padding-left: unset;
-}
+.glass-button {
+  // No `position` here: .done__close keeps it absolute (it is also the ripple's containing block).
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+  cursor: pointer;
+  --ripple-color: #{$gold-soft};
+  transition: transform 200ms $ease-out, background-color 200ms ease;
 
-app-money-format {
-    font-weight: bold;
-}
-
-h4 {
-    font-size: small;
-    border-bottom: solid 1px #DEDEDE;
-    padding-bottom: 0.6rem;
-    margin-top: 1.4rem;
-}
-
-ion-list span {
-    float: right;
-}
-
-ion-buttons.ios {
-    margin-top: 1.2rem;
+  ion-icon { font-size: 24px; }
+  &:active { transform: scale(0.94); }
+  &:focus-visible { outline: 2px solid $gold-soft; outline-offset: 2px; }
 }
 
+.receipt {
+  background: #ffffff;
+}
 
+// ---------- Hero ----------
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 24px 60px;
+  border-radius: 0 0 32px 32px;
+  background: linear-gradient(160deg, $green-700 0%, $green-800 45%, $green-900 82%, brand.$hero-end 100%);
+  color: #ffffff;
+  text-align: center;
+}
 
+.hero__ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
 
+.hero__pattern {
+  position: absolute;
+  inset: 0;
+  @include brand.texture($solid: 40%, $fade: 100%);
+}
 
+.glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(46px);
+  will-change: transform;
+}
 
+.glow--gold {
+  top: -40%;
+  right: -20%;
+  width: 72%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow, 0.42) 0%, rgba(brand.$hero-glow, 0) 70%);
+  animation: drift-a 16s ease-in-out infinite alternate;
+}
 
+.glow--green {
+  bottom: -55%;
+  left: -25%;
+  width: 90%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(brand.$hero-glow-alt, 0.38) 0%, rgba(brand.$hero-glow-alt, 0) 70%);
+  animation: drift-b 20s ease-in-out infinite alternate;
+}
 
+@keyframes drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(-12%, 12%, 0) scale(1.15); }
+}
 
+@keyframes drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to   { transform: translate3d(14%, -10%, 0) scale(0.95); }
+}
 
+// Same bar as Inicio: the close button takes the left slot, the logo the right one.
+.hero__bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 52px;
+  margin-bottom: 14px;
+}
 
+.hero__logo {
+  display: block;
+  width: 46%;
+  max-width: 170px;
+  height: auto;
+  opacity: 0.95;
+}
 
+.hero__check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, brand.$success-bright 0%, $ok 55%, brand.$success-dark 100%);
+  box-shadow: 0 16px 32px -14px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  animation: pop 560ms $ease-out both;
 
+  svg {
+    width: 40px;
+    height: 40px;
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 4.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 36;
+    stroke-dashoffset: 36;
+    animation: draw 460ms $ease-out 300ms forwards;
+  }
+}
 
+.hero__ring {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid rgba(brand.$success-pale, 0.5);
+  animation: ring 1.4s ease-out 300ms both;
+}
 
-.header {
-    height: 130px;
-    background: url("assets/fondo.svg") no-repeat center / cover;
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
 
-    ion-title,
-    ion-menu-button {
-        --color: white !important;
-        --ion-color-base: white !important;
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes ring {
+  from { opacity: 1; transform: scale(0.85); }
+  to { opacity: 0; transform: scale(1.35); }
+}
+
+.hero__title {
+  margin: 16px 0 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.hero__amount {
+  margin: 2px 0 0;
+  font-size: 2.625rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(100deg, #ffffff 0%, #ffffff 60%, $gold-soft 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rise 520ms $ease-out 200ms both;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+.hero__date {
+  margin: 4px 0 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero__fee {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 5px 12px 5px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  ion-icon { font-size: 14px; color: $gold-soft; }
+}
+
+// ---------- Receipt card ----------
+.sheet {
+  position: relative;
+  z-index: 2;
+  margin: -36px 24px 0;
+  padding: 6px 18px 16px;
+  border: 1px solid $hairline;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #ffffff 0%, brand.$surface-alt 100%);
+  box-shadow:
+    0 2px 4px rgba(brand.$ink, 0.08),
+    0 24px 44px -24px rgba(brand.$ink, 0.6);
+}
+
+.rows {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 12px 0;
+  animation: rise 420ms $ease-out both;
+  animation-delay: calc(var(--i) * 60ms + 350ms);
+
+  & + & { border-top: 1px solid $hairline; }
+
+  dt {
+    flex: 0 0 auto;
+    color: $muted;
+    font-size: 0.8125rem;
+  }
+
+  dd {
+    margin: 0;
+    color: $green-ink;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .cap { text-transform: capitalize; }
+
+  // Tracking key: its own full-width line, never broken inside the code.
+  &--key {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+
+    dd {
+      width: 100%;
+      color: $gold;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-align: left;
+      white-space: nowrap;
+      overflow-x: auto;
     }
-    ion-toolbar {
-        --background: cubic-bezier(0.01, 0, 1, 1)-gradient(180deg, rgba(5, 26, 23, 1) 0%, rgb(26, 68, 59) 100%);
-    }
-    ion-back-button {
-        display: block;
-        --ion-color-base: white !important;
-        margin: 0 10px 0 0;
-    }
-    ion-toolbar:last-of-type {
-        border: none;
-        z-index: 110;
-    }
-    ion-icon {
-        margin: 0;
-        font-size: 22px;
-    }
-    .ion-img {
-        padding: 15% 42% 0;
-        position: absolute;
-    }
-    .button-native::after {
-        background: none;
-    }
+  }
 }
-@media (min-width: 767px) {
-    ion-header {
-        height: 108px;
-        background: url("assets/fondo.svg") no-repeat center / cover;
-    }
+
+.spei {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: $tint;
+  color: $muted;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+
+  ion-icon { flex: 0 0 auto; margin-top: 1px; color: $green; font-size: 18px; }
+  p { margin: 0; }
 }
-@media (max-width: 767px) {
-    .svg-correction {
-        background-position-y: bottom;
-    }
+
+.spei__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $green;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
-// @media (max-width: 656px) {
-//     .ion-img {
-//         width: 30%;
-//     margin: auto;
-//     position: relative !important;
-//     padding: 72px 0 0;
-//     }
-// }
-@media (max-width: 656px) {
-    .ion-img {
-        padding: 15% 41% 0 !important;
-    }
+
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  color: brand.$text-subtle;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+
+  img { height: 28px; width: auto; }
 }
-@media (max-width: 600px) {
-    .ion-img {
-        padding: 16% 41% 0 !important;
-    }
+
+// ---------- Actions ----------
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 20px 24px calc(28px + env(safe-area-inset-bottom, 0px));
+
+  button {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 52px;
+    border-radius: 18px;
+    font-family: inherit;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 200ms $ease-out;
+
+    ion-icon { font-size: 19px; }
+    &:active:not(:disabled) { transform: scale(0.98); }
+  }
 }
-@media (max-width: 540px) {
-    .ion-img {
-        padding: 19% 40% 0 !important;
-    }
+
+.actions__share {
+  border: 1px solid $hairline;
+  background: linear-gradient(160deg, #ffffff 0%, brand.$surface-alt 100%);
+  color: $green-ink;
+  box-shadow: 0 1px 2px rgba(brand.$primary-ink, 0.04), 0 10px 24px -20px rgba(brand.$primary-ink, 0.5);
+  --ripple-color: #{$green};
+
+  ion-icon { color: $green; }
+
+  &:disabled { opacity: 0.7; }
+  &:focus-visible { outline: 2px solid $green; outline-offset: 2px; }
 }
-@media (max-width: 500px) {
-    .ion-img {
-        padding: 18% 38% 0 !important;
-    }
+
+.actions__done {
+  border: 0;
+  background: linear-gradient(135deg, brand.$primary-light 0%, $green 55%, $green-800 100%);
+  color: #ffffff;
+  box-shadow: 0 12px 24px -14px rgba(brand.$primary-darker, 0.9);
+  --ripple-color: #{$gold-soft};
+
+  &:focus-visible { outline: 2px solid $gold; outline-offset: 3px; }
 }
-@media (max-width: 450px) {
-    .ion-img {
-        padding: 22% 37% 0 !important;
-    }
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2.5px solid rgba(brand.$primary, 0.25);
+  border-top-color: $green;
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
 }
-@media (max-width: 400px) {
-    .ion-img {
-        padding: 24% 36% 0 !important;
-    }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (hover: hover) and (pointer: fine) {
+  .actions__share:hover:not(:disabled) { border-color: brand.$line-soft; }
+  .glass-button:hover { background: rgba(255, 255, 255, 0.16); }
 }
-@media (max-width: 340px) {
-    .ion-img {
-        padding: 27% 34% 0 !important;
-    }
+
+// ---------- Larger screens (same column as Inicio) ----------
+@media (min-width: 768px) {
+  .hero {
+    padding-left: max(24px, calc((100% - 640px) / 2));
+    padding-right: max(24px, calc((100% - 640px) / 2));
+  }
+
+  .sheet,
+  .actions {
+    max-width: 640px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .done__close { left: max(24px, calc((100% - 640px) / 2)); }
+}
+
+@media (max-width: 350px) {
+  .hero { padding-left: 16px; padding-right: 16px; }
+  .done__close { left: 16px; }
+  .sheet { margin-left: 16px; margin-right: 16px; }
+  .actions { padding-left: 16px; padding-right: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow, .hero__check, .hero__amount, .row, .hero__ring { animation: none; }
+  .hero__check svg { animation: none; stroke-dashoffset: 0; }
+  .glass-button, .actions button { transition: none; }
 }

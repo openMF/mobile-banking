@@ -1,0 +1,355 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// "Sin conexión" dialog — brand green, soft gold, calm motion.
+@use 'brand' as brand;
+$ink: brand.$ink;
+$green-900: brand.$primary-deep;
+$green-800: brand.$primary-darker;
+$green: brand.$primary;
+$green-ink: brand.$primary-ink;
+$gold: brand.$accent-light;
+$gold-soft: brand.$accent-soft;
+$muted: brand.$text-muted-strong;
+$tint: brand.$tint;
+$ok: brand.$success;
+$warn: brand.$danger;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+:host {
+  display: block;
+}
+
+.ni {
+  position: relative;
+  padding: 30px 24px calc(22px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(brand.$accent-soft, 0.35) 0%, rgba(brand.$accent-soft, 0) 60%),
+    #ffffff;
+  text-align: center;
+  animation: card-in 480ms $ease-out both;
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+
+// ---------- Illustration ----------
+.ni__art {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 18px;
+}
+
+.ni__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(brand.$primary, 0.22);
+  animation: ring 2.8s ease-out infinite;
+
+  &--2 {
+    animation-delay: 1.4s;
+  }
+}
+
+@keyframes ring {
+  0%   { transform: scale(0.72); opacity: 0.9; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+
+.ni__badge {
+  position: absolute;
+  inset: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, brand.$primary-light 0%, $green 50%, $green-900 100%);
+  box-shadow: 0 14px 28px -14px rgba(brand.$ink, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: background 420ms ease, transform 420ms $ease-out;
+
+  &.is-shaking {
+    animation: shake 460ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+}
+
+@keyframes shake {
+  20%, 60% { transform: translate3d(-5px, 0, 0); }
+  40%, 80% { transform: translate3d(5px, 0, 0); }
+}
+
+.ni__icon {
+  width: 46px;
+  height: 46px;
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  circle {
+    fill: #ffffff;
+    stroke: none;
+  }
+
+  .arc { opacity: 0.6; }
+  .arc--2 { opacity: 0.8; }
+  .arc--1 { opacity: 1; }
+
+  .slash {
+    stroke: $gold-soft;
+    stroke-width: 3.8;
+    stroke-dasharray: 44;
+    stroke-dashoffset: 44;
+    animation: draw 520ms $ease-out 260ms forwards;
+  }
+
+  &--ok path {
+    stroke-width: 4.2;
+    stroke-dasharray: 36;
+    stroke-dashoffset: 36;
+    animation: draw 460ms $ease-out 80ms forwards;
+  }
+}
+
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+
+.is-restored {
+  .ni__badge {
+    background: linear-gradient(145deg, brand.$success-bright 0%, $ok 55%, brand.$success-dark 100%);
+    transform: scale(1.04);
+  }
+
+  .ni__ring {
+    border-color: rgba(brand.$success, 0.3);
+  }
+}
+
+// ---------- Copy ----------
+.ni__title {
+  margin: 0;
+  color: $green-ink;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.ni__text {
+  margin: 8px auto 0;
+  max-width: 30ch;
+  color: $muted;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+// ---------- Status chip ----------
+.ni__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 7px 14px;
+  border: 1px solid rgba(brand.$accent-light, 0.55);
+  border-radius: 999px;
+  background: rgba(brand.$accent-soft, 0.22);
+  color: brand.$accent-text-darker;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: background-color 240ms ease, border-color 240ms ease, color 240ms ease;
+
+  &.is-warn {
+    border-color: rgba(brand.$danger, 0.35);
+    background: rgba(brand.$danger-bright, 0.08);
+    color: $warn;
+
+    .ni__dot {
+      background: $warn;
+      animation: none;
+    }
+  }
+}
+
+.ni__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: brand.$accent-strong;
+  animation: blink 1.4s ease-in-out infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0.35; }
+}
+
+.ni__ellipsis i {
+  font-style: normal;
+  animation: blink 1.2s infinite;
+
+  &:nth-child(2) { animation-delay: 0.2s; }
+  &:nth-child(3) { animation-delay: 0.4s; }
+}
+
+// ---------- Tips ----------
+.ni__tips {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: brand.$surface-alt;
+    color: $green-ink;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    animation: tip-in 420ms $ease-out both;
+
+    &:nth-child(1) { animation-delay: 160ms; }
+    &:nth-child(2) { animation-delay: 240ms; }
+  }
+}
+
+@keyframes tip-in {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+.ni__tip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: $tint;
+  color: $green;
+
+  ion-icon {
+    font-size: 18px;
+  }
+}
+
+// ---------- Actions ----------
+.ni__actions {
+  display: grid;
+  gap: 6px;
+  margin-top: 20px;
+}
+
+.ni__primary {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 52px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, brand.$primary-light 0%, $green 45%, $green-800 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 24px -14px rgba(brand.$primary-darker, 0.9);
+  transition: transform 200ms $ease-out, opacity 200ms ease;
+  --ripple-color: #{$gold-soft};
+
+  ion-icon {
+    font-size: 19px;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  &:disabled {
+    opacity: 0.85;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $gold;
+    outline-offset: 3px;
+  }
+}
+
+.ni__spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.ni__secondary {
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: $green;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $green;
+    outline-offset: 2px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ni__primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  .ni__secondary:hover {
+    background: rgba(brand.$primary, 0.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ni,
+  .ni__ring,
+  .ni__badge.is-shaking,
+  .ni__tips li,
+  .ni__dot,
+  .ni__ellipsis i {
+    animation: none;
+  }
+
+  .ni__ring {
+    display: none;
+  }
+
+  .ni__icon .slash,
+  .ni__icon--ok path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

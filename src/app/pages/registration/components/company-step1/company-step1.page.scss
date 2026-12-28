@@ -1,0 +1,62 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Company type: same outline as the text fields of the sheet (../tab1/tab1.page.scss).
+@use 'brand' as brand;
+
+ion-select {
+  --highlight-color-focused: #{brand.$primary};
+  --highlight-color-valid: #{brand.$primary};
+  --border-color: #{brand.$outline};
+  --border-radius: 14px;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  min-height: 56px;
+  color: brand.$primary-ink;
+  font-size: 1rem !important; // global.scss sets 13px, which misplaces the floating label
+
+  ion-icon[slot='start'] {
+    margin-right: 10px;
+    color: brand.$text-muted;
+    font-size: 20px;
+  }
+}
+
+.types-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  margin-bottom: 14px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--ion-color-danger);
+  border-radius: 14px;
+  color: brand.$ink;
+  font-size: 0.875rem;
+  line-height: 1.35;
+
+  ion-icon {
+    flex: none;
+    color: var(--ion-color-danger);
+    font-size: 20px;
+  }
+
+  span {
+    flex: 1;
+  }
+
+  button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 10px;
+    background: none;
+    color: brand.$primary;
+    font: inherit;
+    font-weight: 700;
+  }
+}

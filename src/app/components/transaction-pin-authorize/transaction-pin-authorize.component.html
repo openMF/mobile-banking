@@ -1,0 +1,46 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<ion-content class="authorize" [fullscreen]="true">
+  <div class="authorize__page">
+    <div class="authorize__ambient" aria-hidden="true">
+      <span class="authorize__pattern"></span>
+      <span class="glow glow--gold"></span>
+      <span class="glow glow--green"></span>
+    </div>
+
+    <main class="card" role="dialog" aria-labelledby="pin-title" aria-describedby="pin-text">
+      <span class="card__badge" aria-hidden="true"><ion-icon name="keypad"></ion-icon></span>
+      <h1 id="pin-title" class="card__title">{{ 'Authorize with your transaction PIN' | translate }}</h1>
+      <p id="pin-text" class="card__text">{{ 'Enter your 6-digit transaction PIN to confirm this operation.' | translate }}</p>
+      <p *ngIf="summary" class="card__summary">{{ summary }}</p>
+
+      <app-pin-pad
+        secondaryLabel="Forgot your PIN?"
+        [length]="6"
+        [error]="error"
+        [disabled]="verifying"
+        (completed)="onCompleted($event)"
+        (lengthChange)="onPadChange()"
+        (secondary)="onForgot()">
+      </app-pin-pad>
+
+      <p class="card__status" aria-live="polite">
+        <ion-spinner *ngIf="verifying" name="crescent" aria-hidden="true"></ion-spinner>
+        <span *ngIf="verifying">{{ 'Verifying...' | translate }}</span>
+      </p>
+
+      <button type="button" class="card__cancel ion-activatable" [disabled]="verifying" (click)="onCancel()">
+        {{ 'Cancel' | translate }}
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+    </main>
+
+    <p class="authorize__trust"><ion-icon name="lock-closed" aria-hidden="true"></ion-icon>{{ 'We will never ask for your PIN by phone, email or message.' | translate }}</p>
+  </div>
+</ion-content>

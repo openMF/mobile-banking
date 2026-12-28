@@ -1,0 +1,142 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<ion-content class="tpin" [fullscreen]="true">
+  <div class="tpin__page">
+
+    <section class="hero" aria-labelledby="contact-title">
+      <div class="hero__ambient" aria-hidden="true">
+        <span class="hero__pattern"></span>
+        <span class="glow glow--gold"></span>
+        <span class="glow glow--green"></span>
+      </div>
+      <div class="hero__content">
+        <div class="hero__top">
+          <ion-buttons class="hero__back">
+            <ion-back-button defaultHref="/help" text="" icon="arrow-back" [attr.aria-label]="'Back' | translate"></ion-back-button>
+          </ion-buttons>
+          <img class="hero__logo" [src]="brand.logos.onDark" [alt]="brand.name" />
+        </div>
+        <span class="hero__badge">
+          <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
+          {{ 'Help' | translate }}
+        </span>
+        <h1 id="contact-title" class="hero__title">{{ 'Write to us' | translate }}</h1>
+        <p class="hero__lead">{{ 'Choose the area, tell us what you need and keep your folio to follow it up.' | translate }}</p>
+      </div>
+    </section>
+
+    <main class="sheet">
+
+      <div *ngIf="step === 'loading'" class="state" aria-live="polite">
+        <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+        <span>{{ 'Loading...' | translate }}</span>
+      </div>
+
+      <app-state-message *ngIf="step === 'error'"
+                         tone="error"
+                         title="We could not open this section"
+                         message="Your session is still active. Check your connection and try again in a moment."
+                         primaryLabel="Try again"
+                         (primary)="load()"></app-state-message>
+
+      <app-state-message *ngIf="step === 'unavailable'"
+                         tone="info"
+                         title="We do not receive messages from the app yet"
+                         message="You can call us or visit a branch."
+                         secondaryLabel="Go to Help"
+                         (secondary)="openHelp()"></app-state-message>
+
+      <!-- 1. Area -->
+      <section *ngIf="step === 'topic'" aria-labelledby="topic-title">
+        <h2 id="topic-title" class="contact__title">{{ 'What do you need?' | translate }}</h2>
+        <ul class="topics">
+          <li *ngFor="let t of options.topics; trackBy: trackByKey">
+            <button type="button" class="topic ion-activatable" (click)="choose(t)">
+              <span class="topic__icon" aria-hidden="true"><ion-icon [name]="t.icon"></ion-icon></span>
+              <span class="topic__text">
+                <span class="topic__name">{{ t.name | translate }}</span>
+                <span class="topic__hint">{{ t.hint | translate }}</span>
+              </span>
+              <ion-icon class="topic__chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+              <ion-ripple-effect></ion-ripple-effect>
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 2. Message -->
+      <form *ngIf="step === 'write' && topic" class="flow__form contact__form" novalidate (ngSubmit)="send()">
+        <div class="chosen">
+          <span class="topic__icon" aria-hidden="true"><ion-icon [name]="topic.icon"></ion-icon></span>
+          <span class="chosen__text">
+            <span class="chosen__label">{{ 'Your message is for' | translate }}</span>
+            <span class="chosen__name">{{ topic.name | translate }}</span>
+          </span>
+          <button *ngIf="options.topics.length > 1" type="button" class="chosen__change ion-activatable" [disabled]="sending" (click)="changeTopic()">
+            {{ 'Change' | translate }}<ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </div>
+
+        <ion-input mode="md" fill="outline" labelPlacement="floating" name="subject" enterkeyhint="next" autocapitalize="sentences"
+                   [label]="'Subject' | translate" [maxlength]="limits.subjectMax" [disabled]="sending" [(ngModel)]="subject"></ion-input>
+
+        <ion-textarea mode="md" fill="outline" labelPlacement="floating" name="message" autocapitalize="sentences"
+                      [label]="'Message' | translate" [rows]="6" [autoGrow]="true" [counter]="true" [maxlength]="limits.messageMax"
+                      [disabled]="sending" [(ngModel)]="message"></ion-textarea>
+
+        <ul class="tips contact__notes">
+          <li>
+            <ion-icon name="return-up-back-outline" aria-hidden="true"></ion-icon>
+            <span *ngIf="options.replyTo">{{ 'We will answer you at' | translate }} <strong>{{ options.replyTo }}</strong></span>
+            <span *ngIf="!options.replyTo">{{ 'You have no e-mail on file, so we will contact you by phone.' | translate }}</span>
+          </li>
+          <li>
+            <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+            {{ 'Never write your password, your PIN or your dynamic key.' | translate }}
+          </li>
+        </ul>
+
+        <p class="flow__error" role="alert">{{ (error || '') && (error | translate) }}</p>
+
+        <button type="submit" class="btn btn--primary ion-activatable" [disabled]="!canSend" [attr.aria-busy]="sending">
+          <ion-spinner *ngIf="sending" class="btn__spinner" name="crescent" aria-hidden="true"></ion-spinner>
+          {{ (sending ? 'Sending…' : 'Send') | translate }}<ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </form>
+
+      <!-- 3. Folio -->
+      <section *ngIf="step === 'done' && topic" class="flow" aria-labelledby="done-title" role="status">
+        <span class="done__icon" aria-hidden="true"><ion-icon name="checkmark"></ion-icon></span>
+        <h2 id="done-title" class="flow__title">{{ 'We received your message' | translate }}</h2>
+        <p class="flow__hint">{{ topic.name | translate }}</p>
+
+        <div class="folio">
+          <span class="folio__label">{{ 'Tracking folio' | translate }}</span>
+          <span class="folio__value">{{ folio }}</span>
+          <button type="button" class="folio__copy ion-activatable" (click)="copyFolio()">
+            <ion-icon [name]="copied ? 'checkmark-outline' : 'copy-outline'" aria-hidden="true"></ion-icon>
+            {{ (copied ? 'Copied' : 'Copy folio') | translate }}<ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </div>
+
+        <p class="done__text">
+          <ng-container *ngIf="options.replyTo">{{ 'We will answer you at' | translate }} <strong>{{ options.replyTo }}</strong>.</ng-container>
+          {{ 'You can see this folio again in Activity.' | translate }}
+        </p>
+
+        <button type="button" class="btn btn--primary ion-activatable" (click)="openActivity()">
+          {{ 'See in Activity' | translate }}<ion-ripple-effect></ion-ripple-effect>
+        </button>
+        <button type="button" class="btn btn--ghost ion-activatable" (click)="openHelp()">
+          {{ 'Go to Help' | translate }}<ion-ripple-effect></ion-ripple-effect>
+        </button>
+      </section>
+    </main>
+  </div>
+</ion-content>

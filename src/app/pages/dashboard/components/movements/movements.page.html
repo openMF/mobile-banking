@@ -1,83 +1,139 @@
-<app-header [svg]="true" [dismissButton]="true" [title]="'Movements'" [img]="'/assets/header-icons/movimientos.png'">
-</app-header>
-<ion-content>
-  <!-- List of Text Items -->
+<!--
+  Copyright since 2026 Mifos Initiative
 
-  <ion-label *ngIf="(!movements || movements.length==0) && !isLoading">
-    <ion-title size="small">{{ 'No movements' | translate }}</ion-title>
-  </ion-label>
-  
-  <ion-list style="width: 90%; margin: auto;">
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
 
-    <ng-template #elseTemplateSkeleton>
-      <ion-item *ngFor="let item of [].constructor(8)">
-        <ion-skeleton-text animated style="width: 27px; height: 27px" slot="start"></ion-skeleton-text>
-        <ion-label>
-          <h3>
-            <ion-skeleton-text animated style="width: 60%"></ion-skeleton-text>
-          </h3>
-          <p>
-            <ion-skeleton-text animated style="width: 80%"></ion-skeleton-text>
-          </p>
-          <p>
-            <ion-skeleton-text animated style="width: 50%"></ion-skeleton-text>
-          </p>
-        </ion-label>
-      </ion-item>
+<ion-content class="mov" [fullscreen]="true" [scrollEvents]="true"
+             (ionScrollStart)="barScrolling = true" (ionScrollEnd)="barScrolling = false">
+
+  <!-- Hero: account, balance, money in / out, filter -->
+  <section class="hero" aria-labelledby="mov-title">
+    <div class="hero__ambient" aria-hidden="true">
+      <span class="hero__pattern"></span>
+      <span class="glow glow--gold"></span>
+      <span class="glow glow--green"></span>
+    </div>
+
+    <div class="hero__bar enter" style="--i: 0">
+      <h1 id="mov-title" class="hero__title">{{ 'Movements' | translate }}</h1>
+      <button type="button" class="glass-icon" [attr.aria-label]="'Close' | translate" (click)="dismissModal()">
+        <ion-icon name="close" aria-hidden="true"></ion-icon>
+      </button>
+    </div>
+
+    <ng-container *ngIf="account; else heroSkeleton">
+      <p class="hero__account enter" style="--i: 1">
+        <span *ngIf="account.productName">{{ account.productName }}</span>
+        <span *ngIf="account.productName && account.accountNo" aria-hidden="true">·</span>
+        <span *ngIf="account.accountNo">{{ 'Acc.' | translate }} {{ account.accountNo }}</span>
+      </p>
+      <p *ngIf="account.balance !== null" class="hero__balance enter" style="--i: 2">
+        {{ account.balance | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}
+      </p>
+      <p *ngIf="account.balance !== null" class="hero__label enter" style="--i: 2">{{ 'Available balance' | translate }}</p>
+
+      <div *ngIf="totalCount > 0" class="stats enter" style="--i: 3">
+        <div class="stat">
+          <span class="stat__icon stat__icon--in" aria-hidden="true"><ion-icon name="arrow-down"></ion-icon></span>
+          <span class="stat__text">
+            <span class="stat__label">{{ 'Money in' | translate }}</span>
+            <span class="stat__value">+{{ moneyIn | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</span>
+          </span>
+        </div>
+        <div class="stat">
+          <span class="stat__icon stat__icon--out" aria-hidden="true"><ion-icon name="arrow-up"></ion-icon></span>
+          <span class="stat__text">
+            <span class="stat__label">{{ 'Money out' | translate }}</span>
+            <span class="stat__value">−{{ moneyOut | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</span>
+          </span>
+        </div>
+      </div>
+    </ng-container>
+    <ng-template #heroSkeleton>
+      <div *ngIf="isLoading" class="hero__skeleton" aria-hidden="true">
+        <span style="width: 46%"></span>
+        <span style="width: 58%; height: 30px"></span>
+        <span style="width: 100%; height: 54px; border-radius: 16px"></span>
+      </div>
     </ng-template>
 
-    <ng-container *ngIf="!isLoading; else elseTemplateSkeleton">
-      <ion-item *ngFor="let item of movements; index as index">
-        <ion-avatar slot="start">
-          <ion-icon *ngIf="item.transactionType.id === 1; else elseTemplateSvg"
-            [ngStyle]="{'color':  'green', 'margin-top':'7px','font-size':'x-large' }"
-            src="assets/icon/login.svg"></ion-icon>
-          <ng-template #elseTemplateSvg>
-            <ion-icon
-              [ngStyle]="{'color':  'red', 'margin-top':'7px','font-size':'x-large' }"
-              src="assets/icon/logout.svg"></ion-icon>
-          </ng-template>
-        </ion-avatar>
-        <ion-label>
-  
-          <ng-container *ngIf="item.paymentDetailData">
-            <h3 *ngIf="item.paymentDetailData && item.paymentDetailData.paymentType && item.paymentDetailData.paymentType.name === 'PAYMENT_ORDER'; else elseTemplate">
-              {{ ('PAYMENT_ORDER' | translate) }} </h3>
-            
-            <ng-template #elseTemplate>
-              <h3>
-                {{ item.transactionType.id === 1  ? ('Deposit' | translate) : ('Withdrawal' | translate) }} 
-                ({{ item.paymentDetailData.paymentType.name | translate }})</h3>
-            </ng-template>
-           
-          </ng-container>
-         
-          <h3 *ngIf="item.transfer">
-            {{ item.transactionType.id === 2  ? ('Transfer made' | translate) : ('Transfer received' | translate) }}</h3>
-  
-          <h5 style="font-size: x-small; color: grey;" *ngIf="item.paymentDetailData">
-            {{ item.transactionType.id === 1 ? ('Made a deposit for' | translate) : ('Made a withdrawal for' | translate)}}
-            {{ item.currency.displaySymbol}}{{item.amount | money }}</h5>
-          <h5 style="font-size: x-small; color: grey;" *ngIf="item.transfer">
-            {{ item.transactionType.id === 2 ? ('Made a transfer for' | translate) : ('Received a transfer for' | translate)}}
-            {{ item.currency.displaySymbol}}{{item.amount | money }}</h5>
+    <!-- Filter: glass switch with a sliding highlight -->
+    <div *ngIf="!hasError && (isLoading || totalCount > 0)" class="filter enter" style="--i: 4"
+         role="group" [attr.aria-label]="'Filter movements' | translate" [style.--seg]="filterIndex">
+      <span class="filter__thumb" aria-hidden="true"></span>
+      <button type="button" class="filter__option" [class.is-active]="filter === 'all'" [attr.aria-pressed]="filter === 'all'" (click)="onFilterChange('all')">
+        {{ 'All' | translate }} <span class="filter__count">{{ totalCount }}</span>
+      </button>
+      <button type="button" class="filter__option" [class.is-active]="filter === 'in'" [attr.aria-pressed]="filter === 'in'" (click)="onFilterChange('in')">
+        {{ 'Deposits' | translate }} <span class="filter__count">{{ countIn }}</span>
+      </button>
+      <button type="button" class="filter__option" [class.is-active]="filter === 'out'" [attr.aria-pressed]="filter === 'out'" (click)="onFilterChange('out')">
+        {{ 'Withdrawals' | translate }} <span class="filter__count">{{ countOut }}</span>
+      </button>
+    </div>
+  </section>
 
-          <div style="font-size: x-small; color: grey;">
-            {{ 'Balance' | translate }}: {{ item.currency.displaySymbol}}{{item.runningBalance | money }}
-          </div>
-          <div style="font-size: x-small;">
-            <span>
-              {{ 'Folio' | translate }}: {{ item.transfer?.id || item.id }}            
+  <!-- List -->
+  <main class="sheet">
+
+    <!-- Loading -->
+    <ul *ngIf="isLoading" class="list list--padded" aria-hidden="true">
+      <li *ngFor="let i of [1, 2, 3, 4, 5, 6]" class="movement">
+        <ion-skeleton-text animated class="movement__icon"></ion-skeleton-text>
+        <div class="movement__text">
+          <ion-skeleton-text animated style="width: 64%; height: 12px"></ion-skeleton-text>
+          <ion-skeleton-text animated style="width: 42%; height: 10px"></ion-skeleton-text>
+        </div>
+        <ion-skeleton-text animated style="width: 64px; height: 12px"></ion-skeleton-text>
+      </li>
+    </ul>
+
+    <!-- Grouped by day, with sticky day headers -->
+    <ng-container *ngIf="!isLoading && !hasError">
+      <section *ngFor="let group of groups; trackBy: trackByGroup" class="day">
+        <h2 class="day__title">{{ group.date ? (group.date | ldate: 'EEEE d MMM y') : '—' }}</h2>
+        <ul class="list">
+          <li *ngFor="let m of group.items; trackBy: trackByMovement; let idx = index" class="movement"
+              appReveal [appRevealDelay]="(idx % 8) * 45">
+            <span class="movement__icon" aria-hidden="true" [class.movement__icon--in]="m.isCredit">
+              <ion-icon [name]="m.isCredit ? 'arrow-down' : 'arrow-up'"></ion-icon>
             </span>
-            <span style="float: right;">
-              {{item.submittedOnDate | date }}
+            <div class="movement__text">
+              <span class="movement__label">{{ m.label | translate }}</span>
+              <span class="movement__meta">
+                {{ 'Folio' | translate }} {{ m.folio }}<ng-container *ngIf="m.runningBalance !== null"> · {{ 'Balance' | translate }} {{ m.runningBalance | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}</ng-container>
+              </span>
+            </div>
+            <span class="movement__amount" [class.movement__amount--in]="m.isCredit">
+              {{ m.isCredit ? '+' : '−' }}{{ m.amount | currency: 'MXN' : 'symbol-narrow' : '1.2-2' : 'en-US' }}
             </span>
-          </div>
-        </ion-label>
-      </ion-item>
+          </li>
+        </ul>
+      </section>
+
+      <div *ngIf="groups.length === 0" class="state">
+        <span class="state__icon" aria-hidden="true"><ion-icon name="receipt-outline"></ion-icon></span>
+        <p class="state__title">{{ (totalCount === 0 ? 'No movements' : 'No movements of this type') | translate }}</p>
+        <p class="state__text">{{ 'Your deposits and withdrawals will appear here.' | translate }}</p>
+      </div>
     </ng-container>
 
-  </ion-list>
+    <!-- Error -->
+    <div *ngIf="!isLoading && hasError" class="state">
+      <span class="state__icon" aria-hidden="true"><ion-icon name="cloud-offline-outline"></ion-icon></span>
+      <p class="state__title">{{ 'Movements could not be loaded.' | translate }}</p>
+      <button type="button" class="state__retry ion-activatable" (click)="retry()">
+        <ion-icon name="refresh" aria-hidden="true"></ion-icon>{{ 'Try again' | translate }}
+        <ion-ripple-effect></ion-ripple-effect>
+      </button>
+    </div>
+  </main>
+
 </ion-content>
 
-<app-footer></app-footer>
+<!-- Same bottom bar as Home. This screen belongs to Home: Home closes it, Search goes back and opens the search. -->
+<app-bottom-bar active="home" [inModal]="true" [scrolling]="barScrolling"
+                (homeTap)="dismissModal()" (searchTap)="openSearch()"></app-bottom-bar>

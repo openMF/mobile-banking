@@ -1,443 +1,255 @@
-import { Component, OnInit } from '@angular/core';
-import { FormGroup, FormBuilder, Validators } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
-import { MenuController, AlertController, ToastController, LoadingController } from '@ionic/angular';
-import * as CustomValidators from '@globals/custom.validator';
-import { Camera, CameraOptions } from '@ionic-native/camera/ngx';
-import { Storage } from '@ionic/storage';
-import { ClientsService } from '@services/clients/clients.service';
-import { AuthenticationService } from '@services/user/authentication.service';
-import { HelpersService } from '@services/helpers/helpers.service';
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, inject } from '@angular/core';
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { ToastController } from '@ionic/angular/lazy';
 import { TranslateService } from '@ngx-translate/core';
+import { Subscription, firstValueFrom } from 'rxjs';
+import * as CustomValidators from '@globals/custom.validator';
+import { NEW_PASSWORD_NOT_ALLOWED, PASSWORD_POLICY_MAX_LENGTH } from '@globals/constants/validation.constants';
+import { BRAND } from '@core/brand/brand';
+import { HelpersService } from '@services/helpers/helpers.service';
+import { KycSessionService } from '@services/kyc/kyc-session.service';
+import { KycUploadService } from '@services/kyc/kyc-upload.service';
+import { ExistingClientService } from '@services/registration/existing-client.service';
+import { existingClientError } from '@services/registration/existing-client';
+import { SecureStoreService } from '@services/secure-store/secure-store.service';
+import { TermsConsentService } from '@services/terms/terms-consent.service';
+import { AuthenticationService } from '@services/user/authentication.service';
 
+const ID_FILE_WARNING = 'Your account was created, but we could not save your identification file. We will contact you to complete it.';
 
-declare var faceapi;
+const ACTIVE_MESSAGE = 'Your account is active. Sign in with your mobile number and your password.';
 
+/**
+ * «Ya soy cliente» step 2: biometric validation (consent, ID, liveness + face match) and the password.
+ * The client profile is already in Fineract, so nothing else is asked; the CURP and the birth date typed in
+ * step 1 are compared on the device with the ones read on the INE. When everything is done the user is
+ * created (`existing-client/complete`), signs in once to store the identification file, and the login opens.
+ */
 @Component({
   selector: 'app-tab4',
   templateUrl: './tab4.page.html',
-  styleUrls: ['./tab4.page.scss'],
+  // Same hero + sheet system as step 1 (tab1.page.scss) plus the step-2 parts (tab2.page.scss).
+  styleUrls: ['../tab1/tab1.page.scss', '../tab2/tab2.page.scss', './tab4.page.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
-export class Tab4Page implements OnInit {
+export class Tab4Page implements OnDestroy {
+  public readonly brand = BRAND;
 
-  options: CameraOptions = {
-    quality: 100,
-    destinationType: this.camera.DestinationType.DATA_URL,
-    encodingType: this.camera.EncodingType.JPEG,
-    mediaType: this.camera.MediaType.PICTURE,
-    allowEdit: true,
-    targetWidth: 350,
-    targetHeight: 350,
-    correctOrientation: true,
-    cameraDirection: this.camera.Direction.FRONT
-  };;
+  readonly PASSWORD_MAX_LENGTH = PASSWORD_POLICY_MAX_LENGTH;
 
-  selectedFaceDetector = 'ssd_mobilenetv1'
+  /** Remote identification of this activation (consent, ID, liveness, face match): in memory only. */
+  readonly kyc = inject(KycSessionService);
 
-  minConfidence: number = 0.9;
+  readonly existing = inject(ExistingClientService);
 
-  facesDetected: number = null;
+  private readonly kycUpload = inject(KycUploadService);
 
-  imageUrl: string;
+  private readonly termsConsent = inject(TermsConsentService);
 
-  registerForm: FormGroup;
+  private readonly router = inject(Router);
 
-  completeForm: any;
+  private readonly helpers = inject(HelpersService);
 
-  loading: any;
+  private readonly auth = inject(AuthenticationService);
 
-  waiting: boolean = false;
+  private readonly secureStore = inject(SecureStoreService);
 
-  registerResponse: any;
+  private readonly toastCtrl = inject(ToastController);
 
-  acceptTermsConditions: boolean = false;
+  private readonly translate = inject(TranslateService);
 
-  canRecognizeFace: boolean = false;
+  private readonly cdr = inject(ChangeDetectorRef);
 
-  constructor(
-    private router: Router,
-    public formBuilder: FormBuilder,
-    public menuCtrl: MenuController,
-    private alertController: AlertController,
-    private camera: Camera,
-    private storage: Storage,
-    private clientsService: ClientsService,
-    private toastController: ToastController,
-    private authenticationService: AuthenticationService,
-    public loadingController: LoadingController,
-    public helpersService: HelpersService,
-    private translate: TranslateService,
-    private activatedRoute: ActivatedRoute
-  ) {
-    this.registerForm = formBuilder.group({
-      uniqueId: ["", Validators.compose([
-        Validators.required,
-        Validators.maxLength(18),
-        CustomValidators.ValidateCurp
-      ])],
-      rfc: ["", Validators.compose([
-        Validators.required,
-        CustomValidators.ValidateRfc
-      ])],
-      dateOfBirth: ["", Validators.required],
-      dateFormat: "yyyy-MM-dd",
-      locale: "es",
-      authenticationMode: "email",
-      numberIne: ["", Validators.compose([
-        Validators.required,
-        CustomValidators.ValidateNumberIne
-      ])],
-      yearIne: ["", Validators.compose([
-        Validators.required,
-        CustomValidators.ValidateYear
-      ])],
-      issueNumber:["", Validators.compose([
-        Validators.required,
-        CustomValidators.ValidateissueNumber
-      ])],
-      electorKey:["", Validators.compose([
-        Validators.required,
-        CustomValidators.ValidateKeyIne
-      ])],
-    });
+  readonly form: UntypedFormGroup;
 
-  }
+  waiting = false;
 
-  ngOnInit() {
-    this.start();
+  acceptTermsConditions = false;
+
+  /** True once the Terms and Conditions were read to the end; until then the checkbox stays disabled. */
+  termsRead = false;
+
+  private readonly subs: Subscription[] = [];
+
+  constructor(formBuilder: UntypedFormBuilder) {
+    this.form = formBuilder.group({
+      username: [''],
+      password: ['', [Validators.required, CustomValidators.ValidatePasswordPolicy]],
+      confirmPassword: ['', [Validators.required]],
+    }, { validator: CustomValidators.ValidateMatch('password', 'confirmPassword') });
+
+    this.subs.push(
+      this.clean('password', v => v.replace(new RegExp(NEW_PASSWORD_NOT_ALLOWED.source, 'g'), '')),
+      this.clean('confirmPassword', v => v.replace(new RegExp(NEW_PASSWORD_NOT_ALLOWED.source, 'g'), '')),
+      this.clean('username', v => v.replace(/\D/g, '').slice(0, 10)),
+    );
   }
 
   ionViewWillEnter() {
-    const { accept } = this.activatedRoute.snapshot.queryParams;
-    this.acceptTermsConditions = !!accept;
-  }
-
-  async start() {
-    const curp = this.registerForm.get('uniqueId');
-    curp.valueChanges.subscribe(value => curp.setValue(value.toUpperCase(), { emitEvent: false }));
-
-    const deviceMemory = (navigator as any).deviceMemory;
-    
-    if (deviceMemory && deviceMemory >= 1) {
-      await faceapi.nets.ssdMobilenetv1.load(await faceapi.fetchNetWeights('/assets/models/ssd_mobilenetv1.weights'));
-      this.canRecognizeFace = true;
+    // Without a confirmed code (app restarted, link opened directly) the activation starts again.
+    if (!this.existing.verified) {
+      this.router.navigateByUrl('/registration/client/tab3', { replaceUrl: true });
+      return;
     }
-    
-    // this.imageUrl = localStorage.getItem('image');
+    const username = this.form.get('username');
+    if (this.usernameRequired) {
+      username.setValidators([Validators.required, CustomValidators.ValidatePhoneNumber]);
+    } else {
+      username.clearValidators();
+    }
+    username.updateValueAndValidity({ emitEvent: false });
 
-    // setTimeout(() => this.updateResults(), 100);
+    // Data typed in step 1, compared on the device with the INE (a company's ID is its representative's).
+    this.kyc.setDeclaredCurp(this.existing.declaredCurp);
+    this.kyc.setDeclaredBirthDate(this.existing.isCompany ? null : this.existing.session?.referenceDate ?? null);
+
+    // Coming back from the Terms page: apply its decision. The checkbox needs the whole document read.
+    this.termsRead = this.termsConsent.isRead;
+    const decision = this.termsConsent.takeDecision();
+    if (decision === 'accepted') {
+      this.acceptTermsConditions = true;
+    } else if (decision === 'declined') {
+      this.acceptTermsConditions = false;
+    }
+    if (!this.termsRead) {
+      this.acceptTermsConditions = false;
+    }
+    this.cdr.markForCheck();
   }
 
-  getFaceDetectorOptions() {
-    return new faceapi.SsdMobilenetv1Options({ minConfidence: this.minConfidence })
+  ngOnDestroy() {
+    this.subs.forEach(s => s.unsubscribe());
   }
 
-  async updateResults() {
-
-    const inputImgEl = document.getElementById('img-user');
-    const options = this.getFaceDetectorOptions();
-
-    const results = await faceapi.detectAllFaces(inputImgEl, options);
-
-    this.facesDetected = results.length;
-
-    console.log(this.facesDetected);
-
-
-    // const canvas = document.getElementById('overlay');
-    // faceapi.matchDimensions(canvas, inputImgEl);
-    // faceapi.draw.drawDetections(canvas, faceapi.resizeResults(results, inputImgEl));
+  get usernameRequired(): boolean {
+    return !!this.existing.session?.confirmation?.usernameRequired;
   }
 
-  getCurrentFaceDetectionNet() {
-    return faceapi.nets.ssdMobilenetv1;
+  get maskedUsername(): string {
+    return this.existing.session?.confirmation?.maskedUsername ?? '';
   }
 
-  takePhoto(): void {
-    this.camera.getPicture(this.options).then((imageData) => {
-
-      if (imageData) {
-        this.imageUrl = 'data:image/jpeg;base64,' + imageData;
-      } else {
-        throw new Error('No se capturo foto');
-      }
-
-      if (this.canRecognizeFace) {
-        this.facesDetected = -1;
-        setTimeout(() => this.updateResults(), 200);
-      }
-      
-    }, (err) => {
-      this.imageUrl = null;
-      this.facesDetected = null;
-    });
+  get maskedName(): string {
+    return this.existing.session?.profile.maskedName ?? '';
   }
 
-  getActivationCode(): Promise<any> {
-    //TODO: falta validar la CURP con RENAPO
-    const form = { ...this.registerForm.value };
-    delete form.curp;
-
-    return this.storage.get('registration').then(value => {
-
-      this.completeForm = {
-        ...form,
-        ...value,
-        firstName: value.firstName.trim(),
-        surName: value.surName.trim(),
-        lastName: value.lastName.trim(),
-        email: value.email.trim(),
-        mobileNumber: value.mobileNumber.trim(),
-        gender: value.gender.trim(),
-        entityBirth: value.entityBirth.trim(),
-        shaded: true,
-        channel: "Movil",
-        username: value.mobileNumber.trim()
-
-      };
-
-      return this.clientsService.postRegistration(this.completeForm)
-        .toPromise().then(registerResponse => {
-          this.registerResponse = registerResponse;
-          return registerResponse;
-        });
-
-    }).catch(async error => {
-      
-      if (error.error && error.error.userMessageGlobalisationCode === 'error.msg.resource.not.found') {
-        if (
-          error.error.errors.length && 
-          error.error.errors[0].userMessageGlobalisationCode === 'error.msg.user.email.is.in.use'
-        ) {
-          await this.helpersService.showErrorMessage(
-            'Email already exists', 
-            'Please try to register with a different email'
-          );
-        } else if (
-          error.error.errors.length && 
-          error.error.errors[0].userMessageGlobalisationCode === 'error.msg.service.is.not.enable.for.client'
-        ) {
-          await this.helpersService.showErrorMessage(
-            'E-banking Disabled', 
-            'Please go to your nearest branch and contract the E-banking service'
-          );
-        } else {
-          const text = await this.translate.get('Customer details are incorrect, please contact support area').toPromise();
-          this.presentToast(text); 
-        }
-      }
-
-      throw error;
-    });
+  get passwordValue(): string {
+    return this.form.get('password')?.value || '';
   }
 
+  get confirmValue(): string {
+    return this.form.get('confirmPassword')?.value || '';
+  }
 
-  register() {
-    console.log("hacer peticion de registro");
+  get canRegister(): boolean {
+    return this.form.valid && !this.waiting && this.acceptTermsConditions && this.kyc.complete;
+  }
 
+  async register(): Promise<void> {
+    // The identity check is required: without it the activation would leave an incomplete client file.
+    if (!this.canRegister) {
+      this.form.markAllAsTouched();
+      return;
+    }
     this.waiting = true;
-
-    this.helpersService.presentLoading();
-
-    this.getActivationCode().then(resp => {
-      console.log('getActivationCode', resp);
-      return Promise.all([this.presentAlertPrompt(), resp]);
-    }).then(([token, resource]) => {
-      console.log(token, resource);
-
-      this.helpersService.presentLoading();
-
-      if (token.codigoActivacion) {
-        console.log('Its enter here');
-
-        return this.clientsService.postConfirmRegistration({
-          requestId: this.registerResponse.resourceId,
-          authenticationToken: token.codigoActivacion
-        }).toPromise().catch( async error => {
-          if (error.error && error.error.userMessageGlobalisationCode === 'error.msg.resource.not.found') {
-            this.helpersService.hideLoading();
-
-            await this.helpersService.showErrorMessage(
-              'Incorrect activation code', 
-              'Try to register again, please enter the activation code correctly'
-            );
-          } 
-          throw error; 
-        } );
+    this.cdr.markForCheck();
+    const { password, username } = this.form.value;
+    let createdUser: string | null = null;
+    try {
+      this.helpers.presentLoading();
+      const created = await this.existing.complete(password, this.usernameRequired ? username : null);
+      createdUser = created.username;
+      const warn = await this.storeIdentification(createdUser, password);
+      await this.finish(warn);
+    } catch (error) {
+      if (createdUser) {
+        // The user exists: the file is completed by the institution, the person can sign in.
+        await this.finish(true);
+      } else {
+        await this.reportError(error);
       }
-      throw new Error('No se pudo obtener el código de activación');
-    }).then((resp: any) => {
-      console.log('confirm', resp);
-
-      if (resp.resourceId) {
-        return resp.resourceId;
-      }
-      throw new Error('No se pudo registrar el usuario');
-    }).then(() => {
-      const { username, password } = this.completeForm;
-      this.authenticationService.simpleLogin({ username, password })
-        .toPromise()
-        .then(async (user: any) => {
-          if (user.clientId) {
-
-            // const text = await this.translate.get('User successfully registered').toPromise();
-            // this.presentToast(text);
-
-            await this.helpersService.showSuccessMessage(
-              'User successfully registered', 
-              'You can now login with your username (phone number) and password'
-            );
-
-            const file = this.dataURLtoFile(this.imageUrl);
-
-            const formData = new FormData();
-            formData.append('file', file);
-
-            return this.clientsService.postRegistrationSelfie(user.clientId, formData, user.base64EncodedAuthenticationKey)
-              .toPromise();
-          }
-          throw new Error('No se pudo registrar la selfie');
-        })
-    }).then(() => {
-      this.helpersService.hideLoading();
-      this.storage.set('image-profile', this.imageUrl);
-      this.storage.remove('registration');
-      this.router.navigateByUrl('/login');
-    }).catch(async error => {
-      console.error(error.error.userMessageGlobalisationCode);
-      this.helpersService.hideLoading();
-      
-      if (error.error && error.error.userMessageGlobalisationCode === 'error.msg.user.duplicate.username') {
-        this.helpersService.hideLoading();
-
-        await this.helpersService.showErrorMessage(
-          'Phone number already exists', 
-          'Please try to register with a different phone number'
-        );
-
-      } else if (error.status === 504 || error.status === 0) {
-        
-      } else if (!error.error || error.error.userMessageGlobalisationCode !== 'error.msg.resource.not.found') {
-        const text = await this.translate.get('Could not register user, please try again later').toPromise();
-        this.presentToast(text);
-      } 
-    }).finally(() => {
+    } finally {
+      this.helpers.hideLoading();
       this.waiting = false;
-    });
-    //this.router.navigateByUrl('/dashboard'); //second-login
-
-  }
-
-  toOnlyRegex(key: string, regex: string) {
-    const inputName = this.registerForm.get(key);
-    inputName.valueChanges.subscribe(value => inputName.setValue( value.toUpperCase().replace(new RegExp(regex, 'g'), ""), { emitEvent: false }));
-  }
-
-  dataURLtoFile(dataurl, filename = 'image-profile.jpg') {
-
-    var arr = dataurl.split(','),
-      mime = arr[0].match(/:(.*?);/)[1],
-      bstr = atob(arr[1]),
-      n = bstr.length,
-      u8arr = new Uint8Array(n);
-
-    while (n--) {
-      u8arr[n] = bstr.charCodeAt(n);
+      this.cdr.markForCheck();
     }
-
-    return new File([u8arr], filename, { type: mime });
   }
 
-  presentAlertPrompt(): Promise<any> {
-
-    this.helpersService.hideLoading();
-
-    return new Promise(async (resolve, reject) => {
-
-      const message = 'To complete the registration, check your email, an activation code must have arrived (if the code does not arrive, select the forward option) that you must provide below.';
-
-      const translate = await this.translate.get([
-        'Just one more step',
-        'Check your email!',
-        'Transfer amount greather than account balance',
-        message,
-        'Finish',
-        'Activation code',
-        'Activation code is required',
-        'Resend',
-        'Cancel',
-        'Accept'
-      ]).toPromise();
-
-      const alert = await this.alertController.create({
-        header: translate['Just one more step'],
-        subHeader: translate['Check your email!'],
-        backdropDismiss: false,
-        message: translate[message],
-        inputs: [
-          {
-            name: 'codigoActivacion',
-            id: 'codigoActivacion',
-            type: 'text',
-            placeholder: translate['Activation code']
-          }
-        ],
-        buttons: [
-          {
-            text: translate['Cancel'],
-            role: 'cancel',
-            handler: () => reject('cancelar')
-          }, {
-            text: translate['Resend'],
-            handler: () => {
-              this.getActivationCode();
-              return false;
-            }
-          }, {
-            text: translate['Accept'],
-            handler: (alertData) => {
-              let codigoActivacion: string = alertData.codigoActivacion.trim();
-              if (codigoActivacion) {
-
-                if (codigoActivacion.length === 11) {
-                  codigoActivacion = codigoActivacion.substring(7, 11);
-                }
-
-                resolve({ codigoActivacion });
-                return;
-              } else {
-                (document.getElementById('codigoActivacion') as any).value = '';
-              }
-
-              if (!document.getElementById('text-error')) {
-                document.getElementById('codigoActivacion')
-                  .insertAdjacentHTML('afterend', `<span id="text-error" style="color: #EB445A">${translate['Activation code is required']}<span>`);
-              }
-
-              return false;
-
-            }
-          }
-        ]
-      });
-
-      alert.present().then( () => {
-        document.getElementById('codigoActivacion').setAttribute('maxlength', '15');
-      } );
-    })
-
-
+  /** One sign-in as the new user to store the identification file; true when something could not be stored. */
+  private async storeIdentification(username: string, pw: string): Promise<boolean> {
+    try {
+      const user = await firstValueFrom(this.auth.simpleLogin(username, pw)) as
+        { clientId?: number; base64EncodedAuthenticationKey?: string } | null;
+      if (!user?.clientId || !user.base64EncodedAuthenticationKey) {
+        return true;
+      }
+      // A company's selfie is its legal representative's: not used as the client picture.
+      const company = this.existing.isCompany;
+      const result = await this.kycUpload.uploadAll(user.clientId, user.base64EncodedAuthenticationKey, undefined,
+        { profilePicture: !company });
+      const selfie = this.kyc.state.liveness?.selfie;
+      if (selfie && !company) {
+        await this.secureStore.set('image-profile', selfie).catch(() => undefined);
+      }
+      return result.unsupported || result.failed.length > 0;
+    } catch {
+      return true;
+    }
   }
 
-  presentToast(message): boolean {
-    this.toastController.create({
-      message,
-      duration: 5000
-    }).then(toastData => {
-      toastData.present();
+  private async finish(warn: boolean): Promise<void> {
+    this.kyc.reset();
+    this.termsConsent.reset();
+    this.existing.reset();
+    this.form.reset();
+    await this.toast(warn ? [ACTIVE_MESSAGE, ID_FILE_WARNING] : [ACTIVE_MESSAGE]);
+    await this.router.navigateByUrl('/login', { replaceUrl: true });
+  }
+
+  private async reportError(error: unknown): Promise<void> {
+    const e = existingClientError(error);
+    this.helpers.hideLoading();
+    if (e.kind === 'duplicate-username') {
+      const role = await this.helpers.showActionAlert('We could not activate your mobile banking', e.key,
+        'Recover password', 'Cancel');
+      if (role === 'primary') {
+        this.router.navigate(['/forgot-password']);
+      }
+      return;
+    }
+    if (e.kind === 'expired' || e.kind === 'code-expired' || e.kind === 'code-invalid') {
+      // The completion window closed: the client data has to be confirmed again (the captures are kept).
+      this.existing.reset();
+      await this.helpers.showErrorMessage('We could not activate your mobile banking', 'Your verification expired. Start again, please.');
+      await this.router.navigateByUrl('/registration/client/tab3', { replaceUrl: true });
+      return;
+    }
+    await this.helpers.showErrorMessage('We could not activate your mobile banking', e.key);
+  }
+
+  private async toast(keys: string[]): Promise<void> {
+    const texts = await firstValueFrom(this.translate.get(keys)) as Record<string, string>;
+    const toast = await this.toastCtrl.create({ message: keys.map(k => texts[k] ?? k).join(' '), duration: 6000, position: 'top' });
+    await toast.present();
+  }
+
+  private clean(key: string, fn: (value: string) => string): Subscription {
+    const control = this.form.get(key)!;
+    return control.valueChanges.subscribe(value => {
+      const clean = fn(String(value ?? ''));
+      if (clean !== value && value !== null) {
+        control.setValue(clean, { emitEvent: false });
+      }
     });
-
-    return false;
-
   }
 }

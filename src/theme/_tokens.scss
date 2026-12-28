@@ -1,0 +1,240 @@
+/**
+ * Copyright since 2026 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// Design tokens: the ONE contract between the app's styles and the institution's brand.
+//
+// Do not change values here. Each institution sets its values in `brands/<id>/_brand.scss`:
+//
+//   @forward 'tokens' with ($primary: #0a4d8c, $accent: #f2a900, ...);
+//
+// Every stylesheet loads the active brand with `@use 'brand' as brand;` and reads `brand.$primary`, etc.
+// The active brand is chosen by `npm run brand:use -- <id>` (see docs/branding.md).
+//
+// Only the CORE tokens are needed for a new institution. The FINE-TUNING tokens are derived from the core
+// ones when a brand omits them; a brand may still set any of them explicitly.
+
+@use 'sass:color';
+@use 'sass:map';
+@use 'sass:math';
+
+// Mix two colours and round to whole RGB channels, so derived tokens print as plain rgb(r, g, b).
+@function _mix($a, $b, $weight) {
+  $c: color.mix($a, $b, $weight);
+  @return rgb(
+    math.round(color.channel($c, 'red', $space: rgb)),
+    math.round(color.channel($c, 'green', $space: rgb)),
+    math.round(color.channel($c, 'blue', $space: rgb))
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CORE — set these for every institution
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Primary colour and its gradient stops (heroes, buttons, menu, headers). Light → dark.
+$primary-light: #2b6a5b !default;
+$primary: #235b4e !default;
+$primary-dark: _mix(#000000, $primary, 15%) !default;
+$primary-darker: _mix(#000000, $primary, 35%) !default;
+$primary-deep: _mix(#000000, $primary, 50%) !default;
+// Very dark tones: headings on white, overlays, shadows.
+$primary-ink: _mix(#000000, $primary, 55%) !default;
+$ink: _mix(#000000, $primary, 70%) !default;
+
+// Accent colour (badges, highlights, the brand "gold"). Strong → soft.
+$accent: #a3976a !default;
+$accent-light: _mix(#ffffff, $accent, 35%) !default;
+$accent-soft: _mix(#ffffff, $accent, 65%) !default;
+
+// Headers, side menu and cards: how the gradient ends, the two soft lights and how strong the texture is
+// (`assets/headers/hero-texture.svg`: light lines, no background).
+$hero-end: $ink !default;
+$hero-glow: $accent-soft !default;
+$hero-glow-alt: $primary-light !default;
+$hero-texture-opacity: 0.14 !default;
+
+// Status colours.
+$success: #1d7a4e !default;
+$danger: #b3261e !default;
+$warning: #d97706 !default;
+$info: #2f7de1 !default;
+
+// Neutrals most used by the screens (tinted towards the primary colour by default).
+$text-muted: _mix($primary-ink, #8a8f8d, 25%) !default;
+$hairline: _mix($primary, #e6e8e7, 6%) !default;
+$outline: _mix($primary, #cfd2d1, 10%) !default;
+$tint: _mix($primary, #ffffff, 8%) !default;
+$surface-alt: _mix($primary, #ffffff, 4%) !default;
+
+// Typography. `$font-url` loads a web font (set it to null to load none, e.g. for a bundled or system font).
+$font-family: 'Montserrat', Roboto, 'Helvetica Neue', Arial, sans-serif !default;
+$font-url: 'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap' !default;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FINE-TUNING — optional; derived from the core tokens when omitted
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Primary family extras.
+$primary-lighter: _mix(#ffffff, $primary-light, 12%) !default; // info badge highlight
+$primary-ink-soft: _mix(#000000, $primary, 42%) !default; // legacy soft-token dots
+$primary-moss: _mix(#000000, $primary, 25%) !default; // legacy header gradient end
+$primary-abyss: _mix(#000000, $primary, 80%) !default; // legacy header gradient start
+$primary-title: _mix(#000000, $primary, 45%) !default; // legacy page titles (inline styles)
+// Dark neutral surface (e.g. "unavailable" cards): start → end of its gradient.
+$dark-surface-start: _mix($primary-ink, #333333, 30%) !default;
+$dark-surface-mid: _mix($primary-ink, #1e1e1e, 30%) !default;
+$dark-surface-end: _mix($primary-ink, #0d0d0d, 20%) !default;
+
+// Accent family extras. Lightest → darkest.
+$accent-wash: _mix(#ffffff, $accent-soft, 85%) !default;
+$accent-cream: _mix(#ffffff, $accent-soft, 55%) !default;
+$accent-cream-alt: _mix(#ffffff, $accent-soft, 60%) !default;
+$accent-pale: _mix(#ffffff, $accent-soft, 40%) !default;
+$accent-tan: _mix(#ffffff, $accent-soft, 10%) !default;
+$accent-idle: _mix(#c8c8c8, $accent-soft, 55%) !default; // inactive carousel dots
+$accent-greige: _mix(#b4b4b4, $accent-light, 50%) !default;
+$accent-bright: _mix(#ffffff, $accent, 10%) !default; // warning badge highlight
+$accent-strong: _mix(#000000, $accent, 5%) !default;
+$accent-deep: _mix(#000000, $accent, 15%) !default;
+$accent-text: _mix(#000000, $accent, 40%) !default; // accent-coloured text on light backgrounds
+$accent-text-dark: _mix(#000000, $accent, 48%) !default;
+$accent-text-darker: _mix(#000000, $accent, 56%) !default;
+$accent-shadow: _mix(#000000, $accent, 45%) !default; // rgba() shadows under accent elements
+$accent-shadow-dark: _mix(#000000, $accent, 60%) !default;
+
+// Success family extras.
+$success-light: _mix(#ffffff, $success, 20%) !default;
+$success-bright: _mix(#ffffff, $success, 15%) !default;
+$success-dark: _mix(#000000, $success, 25%) !default;
+$success-darker: _mix(#000000, $success, 24%) !default;
+$success-pale: _mix(#ffffff, $success, 65%) !default; // success text on dark backgrounds
+$success-glow: _mix(#ffffff, $success, 50%) !default;
+
+// Danger family extras.
+$danger-light: _mix(#ffffff, $danger, 25%) !default;
+$danger-bright: _mix(#ffffff, $danger, 18%) !default;
+$danger-alt: _mix(#ffffff, $danger, 5%) !default;
+$danger-closed: $danger !default; // "closed" branch status
+$danger-dark: _mix(#000000, $danger, 12%) !default;
+$danger-darker: _mix(#000000, $danger, 22%) !default;
+$danger-shadow: _mix(#000000, $danger, 35%) !default; // rgba() shadows under danger elements
+$danger-shadow-dark: _mix(#000000, $danger, 45%) !default;
+$danger-glow: _mix(#ffffff, $danger, 55%) !default;
+
+// Warning extras.
+$warning-dark: _mix(#000000, $warning, 22%) !default;
+$caution: _mix(#000000, _mix(#ffd000, $warning, 70%), 10%) !default; // legacy selfie hint text
+
+// Neutral scale (lightest → darkest), tinted towards the primary colour by default.
+$surface-subtle: _mix($primary, #ffffff, 3%) !default; // hovered rows
+$skeleton-highlight: _mix($primary, #ffffff, 3%) !default;
+$skeleton-highlight-alt: _mix($primary, #ffffff, 3%) !default;
+$skeleton-base: _mix($primary, #f0f0f0, 4%) !default;
+$chip-neutral: _mix($primary, #f0f0f0, 2%) !default;
+$surface-pressed: _mix($primary, #ebebeb, 6%) !default; // map backdrop
+$line-soft: _mix($primary, #dadada, 8%) !default;
+$placeholder: _mix($primary, #cacaca, 6%) !default;
+$line-strong: _mix($primary, #c0c0c0, 12%) !default;
+$text-disabled: _mix($primary, #afafaf, 6%) !default;
+$field-border-hover: _mix($primary, #aaaaaa, 12%) !default;
+$neutral-dot: #a0a6ab !default;
+$text-faint: _mix($primary, #a2a2a2, 8%) !default;
+$text-subtle: _mix($primary, #919191, 8%) !default;
+$text-muted-strong: _mix($primary, #666666, 8%) !default;
+$text-secondary: _mix($primary, #565656, 8%) !default;
+$text-strong: _mix($primary, #434343, 8%) !default;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// IONIC — the palette Ionic components read (`color="primary"`, etc.)
+// ─────────────────────────────────────────────────────────────────────────────
+// Each entry: (base, rgb, contrast, contrast-rgb, shade, tint). A brand may override any colour, whole.
+
+@function ionic-color($base, $contrast: #ffffff) {
+  @return (
+    base: $base,
+    rgb: _rgb($base),
+    contrast: $contrast,
+    contrast-rgb: _rgb($contrast),
+    shade: _mix(#000000, $base, 12%),
+    tint: _mix(#ffffff, $base, 10%)
+  );
+}
+
+@function _rgb($c) {
+  @return '#{math.round(color.channel($c, "red", $space: rgb))}, #{math.round(color.channel($c, "green", $space: rgb))}, #{math.round(color.channel($c, "blue", $space: rgb))}';
+}
+
+$ionic-colors: () !default;
+
+$_ionic-defaults: (
+  primary: ionic-color($primary),
+  secondary: ionic-color($accent),
+  tertiary: ionic-color($info),
+  success: ionic-color($success),
+  warning: ionic-color($warning),
+  danger: ionic-color($danger),
+  dark: ionic-color(#222428),
+  medium: ionic-color(#6f7177),
+  light: ionic-color(#f4f5f8, #000000)
+);
+
+// The palette actually emitted (brand overrides win, colour by colour).
+$ionic: map.merge($_ionic-defaults, $ionic-colors);
+
+// Ionic's primary and danger as plain colours, for the few rules that need them literally.
+$ion-primary: map.get($ionic, primary, base);
+$ion-danger: map.get($ionic, danger, base);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TEXTURE — one place for how the brand texture is painted on dark headers, sheets and cards
+// ─────────────────────────────────────────────────────────────────────────────
+// `$solid` and `$fade`: where it starts to fade and where it is gone, from top to bottom.
+@mixin texture($position: right top, $size: cover, $solid: 40%, $fade: 100%) {
+  background: url('/assets/brand/headers/hero-texture.svg') no-repeat $position / $size;
+  // On tall surfaces (menu, codes, privacy) it stays at the top at its natural size instead of being blown up.
+  max-height: 340px;
+  opacity: $hero-texture-opacity;
+  pointer-events: none;
+
+  @if $fade {
+    -webkit-mask-image: linear-gradient(to bottom, #000 $solid, transparent $fade);
+    mask-image: linear-gradient(to bottom, #000 $solid, transparent $fade);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CSS custom properties (`var(--brand-primary)`) for templates, inline SVG and anything outside Sass.
+// ─────────────────────────────────────────────────────────────────────────────
+$css-vars: (
+  primary-light: $primary-light,
+  primary: $primary,
+  primary-dark: $primary-dark,
+  primary-darker: $primary-darker,
+  primary-deep: $primary-deep,
+  primary-ink: $primary-ink,
+  primary-ink-soft: $primary-ink-soft,
+  primary-moss: $primary-moss,
+  primary-abyss: $primary-abyss,
+  primary-title: $primary-title,
+  ink: $ink,
+  accent: $accent,
+  accent-light: $accent-light,
+  accent-soft: $accent-soft,
+  accent-pale: $accent-pale,
+  success: $success,
+  danger: $danger,
+  warning: $warning,
+  caution: $caution,
+  info: $info,
+  text-muted: $text-muted,
+  text-strong: $text-strong,
+  hairline: $hairline,
+  outline: $outline,
+  tint: $tint,
+  surface-alt: $surface-alt
+);

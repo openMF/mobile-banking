@@ -1,0 +1,42 @@
+<!--
+  Copyright since 2026 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<div class="pin" [class.pin--error]="!!error" [class.pin--disabled]="disabled">
+  <div class="pin__dots" role="status" aria-live="polite"
+       [attr.aria-label]="('Digits entered' | translate) + ': ' + count + '/' + length">
+    <span *ngFor="let i of slots" class="pin__dot" aria-hidden="true" [class.is-filled]="i < count"></span>
+  </div>
+
+  <p *ngIf="error" class="pin__error" role="alert">{{ error | translate }}</p>
+
+  <div class="pin__keys" role="group" [attr.aria-label]="'Number pad' | translate">
+    <button *ngFor="let key of keys" type="button" class="pin__key ion-activatable"
+            [disabled]="disabled" [attr.aria-label]="key" (click)="press(key)">
+      {{ key }}
+      <ion-ripple-effect></ion-ripple-effect>
+    </button>
+
+    <button *ngIf="secondaryLabel; else spacer" type="button" class="pin__key pin__key--text ion-activatable"
+            (click)="secondary.emit()">
+      {{ secondaryLabel | translate }}
+      <ion-ripple-effect></ion-ripple-effect>
+    </button>
+    <ng-template #spacer><span class="pin__key pin__key--spacer" aria-hidden="true"></span></ng-template>
+
+    <button type="button" class="pin__key ion-activatable" aria-label="0" [disabled]="disabled" (click)="press('0')">
+      0
+      <ion-ripple-effect></ion-ripple-effect>
+    </button>
+
+    <button type="button" class="pin__key pin__key--icon ion-activatable" [disabled]="disabled || count === 0"
+            [attr.aria-label]="'Delete digit' | translate" (click)="backspace()">
+      <ion-icon name="backspace-outline" aria-hidden="true"></ion-icon>
+      <ion-ripple-effect></ion-ripple-effect>
+    </button>
+  </div>
+</div>
