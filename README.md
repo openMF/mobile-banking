@@ -12,7 +12,15 @@ repository brings one brand, the **Mifos demo**.
 1. On an Android phone (Android 7 or later), open the
    [latest release](https://github.com/openMF/mobile-banking/releases/latest) and download the `.apk` file.
 2. Open the file. The first time, Android asks you to allow apps from your browser.
-3. Open **Mifos Mobile Banking**.
+3. Open **Mifos Mobile Banking** and sign in with one of the demo users:
+
+   | Username | Password |
+   |---|---|
+   | `5500000001`, `5500000002`, `5500000003`, `5500000004` or `5500000005` | `MifosDemo#2027` |
+
+Each one has two savings accounts, a loan and movements, and can send money to the others. Everybody shares these users: if
+the app signs you out, somebody else has just signed in with the same one, so try another number. Their password cannot be
+changed.
 
 > [!WARNING]
 > **This is a demo, not a bank.** The app connects to a shared test server of the Mifos community. The money is not real,
