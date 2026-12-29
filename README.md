@@ -1,7 +1,7 @@
 # Mifos Mobile Banking
 
-A mobile banking app for the customers of financial institutions that run [Apache Fineract](https://fineract.apache.org).
-It is built with Ionic, Angular and Capacitor, and talks to Fineract through the
+A mobile banking app for the customers of financial institutions that run [Mifos X](https://mifos.org/mifos-x/).
+It is built with Ionic, Angular and Capacitor, and talks to Mifos X through the
 [Mifos Self-Service Plugin](https://github.com/openMF/selfservice-plugin).
 
 Each institution can use the app with its own name, colours, images and legal texts, without changing the code. This
