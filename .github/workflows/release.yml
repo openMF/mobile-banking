@@ -105,12 +105,12 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          bash scripts/dev/android-sign.sh release/*-unsigned.apk "release/mifos-demo-$VERSION.apk"
-          cd release && sha256sum "mifos-demo-$VERSION.apk" > "mifos-demo-$VERSION.apk.sha256"
+          bash scripts/dev/android-sign.sh release/*-unsigned.apk "release/mifos-mobile-banking-demo-$VERSION.apk"
+          cd release && sha256sum "mifos-mobile-banking-demo-$VERSION.apk" > "mifos-mobile-banking-demo-$VERSION.apk.sha256"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          gh release create "v$VERSION" "release/mifos-demo-$VERSION.apk" "release/mifos-demo-$VERSION.apk.sha256" \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Mifos Demo $VERSION" --notes-file .github/release-notes.md
+          gh release create "v$VERSION" "release/mifos-mobile-banking-demo-$VERSION.apk" "release/mifos-mobile-banking-demo-$VERSION.apk.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Mifos Mobile Banking $VERSION (demo)" --notes-file .github/release-notes.md

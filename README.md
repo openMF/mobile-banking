@@ -12,7 +12,7 @@ repository brings one brand, the **Mifos demo**.
 1. On an Android phone (Android 7 or later), open the
    [latest release](https://github.com/openMF/mobile-banking/releases/latest) and download the `.apk` file.
 2. Open the file. The first time, Android asks you to allow apps from your browser.
-3. Open **Mifos Demo**.
+3. Open **Mifos Mobile Banking**.
 
 > [!WARNING]
 > **This is a demo, not a bank.** The app connects to a shared test server of the Mifos community. The money is not real,
