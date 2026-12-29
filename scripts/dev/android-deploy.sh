@@ -47,41 +47,8 @@ if [ -z "$TARGET" ]; then
 fi
 echo "Dispositivo: $TARGET"
 
-# Íconos y splash (ignorados por git) con la herramienta de Capacitor, desde brands/<marca activa>/resources/icon y
-# resources/splash. @capacitor/assets espera los cinco archivos juntos: se copian a android/.brand-resources/.
-# Se regeneran si faltan, si la marca activa cambió o si cambió alguna de sus imágenes desde la última generación
-# (android/.brand-assets guarda la marca y la huella de las cinco imágenes).
-BRAND_ID=$(node scripts/brand/brand-info.mjs id)
-RES_STAMP=android/.brand-assets
-RES_FILES=()
-for f in icon/icon-only icon/icon-foreground icon/icon-background splash/splash splash/splash-dark; do
-  RES_FILES+=("brands/$BRAND_ID/resources/$f.png")
-done
-KEY_FILES=("${RES_FILES[@]}")
-DARK_SYMBOL="brands/$BRAND_ID/resources/icon/icon-foreground-dark.png" # opcional
-if [ -f "$DARK_SYMBOL" ]; then KEY_FILES+=("$DARK_SYMBOL"); fi
-RES_KEY="$BRAND_ID $(cat "${KEY_FILES[@]}" 2>/dev/null | sha256sum | cut -c1-16)"
-SPLASH_ICON=android/app/src/main/res/drawable-nodpi/splash_icon.png
-if [ ! -f android/app/src/main/res/drawable/splash.png ] || [ ! -f "$SPLASH_ICON" ] || [ "$(cat "$RES_STAMP" 2>/dev/null)" != "$RES_KEY" ]; then
-  ICON_BG=$(node scripts/brand/brand-info.mjs native.iconBackground)
-  SPLASH_BG=$(node scripts/brand/brand-info.mjs native.splashBackground)
-  echo "── npx @capacitor/assets generate (marca $BRAND_ID)"
-  STAGE=android/.brand-resources
-  rm -rf "$STAGE" && mkdir -p "$STAGE"
-  for f in "${RES_FILES[@]}"; do
-    cp "$f" "$STAGE/" || { echo "✗ falta $f (npm run check:brand)"; exit 1; }
-  done
-  npx @capacitor/assets generate --android --assetPath "$STAGE" \
-    --iconBackgroundColor "$ICON_BG" --iconBackgroundColorDark "$ICON_BG" \
-    --splashBackgroundColor "$SPLASH_BG" --splashBackgroundColorDark "$SPLASH_BG"
-  # Pantalla de apertura (values/styles.xml): el símbolo del ícono sobre native.splashBackground.
-  mkdir -p "$(dirname "$SPLASH_ICON")" && cp "$STAGE/icon-foreground.png" "$SPLASH_ICON"
-  # En modo oscuro, el suyo si la marca lo trae. Si no, se quita el de la marca anterior y se usa el mismo.
-  SPLASH_ICON_DARK=android/app/src/main/res/drawable-night-nodpi/splash_icon.png
-  rm -f "$SPLASH_ICON_DARK"
-  if [ -f "$DARK_SYMBOL" ]; then mkdir -p "$(dirname "$SPLASH_ICON_DARK")" && cp "$DARK_SYMBOL" "$SPLASH_ICON_DARK"; fi
-  printf '%s\n' "$RES_KEY" > "$RES_STAMP"
-fi
+# Íconos y pantalla de apertura de la marca activa (los comparte con android-release.sh).
+bash scripts/dev/android-resources.sh
 
 if [ "$LIVE" -eq 1 ]; then
   echo "── ionic capacitor run android -l --external --consolelogs (Ctrl+C para terminar)"
@@ -100,5 +67,6 @@ fi
 [ "$RC" -eq 0 ] || { echo "✗ ionic capacitor run terminó con código $RC (ver /tmp/android-deploy.log)"; exit "$RC"; }
 
 echo "✓ Instalada y abierta."
+BRAND_ID=$(node scripts/brand/brand-info.mjs id)
 APP_ID=$(node scripts/brand/brand-info.mjs native.appId)
 echo "Para depurar: chrome://inspect/#devices → WebView de $APP_ID (marca $BRAND_ID)."

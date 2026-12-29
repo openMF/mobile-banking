@@ -4,15 +4,15 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-# Verificación automática en cada push y PR a main: la misma que corren los agentes (npm run verify),
+# Verificación automática en cada push y PR a dev y main: la misma que corren los agentes (npm run verify),
 # sin credenciales ni dispositivo. Los env/*.env se generan desde las plantillas (sin claves reales).
 name: verify
 
 on:
   push:
-    branches: [main]
+    branches: [dev, main]
   pull_request:
-    branches: [main]
+    branches: [dev, main]
   workflow_dispatch:
 
 concurrency:

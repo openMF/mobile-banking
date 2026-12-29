@@ -26,6 +26,7 @@
     "android:deploy": "bash scripts/dev/android-deploy.sh",
     "android:list": "npx cap run android --list",
     "android:live": "bash scripts/dev/android-deploy.sh --live",
+    "android:release": "bash scripts/dev/android-release.sh",
     "ionic:build": "npm run build",
     "ionic:serve": "ts-node ./setenv.ts && ng serve",
     "api:smoke": "bash scripts/dev/api-smoke.sh",
