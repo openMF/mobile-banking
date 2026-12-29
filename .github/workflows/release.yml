@@ -1,0 +1,116 @@
+# Copyright since 2026 Mifos Initiative
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Demo APK for Android (docs/releasing.md).
+#  - By hand on dev or main: builds the APK, signs it and publishes it on the Releases page.
+#  - On pull requests that touch the Android build: only checks that the release APK still builds. Nothing is signed or
+#    published, and the job has no access to the key.
+name: release
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - .github/workflows/release.yml
+      - android/**
+      - scripts/dev/android-*.sh
+      - scripts/dev/app-version.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          VERSION=$(node scripts/dev/app-version.mjs)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = workflow_dispatch ] && gh release view "v$VERSION" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::Version $VERSION is already published. Raise it first (docs/releasing.md)."
+            exit 1
+          fi
+      - name: Install packages
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - name: Settings from the templates
+        run: npm run env:init
+      - name: Verify
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: npm run verify
+      - name: Build the APK
+        run: npm run android:release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-apk
+          path: release/*-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Keep the R8 names, to read crash reports of this version
+        uses: actions/upload-artifact@v4
+        with:
+          name: r8-mapping-${{ steps.version.outputs.version }}
+          path: android/app/build/outputs/mapping/release/mapping.txt
+          retention-days: 90
+
+  publish:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-apk
+          path: release
+      - name: Sign
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          bash scripts/dev/android-sign.sh release/*-unsigned.apk "release/mifos-mobile-banking-demo-$VERSION.apk"
+          cd release && sha256sum "mifos-mobile-banking-demo-$VERSION.apk" > "mifos-mobile-banking-demo-$VERSION.apk.sha256"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh release create "v$VERSION" "release/mifos-mobile-banking-demo-$VERSION.apk" "release/mifos-mobile-banking-demo-$VERSION.apk.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Mifos Mobile Banking $VERSION (demo)" --notes-file .github/release-notes.md

@@ -49,8 +49,8 @@ export const BRAND: BrandConfig = {
 
   native: {
     // PENDIENTE: id definitivo. No se puede cambiar después de publicar la app en Google Play.
-    appId: 'com.example.mifosdemo',
-    appName: 'Mifos Demo',
+    appId: 'org.mifos.mobile.banking.reference.app',
+    appName: 'Mifos Mobile Banking',
     iconBackground: '#ffffff',
     splashBackground: '#ffffff',
     splashBackgroundDark: '#0a2f52',

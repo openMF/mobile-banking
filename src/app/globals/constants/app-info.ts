@@ -11,6 +11,7 @@ import { BRAND } from '@core/brand/brand';
 /**
  * App identity shown to users (side menu, "Nosotros").
  * Keep APP_VERSION in sync with versionName in android/app/build.gradle on every release.
+ * scripts/dev/app-version.mjs checks it (docs/releasing.md).
  */
 export const APP_NAME = BRAND.native.appName;
-export const APP_VERSION = '1.0';
+export const APP_VERSION = '1.0.0';

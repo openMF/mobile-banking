@@ -29,6 +29,7 @@ npm-debug.log*
 /node_modules
 /plugins
 /www
+/release/
 /platforms
 /resources/*
 !resources/README.md

@@ -7,7 +7,19 @@ It is built with Ionic, Angular and Capacitor, and talks to Mifos X through the
 Each institution can use the app with its own name, colours, images and legal texts, without changing the code. This
 repository brings one brand, the **Mifos demo**.
 
-> The Mifos demo connects to a shared test server of the Mifos community. Use made-up data only.
+## Try the demo
+
+1. On an Android phone (Android 7 or later), open the
+   [latest release](https://github.com/openMF/mobile-banking/releases/latest) and download the `.apk` file.
+2. Open the file. The first time, Android asks you to allow apps from your browser.
+3. Open **Mifos Mobile Banking**.
+
+> [!WARNING]
+> **This is a demo, not a bank.** The app connects to a shared test server of the Mifos community. The money is not real,
+> and other people can see or delete what you enter. Do not use your real name, phone number or password, and do not
+> photograph a real ID or your face.
+
+The demo is not on Google Play. How it is published: [`docs/releasing.md`](docs/releasing.md).
 
 ## Features
 

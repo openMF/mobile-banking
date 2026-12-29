@@ -2,6 +2,8 @@
 
 ## Before you open a pull request
 
+Pull requests go to the `dev` branch.
+
 ```bash
 npm run verify              # everything the pull request check runs
 npm run verify -- --quick   # the same without the production build, while you work
