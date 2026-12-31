@@ -8,6 +8,8 @@ install. GitHub builds it: nobody uploads files from their own computer.
 1. Raise the version in a pull request and merge it:
    - `android/app/build.gradle`: `versionName` (like `1.2.3`) and `versionCode` (one more than before; Android needs it to
      install the update)
+   - `ios/app.xcconfig`: `MARKETING_VERSION`, the same as `versionName`, and `CURRENT_PROJECT_VERSION`, the same as
+     `versionCode`
    - `src/app/globals/constants/app-info.ts`: `APP_VERSION`, the same as `versionName`
    - `CHANGELOG.md`
 2. In GitHub, open **Actions > release > Run workflow** on `dev`. You need write access to the repository.

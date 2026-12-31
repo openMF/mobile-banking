@@ -1,0 +1,102 @@
+# Copyright since 2026 Mifos Initiative
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# iPhone app (docs/ios.md). GitHub builds it on a Mac and opens it in a simulator.
+#  - On pull requests that can change the app: checks the sign-in screen and keeps a picture of it. It calls no server.
+#  - By hand (Run workflow): it can also sign in with a demo user and go through the main screens.
+# Nothing is signed for real iPhones or published, and the job has no access to any key.
+name: ios
+
+on:
+  workflow_dispatch:
+    inputs:
+      demo_user:
+        description: Demo user to sign in with (README, "Try the demo"). Empty = only open the app
+        required: false
+      demo_password:
+        description: Password of that demo user
+        required: false
+  pull_request:
+    branches: [dev, main]
+    paths-ignore:
+      - '**.md'
+      - android/**
+      - scripts/dev/android-*.sh
+      - .github/workflows/release.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAESTRO_VERSION: 2.14.0
+  MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install packages
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - name: Start the simulator, which gets ready during the build
+        run: npm run ios:tour -- boot
+      - name: Settings from the templates
+        run: npm run env:init
+      - name: Build the app for the simulator
+        run: npm run ios:build
+      - name: The Xcode project in the repository is up to date
+        run: |
+          git diff --exit-code -- ios || {
+            echo "::error::npx cap sync ios changed the project. Run it and add the changes to the pull request."
+            exit 1
+          }
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install Maestro
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - name: Open the app
+        timeout-minutes: 20
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: 1
+        run: npm run ios:tour -- start
+      - name: Go through the main screens with the demo user
+        if: github.event_name == 'workflow_dispatch' && inputs.demo_user != ''
+        timeout-minutes: 35
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: 1
+          MAESTRO_DEMO_USER: ${{ inputs.demo_user }}
+          MAESTRO_DEMO_PASSWORD: ${{ inputs.demo_password }}
+        run: npm run ios:tour -- demo
+      - name: Keep the app, to open it on a Mac
+        if: always()
+        run: |
+          cd release 2> /dev/null || exit 0
+          for app in *-simulator.app; do [ -d "$app" ] && ditto -c -k --keepParent "$app" "${app%.app}.zip"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-simulator
+          path: |
+            release/ios-tour/
+            release/*-simulator.zip
+          if-no-files-found: warn
+          retention-days: 14

@@ -7,6 +7,7 @@
  */
 
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
 import { BarcodeScanner } from '@capacitor-community/barcode-scanner';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { HelpersService } from '@services/helpers/helpers.service';
@@ -29,6 +30,9 @@ export class CodiPage implements OnInit {
   qrDataUrl = '';
 
   scannedCode = null;
+
+  /** The scanner plugin does not support Swift Package Manager, so the iOS app does not include it. */
+  readonly canScan = Capacitor.getPlatform() !== 'ios';
 
   hasWriteAccess = false;
 

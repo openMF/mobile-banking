@@ -43,7 +43,7 @@ The demo is not on Google Play. How it is published: [`docs/releasing.md`](docs/
 | Languages | Spanish and English |
 
 **Not finished yet:** the CoDi pages (QR payments) and the "Postponed" page show sample data and wait for a server
-endpoint. iOS has not been tested.
+endpoint. The iPhone app runs in the simulator, but it has not been tested on a real iPhone.
 
 Some features depend on what the server offers. If the server does not have one, the app says so.
 
@@ -51,6 +51,7 @@ Some features depend on what the server offers. If the server does not have one,
 
 - Node.js 22 or later
 - For Android: the Android SDK (`ANDROID_HOME`), JDK 21, and a phone or an emulator
+- For iOS: a Mac with Xcode 26 or later. Without a Mac, GitHub can build it
 
 ## Run it in the browser
 
@@ -74,6 +75,14 @@ npm run android:list                              # connected phones and emulato
 npm run android:deploy -- --target <device-id>    # build, install and open
 npm run android:live -- --target <device-id>      # live reload, with the console in the terminal
 ```
+
+## Run it on iOS
+
+```bash
+npm run ios:build      # builds the app for the iPhone simulator (needs a Mac)
+```
+
+Without a Mac, GitHub builds it and records it in a simulator: see [`docs/ios.md`](docs/ios.md).
 
 ## Server settings
 
@@ -106,7 +115,8 @@ they are `BASE_URL` + `API_PREFIX`, and the app reads them. See [`env/README.md`
 | `src/theme` | Design tokens and the Ionic palette |
 | `brands/mifos` | The Mifos brand |
 | `android` | The Android project |
-| `scripts` | Brand, settings, checks and Android commands |
+| `ios` | The iOS project |
+| `scripts` | Brand, settings, checks, and Android and iOS commands |
 
 More in [`docs/architecture.md`](docs/architecture.md).
 

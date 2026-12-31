@@ -171,10 +171,10 @@ Todo lo que identifica a la institución en la app. **No contiene el código de 
 
 | Carpeta o archivo | Contenido |
 |---|---|
-| \`brand.ts\` | nombres, logos, clave SPEI, longitudes de cuenta, identidad de Android |
+| \`brand.ts\` | nombres, logos, clave SPEI, longitudes de cuenta, identidad de la app (Android y iOS) |
 | \`_brand.scss\` | colores y fuente |
 | \`assets/\` | logos, ícono, tarjetas, encabezados, fondos y textos legales (\`legal/\`) |
-| \`resources/\` | ícono y pantalla de inicio de Android |
+| \`resources/\` | ícono y pantalla de inicio de Android y iOS |
 | \`env/\` | plantillas de entorno (gateway, tenant, soporte) y su README |
 
 ## Uso
@@ -212,11 +212,11 @@ console.log(`✓ Creada brands/${id} (${name}) a partir de brands/${from}. Ya se
   npm run brand:use -- ${id}  →  npm run env:init -- --force  →  npm run verify
 
 Para que sea la marca de la institución, cambia:
-  1. brand.ts          lo que dice PENDIENTE: razón social, sitio, clave SPEI, cuentas, id de Android (hoy ${appId})
+  1. brand.ts          lo que dice PENDIENTE: razón social, sitio, clave SPEI, cuentas, id de la app (hoy ${appId})
   2. _brand.scss       colores y fuente
   3. assets/           logos/, icons/, cards/, headers/, backgrounds/ (mismos nombres de archivo)
   4. assets/legal/     aviso de privacidad y términos que entregue la institución (en inglés, opcional: *.en.html)
-  5. resources/        icon/ y splash/ para Android
+  5. resources/        icon/ y splash/ para Android y iOS
   6. env/              gateway, tenant, soporte y sitio en las 3 plantillas
 
 git ignora brands/${id}/: guárdala en su propio repositorio privado (cd brands/${id} && git init -b main).

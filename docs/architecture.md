@@ -4,7 +4,7 @@
 
 - **Ionic 9** and **Angular 22**, with NgModules loaded on demand. `IonicModule` comes from `@ionic/angular/lazy`.
 - **TypeScript 6** and **RxJS 7**.
-- **Capacitor 8**, for Android. iOS has not been tested. Cordova is not used.
+- **Capacitor 8**, for Android and iOS ([`ios.md`](ios.md)). Cordova is not used.
 - **Server:** Apache Fineract with the Mifos Self-Service Plugin. SPEI receipts, CoDi and some codes depend on other
   services of the gateway, which are not part of the plugin.
 

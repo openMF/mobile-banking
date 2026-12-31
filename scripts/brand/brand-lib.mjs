@@ -24,15 +24,17 @@ export const DEFAULT_BRAND = 'mifos';
 
 /**
  * The active brand is a link: brands/.active → brands/<id>. tsconfig.json and angular.json always point to the link,
- * and Android and Capacitor read brands/.active.json, so switching the brand changes no file tracked by git.
+ * Android and Capacitor read brands/.active.json and Xcode reads brands/.active.xcconfig, so switching the brand changes no
+ * file tracked by git.
  */
 const ACTIVE_LINK = join(BRANDS_DIR, '.active');
 const ACTIVE_JSON = join(BRANDS_DIR, '.active.json');
+const ACTIVE_XCCONFIG = join(BRANDS_DIR, '.active.xcconfig');
 
 /**
  * Files every brand must have (relative to brands/<id>/). Layout:
  *   assets/logos  assets/icons  assets/cards  assets/headers  assets/backgrounds   → served at /assets/brand/
- *   resources/icon  resources/splash                                              → Android (@capacitor/assets)
+ *   resources/icon  resources/splash                                              → Android and iOS (@capacitor/assets)
  */
 export const REQUIRED_FILES = [
   'brand.ts',
@@ -53,7 +55,7 @@ export const REQUIRED_FILES = [
   'resources/splash/splash-dark.png',
 ];
 
-/** Native images, staged flat for @capacitor/assets by android-deploy.sh. */
+/** Native images, staged flat for @capacitor/assets by android-resources.sh and ios-resources.sh. */
 export const NATIVE_RESOURCES = REQUIRED_FILES.filter((f) => f.startsWith('resources/'));
 
 /** Files of the old flat layout (assets/*.png, resources/*.png): reported with the folder they belong in. */
@@ -80,7 +82,18 @@ export function activeBrandId() {
   return basename(readlinkSync(ACTIVE_LINK).replace(/[\\/]+$/, ''));
 }
 
-/** Points brands/.active to brands/<id> and writes the Android identity for Gradle and Capacitor. */
+const writeIfChanged = (file, text) => {
+  if (!existsSync(file) || readFileSync(file, 'utf8') !== text) writeFileSync(file, text);
+};
+
+/**
+ * Name and id of the app for Xcode (ios/app.xcconfig includes it). An iOS id cannot have "_", which Android allows, and "//"
+ * starts a comment in these files.
+ */
+export const xcconfigOf = ({ appId, appName }) =>
+  `BRAND_APP_ID = ${appId.replaceAll('_', '-')}\nBRAND_APP_NAME = ${appName.replaceAll('//', '/$()/')}\n`;
+
+/** Points brands/.active to brands/<id> and writes the identity of the app for Gradle, Capacitor and Xcode. */
 export function activateBrand(id) {
   if (!existsSync(join(BRANDS_DIR, id, 'brand.ts'))) throw new Error(missingBrand(id));
   const brand = loadBrand(id);
@@ -91,8 +104,8 @@ export function activateBrand(id) {
     else symlinkSync(id, ACTIVE_LINK, 'dir');
   }
   const { appId, appName, splashBackground, splashBackgroundDark = splashBackground } = brand.native;
-  const json = JSON.stringify({ id, appId, appName, splashBackground, splashBackgroundDark }, null, 2) + '\n';
-  if (!existsSync(ACTIVE_JSON) || readFileSync(ACTIVE_JSON, 'utf8') !== json) writeFileSync(ACTIVE_JSON, json);
+  writeIfChanged(ACTIVE_JSON, JSON.stringify({ id, appId, appName, splashBackground, splashBackgroundDark }, null, 2) + '\n');
+  writeIfChanged(ACTIVE_XCCONFIG, xcconfigOf(brand.native));
   return brand;
 }
 

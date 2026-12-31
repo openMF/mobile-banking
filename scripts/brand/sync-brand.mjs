@@ -7,7 +7,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-// Deja listos los archivos generados de la marca activa (brands/.active y brands/.active.json, ignorados por git).
+// Deja listos los archivos generados de la marca activa (brands/.active, brands/.active.json y brands/.active.xcconfig, ignorados por git).
 // Corre solo: después de npm install y antes de cada build, serve y despliegue. La primera vez activa Mifos.
 import { syncActiveBrand } from './brand-lib.mjs';
 
