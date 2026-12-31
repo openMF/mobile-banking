@@ -73,8 +73,8 @@ export interface BrandConfig {
   };
 
   /**
-   * Android identity. Gradle and Capacitor read it from the active brand, so each brand installs as its own app.
-   * `appId` can never change once the app is on Google Play.
+   * Identity of the app on Android and iOS. Gradle, Xcode and Capacitor read it from the active brand, so each brand installs
+   * as its own app. `appId` can never change once the app is on Google Play or the App Store. On iOS "_" becomes "-".
    */
   native: {
     appId: string;

@@ -39,7 +39,7 @@
 
   <img *ngIf="qrDataUrl" alt="QR Code" style="max-width: 300px; margin: 1rem auto; display: block;" [src]="qrDataUrl">
 
-  <ion-button expand="block" fill="clear" (click)="scanCode()">{{ 'Scanner' | translate }}</ion-button>
+  <ion-button *ngIf="canScan" expand="block" fill="clear" (click)="scanCode()">{{ 'Scanner' | translate }}</ion-button>
   <ion-button expand="block" fill="clear" (click)="downloadQr()">{{ 'Download QR' | translate }}</ion-button>
 
 </ion-content>

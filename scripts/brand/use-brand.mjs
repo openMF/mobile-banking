@@ -11,7 +11,7 @@
 // Uso: npm run brand:use -- <id>            (p. ej. npm run brand:use -- mifos)
 //
 // Cambia de golpe todo lo que depende de la marca: colores, fuente, imágenes, nombres, textos legales, y el
-// identificador y el nombre de la app en Android. No modifica ningún archivo versionado: enlaza brands/.active →
+// identificador y el nombre de la app en Android y iOS. No modifica ningún archivo versionado: enlaza brands/.active →
 // brands/<id> y escribe brands/.active.json (los dos ignorados por git).
 // Las marcas de otras instituciones viven en su propio repositorio, clonado en brands/<id>/ (docs/branding.md).
 import { activateBrand, activeBrandId, brandWarnings, envBrandId, listBrands, validateBrand } from './brand-lib.mjs';
@@ -30,7 +30,7 @@ const from = activeBrandId();
 const brand = activateBrand(id);
 
 console.log(`✓ Marca activa: ${id} (${brand.name})${from && from !== id ? `  [antes: ${from}]` : ''}`);
-console.log(`  Android: ${brand.native.appName} · ${brand.native.appId}. Cada marca se instala como una app distinta.`);
+console.log(`  App: ${brand.native.appName} · ${brand.native.appId}. Cada marca se instala como una app distinta.`);
 for (const w of brandWarnings(id)) console.log(`⚠ ${w}`);
 
 // Colours of one institution with the server of another: the most likely mistake when switching.

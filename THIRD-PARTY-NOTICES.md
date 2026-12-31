@@ -9,7 +9,7 @@ other projects and keep their own licence.
 | `src/assets/js/dom-to-image.min.js` | [dom-to-image](https://github.com/tsayen/dom-to-image) | MIT |
 | `src/assets/models/tesseract/spa.traineddata` | [Tesseract](https://github.com/tesseract-ocr/tessdata), from the npm package `@tesseract.js-data/spa` | Apache-2.0 (the package: MIT) |
 | `android/gradlew`, `android/gradlew.bat`, `android/gradle/wrapper/` | [Gradle](https://gradle.org) | Apache-2.0 |
-| Android project files listed as "plantilla de Capacitor" in `scripts/license/exceptions.json` | [Capacitor](https://capacitorjs.com) | MIT |
+| Android and iOS project files listed as "plantilla de Capacitor" in `scripts/license/exceptions.json`, and the other files that Capacitor creates in `ios/` | [Capacitor](https://capacitorjs.com) | MIT |
 
 The npm packages are not part of this repository. The production build writes the licences of the packages in its
 bundles to `www/3rdpartylicenses.txt`, and the app includes that file.

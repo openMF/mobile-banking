@@ -8,11 +8,11 @@ cloned into `brands/<id>/`. Git ignores those folders.
 
 ```
 brands/<id>/
-  brand.ts             names, logos, account rules, Android id
+  brand.ts             names, logos, account rules, app id
   _brand.scss          colours and font
   assets/              served at /assets/brand/
     logos/  icons/  cards/  headers/  backgrounds/  legal/
-  resources/           icon and splash screen for Android
+  resources/           icon and splash screen for Android and iOS
   env/                 templates for the server settings
 ```
 
@@ -26,13 +26,13 @@ npm run check:brand                         # check the brands and the code
 ```
 
 `brand:use` changes no file that git tracks. It points `brands/.active` to the brand, and `tsconfig.json`, `angular.json`,
-Gradle and Capacitor read it from there. `npm install` makes Mifos active the first time.
+Gradle, Xcode and Capacitor read it from there. `npm install` makes Mifos active the first time.
 
 ## Create a brand
 
 1. `npm run brand:new -- <id> --name "Name"`. The app can be built with it right away.
 2. Keep it in a private repository: `cd brands/<id> && git init -b main`.
-3. In `brand.ts`, replace what says `PENDIENTE` (pending): legal name, website, account rules and Android id.
+3. In `brand.ts`, replace what says `PENDIENTE` (pending): legal name, website, account rules and app id.
 4. Set the colours and the font in `_brand.scss`.
 5. Replace the pictures in `assets/` and `resources/`. Keep the file names.
 6. Add the legal texts that the institution provides.
@@ -47,7 +47,7 @@ To use a brand that already exists, clone it into `brands/<id>/` and do step 8.
 
 | Field | Why |
 |---|---|
-| `native.appId` | Android id of the app. It cannot change after the app is on Google Play |
+| `native.appId` | Id of the app on Android and iOS. It cannot change after the app is on Google Play or the App Store. On iOS, `_` becomes `-` |
 | `institution.speiClabePrefix` | A CLABE with this prefix is an internal transfer, not SPEI |
 | `institution.accountNumberLengths` | Lengths of the institution's own account numbers |
 | `colors.statusBar` | Must be dark: the icons over it are light |
